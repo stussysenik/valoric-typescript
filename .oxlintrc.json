@@ -8,5 +8,5 @@
     "style": "off",
     "pedantic": "off"
   },
-  "ignorePatterns": ["target", "node_modules", "pkg"]
+  "ignorePatterns": ["target", "node_modules", "pkg", "dist"]
 }

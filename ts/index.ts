@@ -1,0 +1,179 @@
+import * as wasm from '../core/pkg/valoric_core.js';
+
+export type Writer = "human" | "golem" | "import";
+export type Kind = "set" | "mark_open" | "mark_close";
+
+export interface Payload {
+  readonly path: string;
+  readonly fields: Readonly<Record<string, number>>;
+}
+
+export interface Event {
+  readonly seq: number;
+  readonly t: number;
+  readonly w: Writer;
+  readonly kind: Kind;
+  readonly payload: Payload;
+}
+
+export interface Op {
+  readonly id: string;
+  readonly name: string;
+  readonly fwd: Readonly<Record<string, Readonly<Record<string, number | null>>>>;
+  readonly inv: Readonly<Record<string, Readonly<Record<string, number | null>>>>;
+  readonly from: number;
+  readonly to: number;
+}
+
+export type State = Readonly<Record<string, Readonly<Record<string, number>>>>;
+
+export interface OpStats {
+  readonly id: string;
+  readonly name: string;
+  readonly duration: number;
+  readonly event_count: number;
+  readonly is_gesture: boolean;
+}
+
+export interface WriterStats {
+  readonly ops_count: number;
+  readonly event_count: number;
+  readonly total_duration: number;
+}
+
+export interface AnalysisResult {
+  readonly op_stats: readonly OpStats[];
+  readonly inter_op_intervals: readonly number[];
+  readonly per_writer_breakdown: Readonly<Record<Writer, WriterStats>>;
+}
+
+/**
+ * Folds a sequence of events (NDJSON log) into the current State.
+ */
+export function foldEvents(logStr: string): State {
+  const res = wasm.fold_events(logStr);
+  return JSON.parse(res) as State;
+}
+
+/**
+ * Coalesces a sequence of events (NDJSON log) into operations.
+ */
+export function coalesceEvents(logStr: string): readonly Op[] {
+  const res = wasm.coalesce_events(logStr);
+  return JSON.parse(res) as readonly Op[];
+}
+
+/**
+ * Inverts an operation to compute its undo counterpart.
+ */
+export function invertOp(op: Op): Op {
+  const res = wasm.invert_op(JSON.stringify(op));
+  return JSON.parse(res) as Op;
+}
+
+/**
+ * Applies an operation directly onto a State.
+ */
+export function applyOpToState(state: State, op: Op): State {
+  const res = wasm.apply_op_to_state(JSON.stringify(state), JSON.stringify(op));
+  return JSON.parse(res) as State;
+}
+
+/**
+ * Calculates timing and log analysis metrics from an NDJSON event log.
+ */
+export function analyzeEvents(logStr: string): AnalysisResult {
+  const res = wasm.analyze_events(logStr);
+  return JSON.parse(res) as AnalysisResult;
+}
+
+/**
+ * The session's event log, owned by the WASM core. The shell appends through this
+ * handle and never holds an event itself — the binding owns all document state.
+ */
+export class LogEngine {
+  private readonly inner: wasm.LogEngine;
+
+  constructor() {
+    this.inner = new wasm.LogEngine();
+  }
+
+  /**
+   * Append one event. `fields` is a JSON object of integers; a float or a malformed
+   * shape is rejected and nothing is written. Returns the assigned `seq`.
+   */
+  public append(
+    t: number,
+    w: Writer,
+    kind: Kind,
+    path: string,
+    fields: Readonly<Record<string, number>>,
+  ): number {
+    return this.inner.append(BigInt(t), w, kind, path, JSON.stringify(fields));
+  }
+
+  /**
+   * The whole log as canonical NDJSON — the same spelling `fold` and `coalesce` read.
+   */
+  public events(): string {
+    return this.inner.events();
+  }
+
+  public len(): number {
+    return this.inner.len();
+  }
+
+  public free(): void {
+    this.inner.free();
+  }
+}
+
+/**
+ * Strongly-typed TypeScript wrapper around the WASM History engine.
+ */
+export class HistoryEngine {
+  private readonly inner: wasm.HistoryEngine;
+
+  constructor() {
+    this.inner = new wasm.HistoryEngine();
+  }
+
+  public commit(name: string, op: Op): void {
+    this.inner.commit(name, JSON.stringify(op));
+  }
+
+  public undo(): Op | null {
+    try {
+      const res = this.inner.undo();
+      return JSON.parse(res) as Op;
+    } catch {
+      return null;
+    }
+  }
+
+  public redo(): Op | null {
+    try {
+      const res = this.inner.redo();
+      return JSON.parse(res) as Op;
+    } catch {
+      return null;
+    }
+  }
+
+  public state(): State {
+    const res = this.inner.state();
+    return JSON.parse(res) as State;
+  }
+
+  public canUndo(): boolean {
+    return this.inner.can_undo();
+  }
+
+  public canRedo(): boolean {
+    return this.inner.can_redo();
+  }
+
+  public free(): void {
+    this.inner.free();
+  }
+}
