@@ -1,6 +1,7 @@
 //! The pure fold. Reads `seq`, `w`, `kind`, and payload — never `t`.
 
 use crate::event::{Event, Kind};
+use crate::canonical::Json;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -8,7 +9,7 @@ use std::fmt::Write as _;
 /// this is the generic shape the payload already implies — not a node/graph vocabulary.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct State {
-    nodes: BTreeMap<String, BTreeMap<String, i64>>,
+    pub(crate) nodes: BTreeMap<String, BTreeMap<String, i64>>,
 }
 
 impl State {
@@ -44,6 +45,46 @@ impl State {
             }
         }
         out
+    }
+
+    /// Convert State to its Json representation.
+    #[must_use]
+    pub fn to_json(&self) -> Json {
+        let mut map = BTreeMap::new();
+        for (path, fields) in &self.nodes {
+            let mut fields_map = BTreeMap::new();
+            for (k, v) in fields {
+                fields_map.insert(k.clone(), Json::Int(*v));
+            }
+            map.insert(path.clone(), Json::Object(fields_map));
+        }
+        Json::Object(map)
+    }
+
+    /// Parse State from its Json representation.
+    pub fn from_json(json: &Json) -> Result<Self, String> {
+        let map = match json {
+            Json::Object(m) => m,
+            _ => return Err("Expected state to be an object".to_owned()),
+        };
+        let mut nodes = BTreeMap::new();
+        for (path, val) in map {
+            let fields_map = match val {
+                Json::Object(m) => m,
+                _ => return Err("Expected node to be an object".to_owned()),
+            };
+            let mut fields = BTreeMap::new();
+            for (k, v) in fields_map {
+                match v {
+                    Json::Int(i) => {
+                        fields.insert(k.clone(), *i);
+                    }
+                    _ => return Err("Expected field value to be integer".to_owned()),
+                }
+            }
+            nodes.insert(path.clone(), fields);
+        }
+        Ok(Self { nodes })
     }
 }
 
