@@ -86,6 +86,20 @@ export class LogEngine {
   }
 }
 
+export interface Refusal {
+  readonly rule: string;
+  readonly path: string;
+}
+
+export class RefusalError extends Error {
+  readonly refusal: Refusal;
+  constructor(refusal: Refusal) {
+    super(`${refusal.path}: ${refusal.rule}`);
+    this.refusal = refusal;
+    this.name = "RefusalError";
+  }
+}
+
 /** The commit view: undo/redo over the version DAG, owned by the WASM core. */
 export class HistoryEngine {
   private readonly inner: wasm.HistoryEngine;
@@ -95,7 +109,19 @@ export class HistoryEngine {
   }
 
   public commit(name: string, op: Op): void {
-    this.inner.commit(name, JSON.stringify(op));
+    let refusal: Refusal | null = null;
+    try {
+      this.inner.commit(name, JSON.stringify(op));
+    } catch (err: any) {
+      try {
+        refusal = JSON.parse(err.message || err) as Refusal;
+      } catch {
+        throw err;
+      }
+    }
+    if (refusal) {
+      throw new RefusalError(refusal);
+    }
   }
 
   public undo(): Op | null {

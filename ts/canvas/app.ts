@@ -8,6 +8,7 @@
 import {
   HistoryEngine,
   LogEngine,
+  RefusalError,
   coalesceEvents,
   initWasm,
 } from './binding.ts';
@@ -15,9 +16,11 @@ import { drawScene } from './painter.ts';
 import { Gesture } from './gesture.ts';
 import { hitBox, nextBoxPath, renderScene } from './render.ts';
 import { timingStrip } from './timing.ts';
+import { propose } from '../golem/index.ts';
 
 let selection: string | null = null;
 let gesture: Gesture | null = null;
+let activeRefusal: { rule: string, path: string } | null = null;
 
 // The engines are constructed after initWasm() below — their constructors call
 // into the wasm module, which does not exist until the binary has been fetched.
@@ -58,8 +61,23 @@ function render(): void {
 }
 
 function renderStrip(): void {
+  const stripEl = document.querySelector<HTMLElement>('#strip')!;
   const strip = timingStrip(log.events());
   const last = strip.rows.at(-1);
+
+  if (activeRefusal !== null) {
+    stripEl.classList.add('refusal');
+    stripName.textContent = `Refusal: ${activeRefusal.rule} at ${activeRefusal.path}`;
+    stripDuration.textContent = '—';
+    stripEvents.textContent = '—';
+    stripGap.textContent = '—';
+    stripHistory.textContent = `${strip.rows.length} op${strip.rows.length === 1 ? '' : 's'} committed`;
+    eventCount.textContent = `${strip.eventCount} events`;
+    opCount.textContent = `${strip.opsCount} ops`;
+    return;
+  }
+
+  stripEl.classList.remove('refusal');
   eventCount.textContent = `${strip.eventCount} events`;
   opCount.textContent = `${strip.opsCount} ops`;
 
@@ -98,6 +116,7 @@ function pointOf(event: PointerEvent): { x: number; y: number } {
 
 function pointerDown(event: PointerEvent): void {
   if (event.button !== 0) return;
+  activeRefusal = null;
   const { x, y } = pointOf(event);
   const scene = renderScene(hist.state());
   const hit = hitBox(scene, x, y);
@@ -151,6 +170,7 @@ function onKeyDown(event: KeyboardEvent): void {
   const mod = event.metaKey || event.ctrlKey;
   if (!mod || event.key.toLowerCase() !== 'z') return;
   event.preventDefault();
+  activeRefusal = null;
   if (event.shiftKey) {
     if (hist.canRedo()) {
       hist.redo();
@@ -225,6 +245,7 @@ openBtn.addEventListener('click', async () => {
 function loadFromContent(content: string) {
   log.free();
   hist.free();
+  activeRefusal = null;
 
   log = new LogEngine();
   hist = new HistoryEngine();
@@ -249,4 +270,51 @@ function loadFromContent(content: string) {
 await initWasm();
 let log = new LogEngine();
 let hist = new HistoryEngine();
+
+const golemInput = document.querySelector<HTMLInputElement>('#golem-input')!;
+if (golemInput) {
+  golemInput.addEventListener('keydown', async (e) => {
+    if (e.key === 'Enter') {
+      const prompt = golemInput.value.trim();
+      if (!prompt) return;
+
+      activeRefusal = null;
+      golemInput.disabled = true;
+      golemInput.style.opacity = '0.5';
+
+      try {
+        const op = await propose(prompt, hist.state());
+        hist.commit(op.name, op);
+
+        // Validation passed! Append mark_open, set events, mark_close under Golem writer
+        const t = Date.now();
+        log.append(t, 'golem', 'mark_open', op.name, {});
+        for (const [path, fields] of Object.entries(op.fwd)) {
+          const cleanFields: Record<string, number> = {};
+          for (const [k, v] of Object.entries(fields)) {
+            if (v !== null) {
+              cleanFields[k] = v;
+            }
+          }
+          log.append(t, 'golem', 'set', path, cleanFields);
+        }
+        log.append(t, 'golem', 'mark_close', op.name, {});
+        
+        golemInput.value = '';
+      } catch (err: any) {
+        if (err instanceof RefusalError) {
+          log.append(Date.now(), 'golem', 'set', `refusal:${err.refusal.rule}:${err.refusal.path}`, {});
+          activeRefusal = { rule: err.refusal.rule, path: err.refusal.path };
+        } else {
+          console.error("Golem error:", err);
+        }
+      } finally {
+        golemInput.disabled = false;
+        golemInput.style.opacity = '1';
+        render();
+      }
+    }
+  });
+}
+
 render();

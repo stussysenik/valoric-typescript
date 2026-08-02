@@ -49,6 +49,15 @@ pub fn apply_op_to_state(state_json: &str, op_json: &str) -> Result<String, Stri
 }
 
 #[wasm_bindgen]
+pub fn hash_op(op_json: &str) -> Result<String, String> {
+    let json = canonical::parse(op_json)?;
+    let mut op = Op::from_json(&json)?;
+    op.id = op.hash();
+    let res_json = op.to_json_for_hashing();
+    Ok(canonical::serialize(&res_json))
+}
+
+#[wasm_bindgen]
 pub fn validate_op_against_state(state_json: &str, op_json: &str) -> Result<(), String> {
     let state_val = canonical::parse(state_json)?;
     let state = State::from_json(&state_val)?;

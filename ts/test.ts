@@ -776,4 +776,22 @@ test('Grammar Validation: validateOpAgainstState and RefusalError in HistoryEngi
   hist.free();
 });
 
+test('Golem: propose and mock tape fallback', async () => {
+  const { propose, MOCK_TAPE } = await import('./golem/index.ts');
+
+  // 1. Calling propose for "a counter with one button that adds one" returns a valid op
+  const op = await propose("a counter with one button that adds one", {});
+  assert.equal(op.name, "golem");
+  assert.ok(op.id.length > 0);
+
+  // 2. Validate the proposed op against empty state
+  const refusal = validateOpAgainstState({}, op);
+  assert.equal(refusal, null);
+
+  // 3. Applying it reproduces the exact mock state
+  const applied = applyOpToState({}, op);
+  assert.deepEqual(applied, MOCK_TAPE["a counter with one button that adds one"]);
+});
+
+
 

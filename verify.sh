@@ -104,6 +104,18 @@ else
   notproven+=('The face: pnpm or vite absent — the surface was NOT served')
 fi
 
+# --- Golem (v0.7.0) ---------------------------------------------------------
+golem_ok=0
+if run 'Golem rejection rate measurement' node --experimental-strip-types ts/golem/run-measurement.ts; then
+  golem_ok=1
+else
+  fail=1
+fi
+
+if [ "$golem_ok" -eq 1 ] && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: golem — model proposals are grammar-validated, and the rejection rate is measured over 20 frozen prompts (v0.7.0)\n'
+fi
+
 printf '\nface: REVIEW sitting — not self-certifiable (CLAUDE.md §5, §9).\n'
 printf 'Serve with `pnpm dev` and judge the face yourself.\n'
 
@@ -112,7 +124,6 @@ notproven+=(
   'Events and the append-only log: seq density and the absent mutation API are tested;'
   '  durability, on-disk persistence, and concurrent appenders are NOT PROVEN (tasks.md §2)'
   'Structural sharing: NOT PROVEN — the fold rebuilds the whole State every call (tasks.md §3.3)'
-  'golem: model proposals and rejection rate verification are NOT PROVEN (v0.7.0 next)'
   'The face: REVIEW sitting — not self-certifiable (CLAUDE.md §5)'
 )
 

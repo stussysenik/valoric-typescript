@@ -252,3 +252,43 @@ html, body {
 .strip-spacer {
   flex: 1;
 }
+
+/* --- golem input --- */
+.golem-box {
+  flex: 1;
+  max-width: 400px;
+  display: flex;
+  align-items: center;
+}
+
+#golem-input {
+  width: 100%;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  background: hsla(220, 15%, 8%, 0.5);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 12px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+#golem-input:focus {
+  border-color: var(--accent);
+  background: hsla(220, 15%, 8%, 0.8);
+  box-shadow: 0 0 0 2px var(--accent-dim);
+}
+
+/* --- refusal soft offer strip --- */
+#strip.refusal {
+  background: hsla(35, 100%, 30%, 0.85); /* Dark amber/orange */
+  border-top-color: hsl(35, 100%, 50%);
+  animation: pulseRefusal 1.5s infinite alternate;
+}
+
+@keyframes pulseRefusal {
+  0% { box-shadow: inset 0 1px 0 hsla(35, 100%, 50%, 0.3); }
+  100% { box-shadow: inset 0 1px 0 hsla(35, 100%, 50%, 0.8); }
+}
+

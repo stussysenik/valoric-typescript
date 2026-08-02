@@ -95,6 +95,14 @@ export function coalesceEvents(logStr: string): readonly Op[] {
 }
 
 /**
+ * Hashes an operation, populating its id.
+ */
+export function hashOp(op: Omit<Op, "id"> | Op): Op {
+  const res = wasm.hash_op(JSON.stringify(op));
+  return JSON.parse(res) as Op;
+}
+
+/**
  * Inverts an operation to compute its undo counterpart.
  */
 export function invertOp(op: Op): Op {
