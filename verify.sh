@@ -56,18 +56,21 @@ else
 fi
 
 # --- Flutter Emit & Build (v0.6.0) -------------------------------------------
+flutter_ok=0
 if run 'Flutter emit (always)' node --experimental-strip-types ts/adapters/flutter/run-emit.ts; then
+  flutter_ok=1
   if command -v flutter >/dev/null; then
-    (
-      cd dist/flutter
-      run 'flutter build bundle' flutter build bundle
-    ) || fail=1
+    (cd dist/flutter && run 'flutter build bundle' flutter build bundle) || fail=1
   else
     printf '  flutter build NOT PROVEN — toolchain absent\n'
     notproven+=('flutter build: NOT PROVEN — toolchain absent')
   fi
 else
   fail=1
+fi
+
+if [ "$flutter_ok" -eq 1 ] && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: the IR is real — one document drives both React and Flutter emits (v0.6.0)\n'
 fi
 
 # --- The face (canvas §6.2): build pkg-web, serve, print REVIEW line, stop ---

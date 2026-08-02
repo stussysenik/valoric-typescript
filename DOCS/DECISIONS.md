@@ -181,5 +181,6 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
   - **Layout mapping via Stack + Positioned:** Since the document represents layout elements with absolute coordinates (`x`, `y`, `w`, `h` or `left`, `top`, `width`, `height`), we map child widgets to `Positioned` widgets. These are placed inside a `Stack` returned by the parent widget.
   - **Divergences and Dart Types:** Flutter widget offsets and dimensions require `double` parameters. We evaluate and output these values as `.0` double literals (e.g. `left: 240.0`).
   - **Top-Level Root Context:** The top-level root widget has no parent `Stack` to receive a `Positioned`. The root widget class `FlutterRoot` therefore returns a styled `Container` directly instead of a `Positioned`.
+  - **Projection metadata:** React emits wire/motion data as DOM `data-*` attributes (runtime-accessible). Flutter emits them as Dart comments (compile-time only). Both carry the same document paths and values.
 - **Why:** To test the intermediate representation (IR) hypothesis: a single model must drive two completely distinct widget trees and runtimes (React DOM vs. Flutter widget tree) without target-specific adjustments inside the core engine.
 
