@@ -49,6 +49,22 @@ pub fn apply_op_to_state(state_json: &str, op_json: &str) -> Result<String, Stri
 }
 
 #[wasm_bindgen]
+pub fn validate_op_against_state(state_json: &str, op_json: &str) -> Result<(), String> {
+    let state_val = canonical::parse(state_json)?;
+    let state = State::from_json(&state_val)?;
+    let op_val = canonical::parse(op_json)?;
+    let op = Op::from_json(&op_val)?;
+    if let Err(refusal) = crate::grammar::validate_op(&state, &op) {
+        let mut map = BTreeMap::new();
+        map.insert("rule".to_owned(), Json::String(refusal.rule));
+        map.insert("path".to_owned(), Json::String(refusal.path));
+        Err(canonical::serialize(&Json::Object(map)))
+    } else {
+        Ok(())
+    }
+}
+
+#[wasm_bindgen]
 pub struct HistoryEngine {
     inner: History,
 }
@@ -70,6 +86,12 @@ impl HistoryEngine {
     pub fn commit(&mut self, name: &str, op_json: &str) -> Result<(), String> {
         let json = canonical::parse(op_json)?;
         let op = Op::from_json(&json)?;
+        if let Err(refusal) = crate::grammar::validate_op(&self.inner.state, &op) {
+            let mut map = BTreeMap::new();
+            map.insert("rule".to_owned(), Json::String(refusal.rule));
+            map.insert("path".to_owned(), Json::String(refusal.path));
+            return Err(canonical::serialize(&Json::Object(map)));
+        }
         self.inner.commit(name, op);
         Ok(())
     }
