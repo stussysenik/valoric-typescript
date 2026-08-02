@@ -47,6 +47,37 @@ export interface AnalysisResult {
   readonly per_writer_breakdown: Readonly<Record<Writer, WriterStats>>;
 }
 
+export interface Refusal {
+  readonly rule: string;
+  readonly path: string;
+}
+
+export class RefusalError extends Error {
+  readonly refusal: Refusal;
+  constructor(refusal: Refusal) {
+    super(`${refusal.path}: ${refusal.rule}`);
+    this.refusal = refusal;
+    this.name = "RefusalError";
+  }
+}
+
+/**
+ * Validates an operation against a state.
+ * Returns null if valid, or a Refusal if invalid.
+ */
+export function validateOpAgainstState(state: State, op: Op): Refusal | null {
+  try {
+    wasm.validate_op_against_state(JSON.stringify(state), JSON.stringify(op));
+    return null;
+  } catch (err: any) {
+    try {
+      return JSON.parse(err.message || err) as Refusal;
+    } catch {
+      throw err;
+    }
+  }
+}
+
 /**
  * Folds a sequence of events (NDJSON log) into the current State.
  */
@@ -139,7 +170,19 @@ export class HistoryEngine {
   }
 
   public commit(name: string, op: Op): void {
-    this.inner.commit(name, JSON.stringify(op));
+    let refusal: Refusal | null = null;
+    try {
+      this.inner.commit(name, JSON.stringify(op));
+    } catch (err: any) {
+      try {
+        refusal = JSON.parse(err.message || err) as Refusal;
+      } catch {
+        throw err;
+      }
+    }
+    if (refusal) {
+      throw new RefusalError(refusal);
+    }
   }
 
   public undo(): Op | null {

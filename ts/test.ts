@@ -5,7 +5,9 @@ import {
   foldEvents,
   coalesceEvents,
   analyzeEvents,
-  HistoryEngine
+  HistoryEngine,
+  validateOpAgainstState,
+  RefusalError
 } from './index.ts';
 import { CanvasView } from './canvas/view.ts';
 import { Gesture } from './canvas/gesture.ts';
@@ -717,4 +719,61 @@ test('Dual target round trip: one document emits React and Flutter matching edit
   assert.ok(hasFlutterWire(flutterDom, edits.wireFrom, edits.wireTo));
   assert.ok(hasFlutterMotion(flutterDom, edits.motionTarget, edits.motionStart, edits.motionEnd, edits.motionDuration));
 });
+
+test('Grammar Validation: validateOpAgainstState and RefusalError in HistoryEngine', () => {
+  const state = {
+    "a": { "x": 7 },
+    "expr/clock": { "kind": 3 },
+    "expr/call/add": { "kind": 2, "op": 0 },
+    "expr/call/add/0": { "kind": 0, "value": 3 },
+    "expr/call/add/1": { "kind": 1, "target:a.x": 1 }
+  };
+
+  // 1. Validate a valid op: set x=10
+  const validOp = {
+    id: "op-valid",
+    name: "set:a",
+    fwd: { "a": { "x": 10 } },
+    inv: { "a": { "x": 7 } },
+    from: 0,
+    to: 0
+  };
+  const refusal1 = validateOpAgainstState(state, validOp);
+  assert.equal(refusal1, null);
+
+  // 2. Validate an invalid op: empty path
+  const invalidOp = {
+    id: "op-invalid",
+    name: "set:empty",
+    fwd: { "": { "x": 10 } },
+    inv: { "": { "x": null } },
+    from: 0,
+    to: 0
+  };
+  const refusal2 = validateOpAgainstState(state, invalidOp);
+  assert.ok(refusal2);
+  assert.equal(refusal2!.rule, "empty_path");
+
+  // 3. Verify HistoryEngine throws RefusalError on invalid commit
+  const hist = new HistoryEngine();
+  // Valid commit succeeds
+  hist.commit("step1", validOp);
+
+  // Invalid commit throws RefusalError
+  assert.throws(() => {
+    hist.commit("step2", invalidOp);
+  }, (err: any) => {
+    assert.ok(err instanceof RefusalError);
+    assert.equal(err.refusal.rule, "empty_path");
+    return true;
+  });
+
+  // Verify that state did not apply the invalid op (byte-neutrality)
+  assert.deepEqual(hist.state(), {
+    "a": { "x": 10 }
+  });
+
+  hist.free();
+});
+
 

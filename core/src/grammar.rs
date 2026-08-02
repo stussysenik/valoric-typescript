@@ -72,9 +72,10 @@ fn validate_path_format(path: &str) -> Result<(), Refusal> {
             return Err(Refusal::new("empty_motion_target", path));
         }
     } else if let Some(body) = path.strip_prefix("expr/") {
-        if body.is_empty() {
-            return Err(Refusal::new("empty_expr_path", path));
+        if !body.is_empty() {
+            return Ok(());
         }
+        return Err(Refusal::new("empty_expr_path", path));
     }
 
     Ok(())
@@ -126,14 +127,13 @@ fn validate_expressions(state: &State) -> Result<(), Refusal> {
     }
 
     // Determine which are roots.
-    // A path is a child (not root) if it can be split into parent + "/" + digit,
-    // and parent is an expression path in the state.
+    // A path is a child (not root) if its last segment is a digit.
     let mut child_paths = BTreeSet::new();
     for path in &expr_paths {
-        if let Some((parent, last_seg)) = path.rsplit_once('/') {
-            if last_seg.chars().all(|c| c.is_ascii_digit()) && state.node(parent).is_some() {
-                child_paths.insert((*path).clone());
-            }
+        if let Some((_, last_seg)) = path.rsplit_once('/')
+            && last_seg.chars().all(|c| c.is_ascii_digit())
+        {
+            child_paths.insert((*path).clone());
         }
     }
 
