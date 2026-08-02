@@ -1,0 +1,720 @@
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import {
+  foldEvents,
+  coalesceEvents,
+  analyzeEvents,
+  HistoryEngine
+} from './index.ts';
+import { CanvasView } from './canvas/view.ts';
+import { Gesture } from './canvas/gesture.ts';
+import { appendReactImport, emitReactFiles, planReactImport, reactExamplePage } from './adapters/react/index.ts';
+import { emitFlutterFiles } from './adapters/flutter/index.ts';
+
+function listRsFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      out.push(...listRsFiles(full));
+    } else if (entry.isFile() && entry.name.endsWith('.rs')) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+test('TS Binding: gesture -> op -> undo -> redo integration cycle', () => {
+  // 1. Create a simulated event log (NDJSON) representing a gesture
+  const events = [
+    JSON.stringify({ seq: 0, t: 1000, w: "human", kind: "mark_open", payload: { path: "node/1", fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1100, w: "human", kind: "set", payload: { path: "node/1", fields: { x: 10 } } }),
+    JSON.stringify({ seq: 2, t: 1200, w: "human", kind: "set", payload: { path: "node/1", fields: { y: 20 } } }),
+    JSON.stringify({ seq: 3, t: 1240, w: "human", kind: "mark_close", payload: { path: "node/1", fields: {} } })
+  ].join('\n') + '\n';
+
+  // 2. Fold the events and assert state
+  const state = foldEvents(events);
+  assert.deepEqual(state, {
+    "node/1": { x: 10, y: 20 }
+  });
+
+  // 3. Coalesce the events to get the op
+  const ops = coalesceEvents(events);
+  assert.equal(ops.length, 1);
+  const op = ops[0]!;
+  assert.equal(op.name, "gesture:node/1");
+  assert.deepEqual(op.fwd, {
+    "node/1": { x: 10, y: 20 }
+  });
+  assert.deepEqual(op.inv, {
+    "node/1": { x: null, y: null }
+  });
+
+  // 4. Initialize HistoryEngine
+  const hist = new HistoryEngine();
+  assert.equal(hist.canUndo(), false);
+  assert.equal(hist.canRedo(), false);
+
+  // 5. Commit the op
+  hist.commit("step1", op);
+  assert.deepEqual(hist.state(), {
+    "node/1": { x: 10, y: 20 }
+  });
+  assert.equal(hist.canUndo(), true);
+  assert.equal(hist.canRedo(), false);
+
+  // 6. Undo
+  const undoneOp = hist.undo();
+  assert.ok(undoneOp);
+  assert.equal(undoneOp!.name, "undo:gesture:node/1");
+  assert.deepEqual(hist.state(), {});
+  assert.equal(hist.canUndo(), false);
+  assert.equal(hist.canRedo(), true);
+
+  // 7. Redo
+  const redoneOp = hist.redo();
+  assert.ok(redoneOp);
+  assert.equal(redoneOp!.name, "gesture:node/1");
+  assert.deepEqual(hist.state(), {
+    "node/1": { x: 10, y: 20 }
+  });
+  assert.equal(hist.canUndo(), true);
+  assert.equal(hist.canRedo(), false);
+
+  // 8. Analyze events
+  const analysis = analyzeEvents(events);
+  assert.equal(analysis.op_stats.length, 1);
+  assert.equal(analysis.op_stats[0]!.duration, 240);
+  assert.equal(analysis.op_stats[0]!.event_count, 4);
+  assert.equal(analysis.op_stats[0]!.is_gesture, true);
+  assert.equal(analysis.per_writer_breakdown.human.ops_count, 1);
+
+  // Clean up
+  hist.free();
+});
+
+test('Canvas shell: pure scene rendering & teardown identity', () => {
+  const events = [
+    JSON.stringify({ seq: 0, t: 1000, w: "human", kind: "mark_open", payload: { path: "box/1", fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1010, w: "human", kind: "set", payload: { path: "box/1", fields: { x: 100, y: 200, w: 50, h: 50, z: 99 } } }),
+    JSON.stringify({ seq: 2, t: 1020, w: "human", kind: "set", payload: { path: "metadata/title", fields: { id: 1 } } }),
+    JSON.stringify({ seq: 3, t: 1030, w: "human", kind: "mark_close", payload: { path: "box/1", fields: {} } })
+  ].join('\n') + '\n';
+
+  const ops = coalesceEvents(events);
+  assert.equal(ops.length, 1);
+
+  // 1. Initial shell session
+  const core1 = new HistoryEngine();
+  core1.commit("drag1", ops[0]!);
+  const view1 = new CanvasView(core1);
+  const scene1 = view1.render();
+
+  assert.equal(scene1.boxes.length, 1);
+  assert.deepEqual(scene1.boxes[0], {
+    path: "box/1",
+    x: 100,
+    y: 200,
+    w: 50,
+    h: 50
+  });
+
+  // 2. Teardown shell completely and re-create from core state
+  core1.free();
+
+  const core2 = new HistoryEngine();
+  core2.commit("drag1", ops[0]!);
+  const view2 = new CanvasView(core2);
+  const scene2 = view2.render();
+
+  // 3. Assert exact scene identity across shell recreations
+  assert.deepEqual(scene1, scene2);
+
+  core2.free();
+});
+
+test('Canvas gesture: 60-move drag, fractional rounding & separated drag ops', () => {
+  const events: string[] = [];
+  let seq = 0;
+  let time = 1000;
+  const appendSink = (kind: any, path: string, fields: Readonly<Record<string, number>>) => {
+    events.push(JSON.stringify({ seq: seq++, t: time, w: 'human', kind, payload: { path, fields } }));
+    time += 10;
+  };
+
+  const gesture1 = new Gesture(
+    appendSink,
+    (x, y) => ({ x, y }),
+    () => {}
+  );
+
+  gesture1.down('box/1', 10.4, 20.6);
+  for (let i = 1; i < 60; i++) {
+    gesture1.move(10 + i * 0.4, 20 + i * 0.6);
+  }
+  gesture1.up();
+
+  const drag1Log = events.join('\n') + '\n';
+  const parsedLog = events.map((l) => JSON.parse(l));
+  assert.equal(parsedLog.length, 62); // 1 mark_open + 1 set + 59 moves + 1 mark_close
+
+  // Assert fractional coordinates were rounded to integers
+  const initialSetPayload = parsedLog[1].payload.fields;
+  assert.equal(initialSetPayload.x, 10); // 10.4 rounded
+  assert.equal(initialSetPayload.y, 21); // 20.6 rounded
+
+  // Assert 60-move drag yields exactly ONE coalesced Op
+  const ops1 = coalesceEvents(drag1Log);
+  assert.equal(ops1.length, 1);
+  assert.equal(ops1[0]!.name, 'gesture:box/1');
+
+  // Verify in HistoryEngine: 1 drag = 1 commit = 1 undo
+  const hist = new HistoryEngine();
+  hist.commit('drag1', ops1[0]!);
+  assert.equal(hist.canUndo(), true);
+  const undone = hist.undo();
+  assert.ok(undone);
+  assert.equal(hist.canUndo(), false);
+
+  // 2. Second drag separated by > 200ms gap yields a second Op
+  events.length = 0;
+  time = 3000;
+  const gesture2 = new Gesture(
+    appendSink,
+    (x, y) => ({ x, y, w: 100, h: 100 }),
+    () => {}
+  );
+  gesture2.down('box/2', 50.1, 50.9);
+  gesture2.up();
+
+  const drag2Log = events.join('\n') + '\n';
+  const ops2 = coalesceEvents(drag2Log);
+  assert.equal(ops2.length, 1);
+
+  hist.commit('drag1', ops1[0]!);
+  hist.commit('drag2', ops2[0]!);
+  assert.equal(hist.canUndo(), true);
+  hist.undo(); // Undoes drag2
+  assert.equal(hist.canUndo(), true);
+  hist.undo(); // Undoes drag1
+  assert.equal(hist.canUndo(), false);
+
+  hist.free();
+});
+
+test('Canvas shell audit: no state/stack accumulation & fork preservation', () => {
+  // 1. Core fork preservation
+  const hist = new HistoryEngine();
+  const eventsA = [
+    JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'mark_open', payload: { path: 'node/1', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1010, w: 'human', kind: 'set', payload: { path: 'node/1', fields: { x: 10 } } }),
+    JSON.stringify({ seq: 2, t: 1020, w: 'human', kind: 'mark_close', payload: { path: 'node/1', fields: {} } }),
+  ].join('\n') + '\n';
+  const opA = coalesceEvents(eventsA)[0]!;
+
+  const eventsB = [
+    JSON.stringify({ seq: 0, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'node/1', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 2010, w: 'human', kind: 'set', payload: { path: 'node/1', fields: { x: 99 } } }),
+    JSON.stringify({ seq: 2, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'node/1', fields: {} } }),
+  ].join('\n') + '\n';
+  const opB = coalesceEvents(eventsB)[0]!;
+
+  hist.commit('opA', opA);
+  assert.deepEqual(hist.state(), { 'node/1': { x: 10 } });
+
+  hist.undo();
+  assert.deepEqual(hist.state(), {});
+
+  // Edit after undo forks the history DAG
+  hist.commit('opB', opB);
+  assert.deepEqual(hist.state(), { 'node/1': { x: 99 } });
+  assert.equal(hist.canRedo(), false); // Redo of opA is impossible after fork
+
+  hist.free();
+
+  // 2. Grep test across ts/ files enforcing shell purity
+  const tsFiles = [
+    'ts/index.ts',
+    'ts/canvas/render.ts',
+    'ts/canvas/view.ts',
+    'ts/canvas/gesture.ts',
+    'ts/canvas/timing.ts',
+  ];
+  const forbiddenPatterns = [
+    /class\s+Stack/i,
+    /undoStack/i,
+    /redoStack/i,
+    /function\s+fold\s*\(/i,
+    /function\s+invert\s*\(/i,
+    /function\s+coalesce\s*\(/i,
+  ];
+
+  for (const file of tsFiles) {
+    const content = fs.readFileSync(file, 'utf-8');
+    for (const pattern of forbiddenPatterns) {
+      assert.equal(
+        pattern.test(content),
+        false,
+        `Forbidden pattern ${pattern} found in ${file}`
+      );
+    }
+  }
+});
+
+import { renderTimingStrip } from './canvas/timing.ts';
+import { initWasm } from './canvas/binding.ts';
+
+test('Timing strip: read-only analysis projection appends no events and preserves folded state', async () => {
+  await initWasm();
+  const events = [
+    JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1050, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { x: 10, y: 20 } } }),
+    JSON.stringify({ seq: 2, t: 1200, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
+    JSON.stringify({ seq: 3, t: 1500, w: 'human', kind: 'mark_open', payload: { path: 'box/2', fields: {} } }),
+    JSON.stringify({ seq: 4, t: 1530, w: 'human', kind: 'set', payload: { path: 'box/2', fields: { x: 50, y: 60 } } }),
+    JSON.stringify({ seq: 5, t: 1600, w: 'human', kind: 'mark_close', payload: { path: 'box/2', fields: {} } }),
+  ].join('\n') + '\n';
+
+  const stateBefore = foldEvents(events);
+  const logLenBefore = events.trim().split('\n').length;
+
+  const metrics = renderTimingStrip(events);
+
+  assert.equal(metrics.totalOps, 2);
+  assert.deepEqual(metrics.gestureDurationsMs, [200, 100]);
+  assert.deepEqual(metrics.eventsPerOp, [3, 3]);
+  assert.deepEqual(metrics.interOpIntervalsMs, [300]);
+
+  const stateAfter = foldEvents(events);
+  const logLenAfter = events.trim().split('\n').length;
+
+  assert.equal(logLenAfter, logLenBefore);
+  assert.deepEqual(stateAfter, stateBefore);
+});
+
+import { emitWireEvents, renderWires } from './wiring/index.ts';
+import { emitMotionEvent, renderMotion } from './motion/index.ts';
+import { renderScene } from './canvas/render.ts';
+import { LogEngine, invertOp, applyOpToState } from './index.ts';
+
+test('Wiring verb: create, display, and delete a wire with 1 op, 1 undo, no new Event Kind', () => {
+  const log = new LogEngine();
+  const events: string[] = [];
+  const appendSink = (kind: any, path: string, fields: Readonly<Record<string, number>>) => {
+    log.append(Date.now(), 'human', kind, path, fields);
+    events.push(JSON.stringify({ seq: events.length, t: Date.now(), w: 'human', kind, payload: { path, fields } }));
+  };
+
+  emitWireEvents(appendSink, 'box-1.x', 'box-2.x', 1);
+  const logStr = events.join('\n') + '\n';
+
+  // 1. Fold state and verify wire exists
+  const state1 = foldEvents(logStr);
+  const wires1 = renderWires(state1);
+  assert.equal(wires1.length, 1);
+  assert.equal(wires1[0]!.from, 'box-1.x');
+  assert.equal(wires1[0]!.to, 'box-2.x');
+
+  // 2. Coalesce yields 1 Op
+  const ops = coalesceEvents(logStr);
+  assert.equal(ops.length, 1);
+
+  // 3. Undo yields byte-identical empty state
+  const inv = invertOp(ops[0]!);
+  const undoneState = applyOpToState(state1, inv);
+  assert.deepEqual(undoneState, {});
+
+  // 4. Verify no new Kind was written (only mark_open, set, mark_close)
+  const parsed = events.map(e => JSON.parse(e));
+  for (const ev of parsed) {
+    assert.ok(['mark_open', 'set', 'mark_close'].includes(ev.kind));
+  }
+
+  log.free();
+});
+
+test('Motion verb: describe motion over path, time-independent deterministic fold', () => {
+  const events: string[] = [];
+  const appendSink = (kind: any, path: string, fields: Readonly<Record<string, number>>) => {
+    events.push(JSON.stringify({ seq: events.length, t: Date.now(), w: 'human', kind, payload: { path, fields } }));
+  };
+
+  emitMotionEvent(appendSink, 'box-1.x', 0, 100, 500, 1);
+  const logStr = events.join('\n') + '\n';
+
+  const state1 = foldEvents(logStr);
+  const motions1 = renderMotion(state1);
+  assert.equal(motions1.length, 1);
+  assert.equal(motions1[0]!.target, 'box-1.x');
+  assert.equal(motions1[0]!.start, 0);
+  assert.equal(motions1[0]!.end, 100);
+  assert.equal(motions1[0]!.duration, 500);
+
+  // Folding twice yields byte-identical result
+  const state2 = foldEvents(logStr);
+  assert.deepEqual(state1, state2);
+});
+
+test('One fold, three readers: wiring op is visible in canvas and motion readers with zero cross-panel calls', () => {
+  const hist = new HistoryEngine();
+  
+  // Create box in canvas
+  const canvasEvents = [
+    JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'mark_open', payload: { path: 'box-1', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1010, w: 'human', kind: 'set', payload: { path: 'box-1', fields: { x: 10, y: 20, w: 100, h: 100 } } }),
+    JSON.stringify({ seq: 2, t: 1020, w: 'human', kind: 'mark_close', payload: { path: 'box-1', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('op1', coalesceEvents(canvasEvents)[0]!);
+
+  // Create wire in wiring panel
+  const wireEvents = [
+    JSON.stringify({ seq: 3, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box-1.x->box-2.x', fields: {} } }),
+    JSON.stringify({ seq: 4, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box-1.x->box-2.x', fields: { active: 1 } } }),
+    JSON.stringify({ seq: 5, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box-1.x->box-2.x', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('op2', coalesceEvents(wireEvents)[0]!);
+
+  // Create motion in motion panel
+  const motionEvents = [
+    JSON.stringify({ seq: 6, t: 3000, w: 'human', kind: 'mark_open', payload: { path: 'motion:box-1.x', fields: {} } }),
+    JSON.stringify({ seq: 7, t: 3010, w: 'human', kind: 'set', payload: { path: 'motion:box-1.x', fields: { start: 10, end: 100, duration: 300, active: 1 } } }),
+    JSON.stringify({ seq: 8, t: 3020, w: 'human', kind: 'mark_close', payload: { path: 'motion:box-1.x', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('op3', coalesceEvents(motionEvents)[0]!);
+
+  // All 3 readers fold from the EXACT same hist.state()
+  const unifiedState = hist.state();
+  const scene = renderScene(unifiedState);
+  const wires = renderWires(unifiedState);
+  const motions = renderMotion(unifiedState);
+
+  assert.equal(scene.boxes.length, 1);
+  assert.equal(wires.length, 1);
+  assert.equal(motions.length, 1);
+
+  hist.free();
+});
+
+test('The absence gate: absence of bridge, sync, export-to, adapter, subscribe & panel cross-imports', () => {
+  const tsFiles = [
+    'ts/index.ts',
+    'ts/canvas/render.ts',
+    'ts/canvas/view.ts',
+    'ts/canvas/gesture.ts',
+    'ts/canvas/timing.ts',
+    'ts/wiring/index.ts',
+    'ts/motion/index.ts',
+  ];
+
+  const forbiddenNeedles = [
+    'bridge',
+    'sync',
+    'export-to',
+    'adapter',
+    'subscribe',
+  ];
+
+  for (const file of tsFiles) {
+    const content = fs.readFileSync(file, 'utf-8');
+    for (const needle of forbiddenNeedles) {
+      assert.equal(
+        content.toLowerCase().includes(needle),
+        false,
+        `Forbidden absence needle '${needle}' found in ${file}`
+      );
+    }
+  }
+
+  // Cross-panel import isolation
+  const canvasContent = fs.readFileSync('ts/canvas/render.ts', 'utf-8');
+  assert.equal(canvasContent.includes('wiring') || canvasContent.includes('motion'), false);
+
+  const wiringContent = fs.readFileSync('ts/wiring/index.ts', 'utf-8');
+  assert.equal(wiringContent.includes('canvas') || wiringContent.includes('motion'), false);
+
+  const motionContent = fs.readFileSync('ts/motion/index.ts', 'utf-8');
+  assert.equal(motionContent.includes('canvas') || motionContent.includes('wiring'), false);
+});
+
+test('Undo across verbs: drag -> wire -> motion, 3 undos yield byte-identical genesis', () => {
+  const hist = new HistoryEngine();
+  const initialGenesisState = hist.state();
+
+  // Op 1: Drag
+  const dragEvents = [
+    JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'mark_open', payload: { path: 'box-1', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1010, w: 'human', kind: 'set', payload: { path: 'box-1', fields: { x: 50, y: 50, w: 20, h: 20 } } }),
+    JSON.stringify({ seq: 2, t: 1020, w: 'human', kind: 'mark_close', payload: { path: 'box-1', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('op1-drag', coalesceEvents(dragEvents)[0]!);
+
+  // Op 2: Wire
+  const wireEvents = [
+    JSON.stringify({ seq: 3, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box-1.x->box-2.x', fields: {} } }),
+    JSON.stringify({ seq: 4, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box-1.x->box-2.x', fields: { active: 1 } } }),
+    JSON.stringify({ seq: 5, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box-1.x->box-2.x', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('op2-wire', coalesceEvents(wireEvents)[0]!);
+
+  // Op 3: Motion
+  const motionEvents = [
+    JSON.stringify({ seq: 6, t: 3000, w: 'human', kind: 'mark_open', payload: { path: 'motion:box-1.x', fields: {} } }),
+    JSON.stringify({ seq: 7, t: 3010, w: 'human', kind: 'set', payload: { path: 'motion:box-1.x', fields: { start: 0, end: 100, duration: 400, active: 1 } } }),
+    JSON.stringify({ seq: 8, t: 3020, w: 'human', kind: 'mark_close', payload: { path: 'motion:box-1.x', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('op3-motion', coalesceEvents(motionEvents)[0]!);
+
+  assert.equal(hist.canUndo(), true);
+
+  // Undo 1: Motion
+  hist.undo();
+  assert.equal(renderMotion(hist.state()).length, 0);
+  assert.equal(renderWires(hist.state()).length, 1);
+
+  // Undo 2: Wire
+  hist.undo();
+  assert.equal(renderWires(hist.state()).length, 0);
+  assert.equal(renderScene(hist.state()).boxes.length, 1);
+
+  // Undo 3: Drag
+  hist.undo();
+  assert.deepEqual(hist.state(), initialGenesisState);
+
+  hist.free();
+});
+
+test('React adapter: import writes import ops and refuses hook-driven components', () => {
+  const hist = new HistoryEngine();
+
+  const tree = {
+    type: 'div',
+    props: { style: { x: 10, y: 20, w: 100, h: 60 } },
+    children: [
+      {
+        type: 'span',
+        props: { style: { x: 14, y: 24 } },
+        children: [],
+      },
+      {
+        type: { name: 'Counter', hooks: ['useState'] },
+        props: { style: { x: 0, y: 0 } },
+        children: [],
+      },
+    ],
+  } as const;
+
+  const plan = planReactImport(tree, 'react/root');
+  assert.equal(plan.events.length, 2);
+  assert.equal(plan.refusals.length, 1);
+  assert.equal(plan.refusals[0]!.path, 'react/root/1');
+  assert.equal(plan.refusals[0]!.construct, 'component:Counter');
+  assert.equal(plan.refusals[0]!.reason.includes('hooks:useState'), true);
+
+  const events: string[] = [];
+  const append = (kind: 'mark_open' | 'set' | 'mark_close', path: string, fields: Readonly<Record<string, number>>) => {
+    events.push(JSON.stringify({ seq: events.length, t: 1000 + events.length, w: 'import', kind, payload: { path, fields } }));
+  };
+
+  appendReactImport(append, plan, 'react/root');
+  const logStr = events.join('\n') + '\n';
+  const op = coalesceEvents(logStr)[0]!;
+
+  hist.commit('import:react/root', op);
+  assert.deepEqual(foldEvents(logStr), hist.state());
+  assert.equal(hist.undo() !== null, true);
+  assert.deepEqual(hist.state(), {});
+  hist.free();
+});
+
+test('React adapter: canonical example imports without refusals', () => {
+  const plan = planReactImport(reactExamplePage, 'react/example');
+  assert.equal(plan.events.length, 4);
+  assert.deepEqual(plan.refusals, []);
+});
+
+test('React emitter: deterministic source files and no interpreter terms', () => {
+  const state = foldEvents([
+    JSON.stringify({ seq: 0, t: 1000, w: 'import', kind: 'mark_open', payload: { path: 'react/root', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'react/root', fields: { tag: 0, x: 10, y: 20, w: 100, h: 60 } } }),
+    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'react/root/0', fields: { tag: 1, x: 14, y: 24 } } }),
+    JSON.stringify({ seq: 3, t: 1003, w: 'import', kind: 'mark_close', payload: { path: 'react/root', fields: {} } }),
+  ].join('\n') + '\n');
+
+  const first = emitReactFiles(state, 'react/root');
+  const second = emitReactFiles(state, 'react/root');
+  const replayed = foldEvents(Object.entries(state).map(([path, fields], seq) => JSON.stringify({
+    seq,
+    t: seq,
+    w: 'import',
+    kind: 'set',
+    payload: { path, fields },
+  })).join('\n') + '\n');
+  const third = emitReactFiles(replayed, 'react/root');
+  assert.deepEqual(first, second);
+  assert.deepEqual(first, third);
+  assert.equal(first.length, 2);
+  assert.equal(first[0]!.path, 'react/root.jsx');
+  assert.equal(first[1]!.path, 'react/root/0.jsx');
+
+  const body = first.map((file) => file.body).join('\n');
+  assert.equal(body.includes("position: 'relative'"), true);
+  assert.equal(body.includes('left: 10'), true);
+  assert.equal(body.includes('top: 20'), true);
+  assert.equal(body.includes('log'), false);
+  assert.equal(body.includes('fold'), false);
+  assert.equal(body.includes('eval'), false);
+});
+
+test('React emitter: nested children import from the correct relative file path', () => {
+  const state = foldEvents([
+    JSON.stringify({ seq: 0, t: 1000, w: 'import', kind: 'mark_open', payload: { path: 'react/root', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'react/root', fields: { tag: 3, x: 0, y: 0 } } }),
+    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'react/root/0', fields: { tag: 1, x: 1, y: 1 } } }),
+    JSON.stringify({ seq: 3, t: 1003, w: 'import', kind: 'set', payload: { path: 'react/root/0/0', fields: { tag: 2, x: 2, y: 2 } } }),
+    JSON.stringify({ seq: 4, t: 1004, w: 'import', kind: 'mark_close', payload: { path: 'react/root', fields: {} } }),
+  ].join('\n') + '\n');
+
+  const files = emitReactFiles(state, 'react/root');
+  const root = files.find((file) => file.path === 'react/root.jsx')!;
+  const child = files.find((file) => file.path === 'react/root/0.jsx')!;
+
+  assert.equal(root.body.includes("from './root/0.jsx'"), true);
+  assert.equal(child.body.includes("from './0/0.jsx'"), true);
+});
+
+test('React emitter: wire and motion edits remain visible in emitted DOM props', () => {
+  const state = foldEvents([
+    JSON.stringify({ seq: 0, t: 1000, w: 'import', kind: 'mark_open', payload: { path: 'react/root', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'react/root', fields: { tag: 0, x: 10 } } }),
+    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'react/root/0', fields: { tag: 1 } } }),
+    JSON.stringify({ seq: 3, t: 1003, w: 'human', kind: 'set', payload: { path: 'wire:react/root.x->react/root/0.x', fields: { active: 1 } } }),
+    JSON.stringify({ seq: 4, t: 1004, w: 'human', kind: 'set', payload: { path: 'motion:react/root.x', fields: { start: 10, end: 100, duration: 500, active: 1 } } }),
+    JSON.stringify({ seq: 5, t: 1005, w: 'import', kind: 'mark_close', payload: { path: 'react/root', fields: {} } }),
+  ].join('\n') + '\n');
+
+  const files = emitReactFiles(state, 'react/root');
+  const root = files.find((file) => file.path === 'react/root.jsx')!;
+  const child = files.find((file) => file.path === 'react/root/0.jsx')!;
+  
+  // Wire is attached to the target node (react/root/0) with the full wire spec
+  assert.equal(child.body.includes('data-wire="react/root.x->react/root/0.x"'), true);
+  // Motion is attached to the motion target node (react/root)
+  assert.equal(root.body.includes('data-motion="start:10,end:100,duration:500"'), true);
+});
+
+test('Core target blindness: core never spells react, flutter, widget, or jsx', () => {
+  const needles = ['react', 'flutter', 'widget', 'jsx'];
+  for (const file of [...listRsFiles('core/src'), ...listRsFiles('core/tests')]) {
+    const content = fs.readFileSync(file, 'utf-8').toLowerCase();
+    for (const needle of needles) {
+      assert.equal(content.includes(needle), false, `${file} contains forbidden needle '${needle}'`);
+    }
+  }
+});
+
+test('Flutter emitter: deterministic source files and no interpreter terms', () => {
+  const state = foldEvents([
+    JSON.stringify({ seq: 0, t: 1000, w: 'import', kind: 'mark_open', payload: { path: 'flutter/root', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'flutter/root', fields: { tag: 0, x: 10, y: 20, w: 100, h: 60 } } }),
+    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'flutter/root/0', fields: { tag: 1, x: 14, y: 24 } } }),
+    JSON.stringify({ seq: 3, t: 1003, w: 'import', kind: 'mark_close', payload: { path: 'flutter/root', fields: {} } }),
+  ].join('\n') + '\n');
+
+  const first = emitFlutterFiles(state, 'flutter/root');
+  const second = emitFlutterFiles(state, 'flutter/root');
+  const replayed = foldEvents(Object.entries(state).map(([path, fields], seq) => JSON.stringify({
+    seq,
+    t: seq,
+    w: 'import',
+    kind: 'set',
+    payload: { path, fields },
+  })).join('\n') + '\n');
+  const third = emitFlutterFiles(replayed, 'flutter/root');
+  
+  assert.deepEqual(first, second);
+  assert.deepEqual(first, third);
+  assert.equal(first.length, 2);
+  assert.equal(first[0]!.path, 'flutter/root.dart');
+  assert.equal(first[1]!.path, 'flutter/root/0.dart');
+
+  const body = first.map((file) => file.body).join('\n');
+  assert.equal(body.includes('left: 14.0'), true);
+  assert.equal(body.includes('top: 24.0'), true);
+  assert.equal(body.includes('width: 100.0'), true);
+  assert.equal(body.includes('height: 60.0'), true);
+  assert.equal(body.includes('log'), false);
+  assert.equal(body.includes('fold'), false);
+  assert.equal(body.includes('eval'), false);
+});
+
+test('Flutter emitter: nested children import from the correct relative file path', () => {
+  const state = foldEvents([
+    JSON.stringify({ seq: 0, t: 1000, w: 'import', kind: 'mark_open', payload: { path: 'flutter/root', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'flutter/root', fields: { tag: 3, x: 0, y: 0 } } }),
+    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'flutter/root/0', fields: { tag: 1, x: 1, y: 1 } } }),
+    JSON.stringify({ seq: 3, t: 1003, w: 'import', kind: 'set', payload: { path: 'flutter/root/0/0', fields: { tag: 2, x: 2, y: 2 } } }),
+    JSON.stringify({ seq: 4, t: 1004, w: 'import', kind: 'mark_close', payload: { path: 'flutter/root', fields: {} } }),
+  ].join('\n') + '\n');
+
+  const files = emitFlutterFiles(state, 'flutter/root');
+  const root = files.find((file) => file.path === 'flutter/root.dart')!;
+  const child = files.find((file) => file.path === 'flutter/root/0.dart')!;
+
+  assert.equal(root.body.includes("import './root/0.dart';"), true);
+  assert.equal(child.body.includes("import './0/0.dart';"), true);
+});
+
+test('Flutter emitter: wire and motion edits remain visible in emitted comments', () => {
+  const state = foldEvents([
+    JSON.stringify({ seq: 0, t: 1000, w: 'import', kind: 'mark_open', payload: { path: 'flutter/root', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'flutter/root', fields: { tag: 0, x: 10 } } }),
+    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'flutter/root/0', fields: { tag: 1 } } }),
+    JSON.stringify({ seq: 3, t: 1003, w: 'human', kind: 'set', payload: { path: 'wire:flutter/root.x->flutter/root/0.x', fields: { active: 1 } } }),
+    JSON.stringify({ seq: 4, t: 1004, w: 'human', kind: 'set', payload: { path: 'motion:flutter/root.x', fields: { start: 10, end: 100, duration: 500, active: 1 } } }),
+    JSON.stringify({ seq: 5, t: 1005, w: 'import', kind: 'mark_close', payload: { path: 'flutter/root', fields: {} } }),
+  ].join('\n') + '\n');
+
+  const files = emitFlutterFiles(state, 'flutter/root');
+  const root = files.find((file) => file.path === 'flutter/root.dart')!;
+  const child = files.find((file) => file.path === 'flutter/root/0.dart')!;
+
+  assert.equal(child.body.includes('// data-wire="flutter/root.x->flutter/root/0.x"'), true);
+  assert.equal(root.body.includes('// data-motion="start:10,end:100,duration:500"'), true);
+});
+
+import { readFileSync } from 'node:fs';
+import { roundTripPage } from './adapters/react/roundtrip.ts';
+import { hasStyle as hasReactStyle, hasWire as hasReactWire, hasMotion as hasReactMotion, parseEmittedDom as parseReactDom } from './adapters/react/test-harness.ts';
+import { parseEmittedFlutter, hasStyle as hasFlutterStyle, hasWire as hasFlutterWire, hasMotion as hasFlutterMotion } from './adapters/flutter/test-harness.ts';
+
+test('Dual target round trip: one document emits React and Flutter matching edits', () => {
+  const source = readFileSync('./ts/adapters/react/fixtures/page.tsx', 'utf-8');
+  const result = roundTripPage(source);
+  
+  assert.equal(result.refusals.length, 0, 'Import should have no refusals');
+  
+  const state = foldEvents(result.log);
+  
+  const reactFiles = emitReactFiles(state, 'react/root');
+  const flutterFiles = emitFlutterFiles(state, 'react/root');
+  
+  assert.equal(reactFiles.length > 0, true);
+  assert.equal(flutterFiles.length > 0, true);
+  
+  const reactDom = parseReactDom(reactFiles);
+  const flutterDom = parseEmittedFlutter(flutterFiles);
+  const edits = result.edits;
+  
+  // React Assertions
+  assert.ok(hasReactStyle(reactDom, edits.dragPath, { left: edits.dragX, top: edits.dragY }));
+  assert.ok(hasReactWire(reactDom, edits.wireFrom, edits.wireTo));
+  assert.ok(hasReactMotion(reactDom, edits.motionTarget, edits.motionStart, edits.motionEnd, edits.motionDuration));
+  
+  // Flutter Assertions
+  assert.ok(hasFlutterStyle(flutterDom, edits.dragPath, { left: edits.dragX, top: edits.dragY }));
+  assert.ok(hasFlutterWire(flutterDom, edits.wireFrom, edits.wireTo));
+  assert.ok(hasFlutterMotion(flutterDom, edits.motionTarget, edits.motionStart, edits.motionEnd, edits.motionDuration));
+});
+
