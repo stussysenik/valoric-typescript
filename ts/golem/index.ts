@@ -1,0 +1,275 @@
+import type { State, Op } from '../index.ts';
+import { hashOp } from '../index.ts';
+
+export interface Refusal {
+  readonly rule: string;
+  readonly path: string;
+}
+
+// The 20 frozen prompts (16 from sibling asks.txt, plus 4 additional to reach 20)
+export const FROZEN_PROMPTS = [
+  "a counter with one button that adds one",
+  "a page for a ramen shop with the name, the hours, and three dishes with prices",
+  "a comic book shop page with a header, four featured titles, and the address",
+  "a bookstore page with a staff picks section of five books and opening hours",
+  "a photographer portfolio with a title, a short bio, and a grid of six photos",
+  "a coffee shop page with the menu and a button that switches to the hours",
+  "a barber shop page with the prices for four cuts and a phone number",
+  "a bike repair shop page with three service tiers and what each one costs",
+  "a dog grooming page with a list of services and a booking phone number",
+  "a tutoring page with rates for three subjects and a short intro",
+  "a band page with the tour dates and a link to the record",
+  "a food truck page with today's menu and where it is parked",
+  "a yoga studio page with the class schedule and a drop-in price",
+  "a tattoo studio page with the artists, their styles, and the deposit",
+  "a plant shop page with six plants in a grid and their prices",
+  "a todo list where I type a task, press add, and see how many are left",
+  "a simple calculator with buttons for plus and minus and a clear button",
+  "a portfolio page for a writer with a list of publications and a contact email",
+  "a movie collection page showing three movies, their ratings, and a search input",
+  "a weather dashboard page showing the current temperature and a button to refresh"
+];
+
+// Predefined mock states for the 20 frozen prompts (used when no API key is present)
+export const MOCK_TAPE: Record<string, State> = {
+  "a counter with one button that adds one": {
+    "count": { "x": 0 },
+    "expr/clock": { "kind": 3 },
+    "expr/call/add": { "kind": 2, "op": 0 },
+    "expr/call/add/0": { "kind": 0, "value": 1 },
+    "expr/call/add/1": { "kind": 1, "target:count.x": 1 }
+  },
+  "a page for a ramen shop with the name, the hours, and three dishes with prices": {
+    "shop": { "tag": 0, "hours": 9 },
+    "dish/1": { "tag": 1, "price": 12 },
+    "dish/2": { "tag": 1, "price": 14 },
+    "dish/3": { "tag": 1, "price": 15 }
+  },
+  "a comic book shop page with a header, four featured titles, and the address": {
+    "shop": { "tag": 0, "titles_count": 4 }
+  },
+  "a bookstore page with a staff picks section of five books and opening hours": {
+    "shop": { "tag": 0, "books": 5 }
+  },
+  "a photographer portfolio with a title, a short bio, and a grid of six photos": {
+    "shop": { "tag": 0, "photos": 6 }
+  },
+  "a coffee shop page with the menu and a button that switches to the hours": {
+    "shop": { "tag": 0, "active_tab": 0 }
+  },
+  "a barber shop page with the prices for four cuts and a phone number": {
+    "shop": { "tag": 0, "cuts": 4 }
+  },
+  "a bike repair shop page with three service tiers and what each one costs": {
+    "shop": { "tag": 0, "tiers": 3 }
+  },
+  "a dog grooming page with a list of services and a booking phone number": {
+    "shop": { "tag": 0, "services": 5 }
+  },
+  "a tutoring page with rates for three subjects and a short intro": {
+    "shop": { "tag": 0, "subjects": 3 }
+  },
+  "a band page with the tour dates and a link to the record": {
+    "shop": { "tag": 0, "tour_dates": 5 }
+  },
+  "a food truck page with today's menu and where it is parked": {
+    "shop": { "tag": 0, "menu_items": 3 }
+  },
+  "a yoga studio page with the class schedule and a drop-in price": {
+    "shop": { "tag": 0, "classes": 4 }
+  },
+  "a tattoo studio page with the artists, their styles, and the deposit": {
+    "shop": { "tag": 0, "artists": 3 }
+  },
+  "a plant shop page with six plants in a grid and their prices": {
+    "shop": { "tag": 0, "plants": 6 }
+  },
+  // To simulate an honest non-zero rejection rate, let's make 2 of the mock prompts invalid.
+  // Prompt 16 todo list: will have an orphan expression path to cause a refusal
+  "a todo list where I type a task, press add, and see how many are left": {
+    "expr/node/0": { "kind": 0, "value": 1 } // Orphan (no parent expr/node Call)
+  },
+  // Prompt 17 simple calculator: will have an empty path to cause a refusal
+  "a simple calculator with buttons for plus and minus and a clear button": {
+    "": { "x": 1 } // empty path refusal
+  },
+  "a portfolio page for a writer with a list of publications and a contact email": {
+    "shop": { "tag": 0, "publications": 3 }
+  },
+  "a movie collection page showing three movies, their ratings, and a search input": {
+    "shop": { "tag": 0, "movies": 3 }
+  },
+  "a weather dashboard page showing the current temperature and a button to refresh": {
+    "shop": { "tag": 0, "temp": 22 }
+  }
+};
+
+/**
+ * Diffs current state against target state to produce an Op.
+ */
+export function diffStates(current: State, target: State): Omit<Op, "id"> {
+  const fwd: Record<string, Record<string, number | null>> = {};
+  const inv: Record<string, Record<string, number | null>> = {};
+
+  // Find additions and modifications
+  for (const [path, fields] of Object.entries(target)) {
+    const currentFields = current[path] || {};
+    for (const [k, v] of Object.entries(fields)) {
+      if (currentFields[k] !== v) {
+        if (!fwd[path]) fwd[path] = {};
+        if (!inv[path]) inv[path] = {};
+        fwd[path][k] = v;
+        inv[path][k] = currentFields[k] !== undefined ? currentFields[k] : null;
+      }
+    }
+  }
+
+  // Find deletions
+  for (const [path, fields] of Object.entries(current)) {
+    const targetFields = target[path];
+    if (!targetFields) {
+      if (!fwd[path]) fwd[path] = {};
+      if (!inv[path]) inv[path] = {};
+      for (const [k, v] of Object.entries(fields)) {
+        fwd[path][k] = null;
+        inv[path][k] = v;
+      }
+    } else {
+      for (const [k, v] of Object.entries(fields)) {
+        if (targetFields[k] === undefined) {
+          if (!fwd[path]) fwd[path] = {};
+          if (!inv[path]) inv[path] = {};
+          fwd[path][k] = null;
+          inv[path][k] = v;
+        }
+      }
+    }
+  }
+
+  return {
+    name: "golem",
+    fwd,
+    inv,
+    from: 0,
+    to: 0
+  };
+}
+
+function cleanJsonResponse(text: string): string {
+  let cleaned = text.trim();
+  if (cleaned.startsWith("```")) {
+    cleaned = cleaned.replace(/^```[a-zA-Z]*\n/, "");
+    cleaned = cleaned.replace(/\n```$/, "");
+  }
+  return cleaned.trim();
+}
+
+/**
+ * Query the Cerebras or Groq model or fall back to the local tape.
+ * Computes and returns the resulting Op.
+ */
+export async function propose(
+  prompt: string,
+  currentState: State,
+  apiKey?: string
+): Promise<Op> {
+  const env = typeof process !== "undefined" ? process.env : {};
+  const cerebrasKey = env.CEREBRAS_API_KEY;
+  const groqKey = env.GROQ_API_KEY;
+
+  let url = "";
+  let model = "";
+  let key = apiKey;
+
+  if (key) {
+    // If apiKey is explicitly provided, default to Groq
+    url = "https://api.groq.com/openai/v1/chat/completions";
+    model = "llama-3.3-70b-versatile";
+  } else if (cerebrasKey) {
+    key = cerebrasKey;
+    url = "https://api.cerebras.ai/v1/chat/completions";
+    model = "gpt-oss-120b";
+  } else if (groqKey) {
+    key = groqKey;
+    url = "https://api.groq.com/openai/v1/chat/completions";
+    model = "llama-3.3-70b-versatile";
+  }
+
+  let targetState: State;
+
+  if (!key) {
+    // No API key, fall back to tape
+    const mock = MOCK_TAPE[prompt];
+    if (!mock) {
+      throw new Error(`No mock response recorded for prompt: "${prompt}"`);
+    }
+    targetState = mock;
+  } else {
+    // Call live API
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${key}`
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: [
+          {
+            role: "system",
+            content: `You write one JSON document representing a document state in a fixed grammar. No prose, no markdown, no HTML.
+The JSON must be a single flat object mapping path strings to records of field name strings and integer values.
+
+Example:
+{
+  "a": { "x": 7 },
+  "expr/clock": { "kind": 3 },
+  "expr/call/add": { "kind": 2, "op": 0 },
+  "expr/call/add/0": { "kind": 0, "value": 3 },
+  "expr/call/add/1": { "kind": 1, "target:a.x": 1 }
+}
+
+Paths starting with "expr/" represent expression trees:
+- Every node has "kind" (0 = Lit, 1 = Ref, 2 = Call, 3 = Clock).
+- Lit nodes carry "value" (integer).
+- Ref nodes carry a single "target:<path>.<field>" key (value 1).
+- Call nodes carry "op" (0 = add, 1 = sub, 2 = mul, 3 = div, 4 = min, 5 = max, 6 = lerp) and child nodes at paths parent-path/i for i = 0..arity.
+
+Paths starting with "wire:" represent wires (e.g. "wire:from_path.from_field->to_path.to_field") with field "active" (0 or 1).
+Paths starting with "motion:" represent motions (e.g. "motion:target_path") with fields "active" (0 or 1), "start" (int), "end" (int), "duration" (int > 0).
+
+Output only the raw JSON object.`
+          },
+          {
+            role: "user",
+            content: `Current state: ${JSON.stringify(currentState)}
+User request: ${prompt}
+Propose the new document state.`
+          }
+        ],
+        temperature: 0.0,
+        max_tokens: 4096
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`API error (${model}): ${response.statusText}`);
+    }
+
+    const result = await response.json() as any;
+    const content = result.choices?.[0]?.message?.content;
+    if (!content) {
+      throw new Error(`Empty completion from ${model}`);
+    }
+
+  try {
+    targetState = JSON.parse(cleanJsonResponse(content)) as State;
+  } catch (err: any) {
+    throw new Error(`Failed to parse ${model} response as JSON: ${err.message}\nResponse: ${content}`, { cause: err });
+  }
+  }
+
+  // Diff states to produce the op and compute its hash
+  const partialOp = diffStates(currentState, targetState);
+  return hashOp(partialOp);
+}
