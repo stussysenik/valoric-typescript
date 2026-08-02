@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>valoric — canvas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./ts/canvas/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar" data-tauri-drag-region>
+        <div class="brand" data-tauri-drag-region>
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">valoric</span>
+          <span class="brand-doc">canvas</span>
+        </div>
+        <nav class="actions" aria-label="history">
+          <button id="open-btn" type="button" title="open (⌘O)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M3 15h16"/><path d="m9 11-3 4 3 4"/></svg>
+          </button>
+          <button id="save-btn" type="button" title="save (⌘S)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          </button>
+          <button id="undo" type="button" disabled title="undo (⌘Z)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          </button>
+          <button id="redo" type="button" disabled title="redo (⇧⌘Z)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+          </button>
+        </nav>
+        <div class="meta" data-tauri-drag-region>
+          <span id="event-count" class="meta-chip">0 events</span>
+          <span id="op-count" class="meta-chip">0 ops</span>
+        </div>
+      </header>
+
+      <main id="stage">
+        <canvas id="canvas" aria-label="canvas — drag to place a box"></canvas>
+        <div id="empty-hint" class="hint" hidden>drag on the canvas to place a box</div>
+      </main>
+
+      <footer id="strip">
+        <span class="strip-cell" id="strip-name">—</span>
+        <span class="strip-cell dim" id="strip-duration">—</span>
+        <span class="strip-cell dim" id="strip-events">—</span>
+        <span class="strip-cell dim" id="strip-gap">—</span>
+        <span class="strip-spacer"></span>
+        <span class="strip-cell" id="strip-history">—</span>
+      </footer>
+    </div>
+
+    <script type="module" src="./ts/canvas/app.ts"></script>
+  </body>
+</html>

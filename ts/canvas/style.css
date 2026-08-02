@@ -1,0 +1,254 @@
+:root {
+  /* HSL tailored dark mode colors */
+  --bg: hsl(220, 10%, 10%);
+  --panel: hsla(220, 15%, 15%, 0.7); /* Glassy panel */
+  --panel-2: hsla(220, 15%, 20%, 0.8);
+  --hairline: hsla(220, 10%, 30%, 0.4);
+  --ink: hsl(220, 10%, 95%);
+  --dim: hsl(220, 10%, 65%);
+  --faint: hsl(220, 10%, 45%);
+  --accent: hsl(210, 100%, 65%); /* Vibrant blue */
+  --accent-dim: hsla(210, 100%, 65%, 0.15);
+  --danger: hsl(350, 80%, 60%);
+  --ui: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --topbar-h: 48px; /* Slightly taller for macOS traffic lights */
+  --strip-h: 32px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  /* A subtle mesh gradient background for premium feel */
+  background-image: 
+    radial-gradient(at 0% 0%, hsla(220, 50%, 20%, 0.2) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, hsla(210, 80%, 30%, 0.1) 0px, transparent 50%);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* --- topbar -------------------------------------------------------------- */
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: var(--topbar-h);
+  padding: 0 16px;
+  /* Make room for macOS traffic lights on the left */
+  padding-left: 80px; 
+  background: var(--panel);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--hairline);
+  user-select: none;
+  /* Make topbar draggable in Tauri */
+  -webkit-app-region: drag;
+  transition: background 0.3s ease;
+}
+
+/* Children shouldn't interfere with drag unless interactive */
+#topbar > * {
+  -webkit-app-region: no-drag;
+}
+#topbar [data-tauri-drag-region] {
+  -webkit-app-region: drag;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--sans); /* Switch brand to sans for modern look */
+}
+
+.brand-mark {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, hsl(210, 100%, 75%), hsl(210, 100%, 60%));
+  box-shadow: 0 0 12px hsla(210, 100%, 65%, 0.4);
+}
+
+.brand-name {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: linear-gradient(to right, var(--ink), var(--dim));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand-doc {
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  background: hsla(220, 10%, 30%, 0.3);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-left: 12px;
+}
+
+.actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.actions button svg {
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+.actions button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+}
+
+.actions button:hover:not(:disabled) svg {
+  opacity: 1;
+  color: var(--accent);
+}
+
+.actions button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.actions button:disabled {
+  color: var(--faint);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  cursor: default;
+  opacity: 0.4;
+}
+
+.meta {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  align-items: center;
+}
+
+.meta-chip {
+  font-family: var(--ui);
+  font-size: 11px;
+  color: var(--dim);
+  padding: 4px 10px;
+  background: hsla(220, 15%, 15%, 0.5);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 hsla(220, 10%, 100%, 0.05);
+}
+
+/* --- stage --------------------------------------------------------------- */
+#stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 20px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: hsla(220, 15%, 15%, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--dim);
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 13px;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  animation: fadeInOut 2s ease-in-out infinite alternate;
+}
+
+@keyframes fadeInOut {
+  0% { opacity: 0.8; transform: translate(-50%, -50%) scale(0.98); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.hint[hidden] {
+  display: none;
+  animation: none;
+}
+
+/* --- timing strip -------------------------------------------------------- */
+#strip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: var(--strip-h);
+  padding: 0 16px;
+  background: var(--panel);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--hairline);
+  font-family: var(--ui);
+  font-size: 11px;
+  user-select: none;
+}
+
+.strip-cell {
+  color: var(--ink);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+}
+
+.strip-cell.dim {
+  color: var(--dim);
+}
+
+.strip-spacer {
+  flex: 1;
+}

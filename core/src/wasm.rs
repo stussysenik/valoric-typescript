@@ -1,0 +1,214 @@
+//! WebAssembly bindings for the Valoric core.
+//! Exposes a JSON string boundary for target-independent type safety.
+
+use std::collections::BTreeMap;
+use std::str::FromStr;
+use wasm_bindgen::prelude::wasm_bindgen;
+use crate::analysis::Analysis;
+use crate::event::{Kind, Payload, Writer};
+use crate::fold::{State, fold};
+use crate::op::{Op, coalesce, apply_op, invert};
+use crate::history::History;
+use crate::log::Log;
+use crate::canonical::{self, Json};
+
+#[wasm_bindgen]
+pub fn fold_events(log_str: &str) -> Result<String, String> {
+    let events = canonical::parse_log(log_str);
+    let state = fold(&events);
+    let json = state.to_json();
+    Ok(canonical::serialize(&json))
+}
+
+#[wasm_bindgen]
+pub fn coalesce_events(log_str: &str) -> Result<String, String> {
+    let events = canonical::parse_log(log_str);
+    let ops = coalesce(&events);
+    let json_array = Json::Array(ops.iter().map(|op| op.to_json_for_hashing()).collect());
+    Ok(canonical::serialize(&json_array))
+}
+
+#[wasm_bindgen]
+pub fn invert_op(op_json: &str) -> Result<String, String> {
+    let json = canonical::parse(op_json)?;
+    let op = Op::from_json(&json)?;
+    let inverted = invert(&op);
+    let inverted_json = inverted.to_json_for_hashing();
+    Ok(canonical::serialize(&inverted_json))
+}
+
+#[wasm_bindgen]
+pub fn apply_op_to_state(state_json: &str, op_json: &str) -> Result<String, String> {
+    let state_val = canonical::parse(state_json)?;
+    let state = State::from_json(&state_val)?;
+    let op_val = canonical::parse(op_json)?;
+    let op = Op::from_json(&op_val)?;
+    let next_state = apply_op(&state, &op);
+    let next_state_json = next_state.to_json();
+    Ok(canonical::serialize(&next_state_json))
+}
+
+#[wasm_bindgen]
+pub struct HistoryEngine {
+    inner: History,
+}
+
+impl Default for HistoryEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[wasm_bindgen]
+impl HistoryEngine {
+    #[wasm_bindgen(constructor)]
+    #[must_use]
+    pub fn new() -> Self {
+        Self { inner: History::new() }
+    }
+
+    pub fn commit(&mut self, name: &str, op_json: &str) -> Result<(), String> {
+        let json = canonical::parse(op_json)?;
+        let op = Op::from_json(&json)?;
+        self.inner.commit(name, op);
+        Ok(())
+    }
+
+    pub fn undo(&mut self) -> Result<String, String> {
+        if let Some(op) = self.inner.undo() {
+            let json = op.to_json_for_hashing();
+            Ok(canonical::serialize(&json))
+        } else {
+            Err("Cannot undo".to_owned())
+        }
+    }
+
+    pub fn redo(&mut self) -> Result<String, String> {
+        if let Some(op) = self.inner.redo() {
+            let json = op.to_json_for_hashing();
+            Ok(canonical::serialize(&json))
+        } else {
+            Err("Cannot redo".to_owned())
+        }
+    }
+
+    pub fn state(&self) -> String {
+        let json = self.inner.state.to_json();
+        canonical::serialize(&json)
+    }
+
+    #[must_use]
+    pub fn can_undo(&self) -> bool {
+        self.inner.can_undo()
+    }
+
+    #[must_use]
+    pub fn can_redo(&self) -> bool {
+        self.inner.can_redo()
+    }
+}
+
+#[wasm_bindgen]
+pub struct LogEngine {
+    inner: Log,
+}
+
+impl Default for LogEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[wasm_bindgen]
+impl LogEngine {
+    #[wasm_bindgen(constructor)]
+    #[must_use]
+    pub fn new() -> Self {
+        Self { inner: Log::new() }
+    }
+
+    /// Append one event. `fields` is a JSON object of integers; a float or a malformed
+    /// shape is rejected and nothing is written. `seq` is assigned here, never caller-side.
+    pub fn append(
+        &mut self,
+        t: u64,
+        w: &str,
+        kind: &str,
+        path: &str,
+        fields: &str,
+    ) -> Result<u32, String> {
+        let writer = Writer::from_str(w)?;
+        let kind = Kind::from_str(kind)?;
+        let fields_json = canonical::parse(fields)?;
+        let payload_json = Json::Object(BTreeMap::from([
+            ("path".to_owned(), Json::String(path.to_owned())),
+            ("fields".to_owned(), fields_json),
+        ]));
+        let payload = Payload::from_json(&payload_json)?;
+        let seq = self.inner.append(t, writer, kind, payload);
+        Ok(u32::try_from(seq).map_err(|_| "log exceeds 2^32 events")?)
+    }
+
+    /// The whole log as canonical NDJSON — the same spelling `fold` and `coalesce` read.
+    #[must_use]
+    pub fn events(&self) -> String {
+        canonical::serialize_log(self.inner.events())
+    }
+
+    #[must_use]
+    pub fn len(&self) -> u32 {
+        u32::try_from(self.inner.len()).unwrap_or(u32::MAX)
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.inner.is_empty()
+    }
+}
+
+#[wasm_bindgen]
+pub fn analyze_events(log_str: &str) -> Result<String, String> {
+    let events = canonical::parse_log(log_str);
+    let op_stats = Analysis::per_op_stats(&events);
+    let intervals = Analysis::inter_op_intervals(&events);
+    let breakdown = Analysis::per_writer_breakdown(&events);
+
+    let mut map = BTreeMap::new();
+
+    let op_stats_json = Json::Array(
+        op_stats
+            .into_iter()
+            .map(|op| {
+                let mut o = BTreeMap::new();
+                o.insert("id".to_owned(), Json::String(op.id));
+                o.insert("name".to_owned(), Json::String(op.name));
+                o.insert("duration".to_owned(), Json::Int(op.duration as i64));
+                o.insert("event_count".to_owned(), Json::Int(op.event_count as i64));
+                o.insert("is_gesture".to_owned(), Json::Bool(op.is_gesture));
+                Json::Object(o)
+            })
+            .collect(),
+    );
+    map.insert("op_stats".to_owned(), op_stats_json);
+
+    let intervals_json = Json::Array(
+        intervals
+            .into_iter()
+            .map(|i| Json::Int(i as i64))
+            .collect(),
+    );
+    map.insert("inter_op_intervals".to_owned(), intervals_json);
+
+    let mut breakdown_map = BTreeMap::new();
+    for (writer, stats) in breakdown {
+        let mut s = BTreeMap::new();
+        s.insert("ops_count".to_owned(), Json::Int(stats.ops_count as i64));
+        s.insert("event_count".to_owned(), Json::Int(stats.event_count as i64));
+        s.insert("total_duration".to_owned(), Json::Int(stats.total_duration as i64));
+        breakdown_map.insert(writer.as_str().to_owned(), Json::Object(s));
+    }
+    map.insert("per_writer_breakdown".to_owned(), Json::Object(breakdown_map));
+
+    Ok(canonical::serialize(&Json::Object(map)))
+}
+
