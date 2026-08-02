@@ -14,6 +14,10 @@ structure that makes it true, and where nothing exists yet it says `NOT BUILT`.
 **One typed document, edited three ways — by pointing at it, by wiring it, by
 describing motion over it — where a model proposes and the type system disposes.**
 
+The product is the document runtime, not any one panel. If the three verbs do not
+share one log, there is no product, only three separate tools with a handoff in
+between.
+
 Figma is the pointing. Origami is the wiring. Framer is the motion. Today those are
 three products with export steps between them, which is why nobody finishes anything:
 the handoff *is* the work. They are three products because each one built its own

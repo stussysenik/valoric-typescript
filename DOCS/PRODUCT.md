@@ -6,7 +6,11 @@ is what a person can actually do.
 
 ## The product, in one line
 
-**One typed document. Three verbs. A model that proposes and a grammar that refuses.**
+**One typed document. Three verbs. One append-only log. A model that proposes and a grammar that refuses.**
+
+This is not three apps stitched together. It is a professional document runtime:
+point, wire, describe motion, and accept or refuse model proposals, all against the
+same log. The product is the shared structure; the panels are just the faces.
 
 ## Locked v1 — what a person can do
 
@@ -25,6 +29,12 @@ A person opens a document, and:
 
 Those three share one append-only log. That sharing is the product; the verbs are the
 surface.
+
+## What the OpenSpec chain does
+
+The OpenSpec changes are the implementation path for this product, not an optional
+appendix to it. Each release adds one more way to read or write the same document
+without inventing a second source of truth.
 
 ## Locked out of v1 — refused by name
 

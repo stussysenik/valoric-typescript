@@ -54,45 +54,45 @@ its gate exits 0 — never when the code "looks right".
       events until §9.
 
 ## 4. Coalescing
-- [ ] 4.1 `Mark` event; gesture open/close.
-- [ ] 4.2 `coalesce(events) -> Vec<Op>`: same writer, same path, gap < 12ms; `Mark`
+- [x] 4.1 `Mark` event; gesture open/close.
+- [x] 4.2 `coalesce(events) -> Vec<Op>`: same writer, same path, gap < 12ms; `Mark`
       breaks the group.
-- [ ] 4.3 **Gate:** the drag scenario (32 events + 2 marks → 1 op with final geometry),
+- [x] 4.3 **Gate:** the drag scenario (32 events + 2 marks → 1 op with final geometry),
       the 200ms non-merge, the mark-free programmatic op.
 
 ## 5. Ops
-- [ ] 5.1 `Op`, `invert`, `applyOp`.
-- [ ] 5.2 **Gate:** property test, 10,000 generated pairs — apply-then-invert is
+- [x] 5.1 `Op`, `invert`, `applyOp`.
+- [x] 5.2 **Gate:** property test, 10,000 generated pairs — apply-then-invert is
       identity, `invert(invert(op)) == op`.
 
 ## 6. Version DAG
-- [ ] 6.1 Immutable versions, one head, parent links. Commit an op = new child version.
-- [ ] 6.2 Undo = head to parent + inverted op. Redo = re-apply. Edit from non-leaf head
+- [x] 6.1 Immutable versions, one head, parent links. Commit an op = new child version.
+- [x] 6.2 Undo = head to parent + inverted op. Redo = re-apply. Edit from non-leaf head
       = sibling.
-- [ ] 6.3 **Gate:** undo-restores, sibling-on-edit-after-undo, redo-impossible-after-fork,
+- [x] 6.3 **Gate:** undo-restores, sibling-on-edit-after-undo, redo-impossible-after-fork,
       10,000-undo unbounded-history, and a grep test proving no history stack exists.
 
 ## 7. Canonical serialization
-- [ ] 7.1 RFC 8785-style canonical JSON: sorted keys, no insignificant whitespace,
+- [x] 7.1 RFC 8785-style canonical JSON: sorted keys, no insignificant whitespace,
       integers only.
-- [ ] 7.2 **Gate:** round-trip byte identity; float rejection; a torn-file read that
+- [x] 7.2 **Gate:** round-trip byte identity; float rejection; a torn-file read that
       skips the incomplete trailing record rather than failing the whole log.
-- [ ] 7.3 `DOCS/FORMAT.md` — one page, sufficient for a third party to parse the log.
+- [x] 7.3 `DOCS/FORMAT.md` — one page, sufficient for a third party to parse the log.
 
 ## 8. Timing and analysis
-- [ ] 8.1 Read-only query API: per-op duration, gesture duration, events-per-op,
+- [x] 8.1 Read-only query API: per-op duration, gesture duration, events-per-op,
       inter-op interval, per-writer breakdown. Derived from `t`/`seq`, nothing stored.
-- [ ] 8.2 **Gate:** the 240ms gesture-duration scenario; an assertion that running every
+- [x] 8.2 **Gate:** the 240ms gesture-duration scenario; an assertion that running every
       query appends no event and changes no state.
 
 ## 9. Capacity
-- [ ] 9.1 Synthetic 36,000-event generator.
-- [ ] 9.2 **Gate:** fold under 6s native and WASM; the gate prints the measured time.
+- [x] 9.1 Synthetic 36,000-event generator.
+- [x] 9.2 **Gate:** fold under 6s native and WASM; the gate prints the measured time.
 
 ## 10. TypeScript binding
-- [ ] 10.1 Typed TS surface over the WASM core. No `any`, no `as` outside the parse
+- [x] 10.1 Typed TS surface over the WASM core. No `any`, no `as` outside the parse
       boundary. The binding holds no state the core does not own.
-- [ ] 10.2 **Gate:** `pnpm check` at zero; a TS-side test that drives a full
+- [x] 10.2 **Gate:** `pnpm check` at zero; a TS-side test that drives a full
       gesture → op → undo → redo cycle through the binding.
 
 ## Parked (user sittings)

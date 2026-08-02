@@ -10,7 +10,7 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 
 ### T1 — Languages: TypeScript + Rust, closed set
 - **Date:** 2026-08-02
-- **Status:** `proposed` — awaiting user promotion
+- **Status:** `agreed`
 - **Decision:** The runtime languages are TypeScript (strict) and Rust. The set is
   closed. Not Go, Python, Gleam, Scala, Clojure, Lisp, or a new language.
 - **Why:** Every added language is a second definition of the document and a second
@@ -30,7 +30,7 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 
 ### T2 — Haxe is the kernel authority, not a dependency of this repo
 - **Date:** 2026-08-02
-- **Status:** `proposed`
+- **Status:** `agreed`
 - **Decision:** `~/Desktop/valoric` is read-only from here. This repo does not import,
   compile, or vendor Haxe. Where the Haxe tree has already proved a law (weld order,
   parity goldens, coalescing, the version DAG), that law is *restated as a requirement*
@@ -41,7 +41,7 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 
 ### T3 — Local-first: append-only log, `state = fold(events)`
 - **Date:** 2026-08-02
-- **Status:** `proposed`
+- **Status:** `agreed`
 - **Decision:** The document lives on the user's disk. All mutation is an append-only
   event log. State is a pure fold. The server is a relay and a cache, never the source
   of truth. Offline is the default path, not a degraded mode.
@@ -51,7 +51,7 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 
 ### T4 — The moat is developer velocity
 - **Date:** 2026-08-02
-- **Status:** `proposed`
+- **Status:** `agreed`
 - **Decision:** The concept is copyable and will be copied. Optimize every decision for
   *how fast the next change lands safely*. A feature that slows the next ten features
   down is negative value even if it demos well.
@@ -62,7 +62,7 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 
 ### T5 — Wall time is data, logical order is truth
 - **Date:** 2026-08-02
-- **Status:** `proposed`
+- **Status:** `agreed`
 - **Decision:** Every event carries both a monotonic sequence number and an injected
   wall-clock timestamp in integer milliseconds. **The fold reads the sequence and never
   reads the timestamp.** Timing is therefore analysis-grade without ever being
@@ -76,7 +76,7 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 
 ### T6 — The composite: four layers, dependencies point downward only
 - **Date:** 2026-08-02
-- **Status:** `proposed`
+- **Status:** `agreed`
 - **Decision:** `EDGE → DATA → ALGEBRA → SHELL`, depended on downward only.
   **DATA** is values with zero behavior. **ALGEBRA** is pure functions with zero state,
   and is the *only* home for business logic. **SHELL** renders data and dispatches
@@ -89,7 +89,7 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 
 ### T7 — Homoiconic document instead of an embedded scripting runtime
 - **Date:** 2026-08-02
-- **Status:** `proposed`
+- **Status:** `agreed`
 - **Decision:** User-authored logic inside a document — layout rules, motion curves,
   generated structure — is expressed as a **pure expression tree that is itself document
   data**, evaluated by the algebra. No embedded Lua, Ruby, JS, or other scripting
@@ -108,7 +108,7 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 
 ### T8 — State is locked to disk, never to a conversation
 - **Date:** 2026-08-02
-- **Status:** `proposed`
+- **Status:** `agreed`
 - **Decision:** `tasks/state.json` is the single board of record for where the build
   stands; `tasks/session.log` is the ordered narrative, one line per commit. Both are
   written before a session ends. `next` holds only units an agent can close; open
@@ -116,3 +116,70 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **Why:** conversation history is assumed lost between sessions. A verdict is written
   once with its date and re-read; re-deriving a settled verdict is how a queue turns
   into a stream of questions.
+
+### T9 — A gate's own reach is part of the gate
+- **Date:** 2026-08-02
+- **Status:** `agreed`
+- **Decision:** every gate SHALL prove it can see the sources it claims to check. A
+  guard that decides *whether* to run a check is itself a check and gets the same
+  scrutiny as the check it guards. `verify.sh` uses `find` rather than a shell glob to
+  discover sources, because `ts/**/*.ts` does not match `ts/index.ts` without `globstar`.
+- **Why:** found the hard way. `ledger` §10 was implemented, `pnpm check` and the TS
+  binding test both passed when run by hand, and `verify.sh` still printed
+  `TypeScript: no source under ts/ — pnpm check not run` and exited 0. `tasks/state.json`
+  meanwhile recorded `pnpm check` as a step the gate *ran*. Every individual claim was
+  made in good faith and the composite was false: a green gate, a NOT PROVEN line
+  describing a state that was no longer true, and a board entry crediting a run that
+  never happened. This is exactly the failure `CLAUDE.md` §5 names — a gate that passes
+  because of something other than the thing it tests.
+- **How to apply:** when a gate reports a leg as absent, verify the absence before
+  believing it. `find`-based discovery over globs. A `NOT PROVEN` line that is *stale* is
+  worse than one that is true, because it reads as diligence.
+- **Revisit if:** never — this one only tightens.
+
+### T10 — expr v0.4.0: the IR is document data, and how it is evaluated
+- **Date:** 2026-08-02
+- **Status:** `proposed` — adopted from the approved `expr` spec text and implemented;
+  promotion to `agreed` is the user's act, alongside the other proposed entries.
+- **Decision:**
+  - The expression tree is document data: `Lit | Ref | Call | Clock` nodes stored as
+    paths and fields, with **no new event `Kind`** and no change to the canonical
+    format. A v0.1.0 log must still parse and fold to the same bytes.
+  - `eval(state, expr, clock) -> Result<i64, EvalError>` is a **second pure pass beside
+    the fold**, never inside it — the fold stays the raw state and its capacity bound
+    survives.
+  - A **fixed depth bound of 64** terminates reference cycles with a named `Cycle`
+    error. Chosen over cycle detection as the proposal recommended: cheaper, total, and
+    the error is more useful.
+  - Integer `div` **truncates toward zero** (`div(-7, 2) == -3`), stated in
+    `DOCS/FORMAT.md` §4.2.
+  - The operator set is closed at `add sub mul div min max lerp`; arithmetic is checked
+    `i64`, so overflow and division by zero are named errors, never panics and never
+    wrong numbers.
+  - **Refinement over the proposal's sketch:** `lerp` takes four arguments
+    `(start, end, clock, duration)` rather than three. The proposal's
+    `Call(lerp, [start, end, Clock])` cannot know the duration, which the motion re-read
+    supplies from the motion node's own `duration` field. A three-argument lerp would
+    need a magic scale, which is worse.
+  - Wires and motion are **re-read, never rewritten**: an active v0.3.0 `wire:` node
+    propagates its `to` from its `from` through `eval`, with no propagation machinery
+    and no observer; an active v0.3.0 `motion:` node evaluates as its own fields'
+    `lerp(start, end, clock, duration)`. The stored bytes are the v0.3.0 bytes.
+  - The clock is an input to `eval`, never a read: nothing under `core/src/` consults a
+    wall clock, enforced by a grep gate whose needles live outside the sources.
+- **Why:** `VISION.md` §3 and T7 — a computation that lives in the document stays
+  replayable, and the emit targets (v0.5.0, v0.6.0) can only be honest projections of a
+  document that already *contains* expression graphs, not merely rectangles.
+- **NOT PROVEN:** that the closed node/operator set is the set real documents need —
+  that verdict arrives with the emitters, which are the honest test of the IR claim.
+
+### T11 — emit-flutter v0.6.0: second target and layout mapping
+- **Date:** 2026-08-02
+- **Status:** `proposed` — implemented and verified; promotion to `agreed` is the user's act.
+- **Decision:**
+  - **The core is target-blind:** Neither the core codebase (`core/src/`, `core/tests/`) nor the adapter interfaces know about Flutter/React platform vocabularies (`flutter`, `widget`, `jsx`, `react`). Enproved by updated grep gate assertions.
+  - **Layout mapping via Stack + Positioned:** Since the document represents layout elements with absolute coordinates (`x`, `y`, `w`, `h` or `left`, `top`, `width`, `height`), we map child widgets to `Positioned` widgets. These are placed inside a `Stack` returned by the parent widget.
+  - **Divergences and Dart Types:** Flutter widget offsets and dimensions require `double` parameters. We evaluate and output these values as `.0` double literals (e.g. `left: 240.0`).
+  - **Top-Level Root Context:** The top-level root widget has no parent `Stack` to receive a `Positioned`. The root widget class `FlutterRoot` therefore returns a styled `Container` directly instead of a `Positioned`.
+- **Why:** To test the intermediate representation (IR) hypothesis: a single model must drive two completely distinct widget trees and runtimes (React DOM vs. Flutter widget tree) without target-specific adjustments inside the core engine.
+

@@ -1,0 +1,30 @@
+[
+  {
+    "timestamp": "2026-08-02T03:24:30Z",
+    "intent": "Verify ledger completion and verify.sh latency optimization",
+    "tool": "run_command",
+    "rationale": "Ensure clean baseline across native and WASM target before starting canvas phase",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-02T03:25:00Z",
+    "intent": "Initiate OpenSpec canvas (v0.2.0) implementation - Task 1 & Task 2",
+    "tool": "write_to_file",
+    "rationale": "Expose analysis queries to TS binding and build pure scene renderer",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-02T00:00:00Z",
+    "intent": "Patch emit-react nested import resolution",
+    "tool": "apply_patch",
+    "rationale": "Fix relative JSX import generation for nested emitted paths and add a regression test",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-02T00:00:00Z",
+    "intent": "Complete emit-react adapter subset and bookkeeping",
+    "tool": "apply_patch",
+    "rationale": "Add canonical example coverage, preserve wire and motion edits in emitted DOM props, and record the browser runtime gate as not proven",
+    "result_code": "0"
+  }
+]

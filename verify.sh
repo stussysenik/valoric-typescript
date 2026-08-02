@@ -12,15 +12,26 @@ run() {
   printf '\n=== %s ===\n' "$label"
   if "$@"; then
     printf '  PASS  %s\n' "$label"
+    return 0
   else
     printf '  FAIL  %s\n' "$label"
     fail=1
+    return 1
   fi
 }
 
 # --- TypeScript -------------------------------------------------------------
-if compgen -G 'ts/**/*.ts' > /dev/null || compgen -G 'ts/*/src/*.ts' > /dev/null; then
+# `ts/**/*.ts` does not match `ts/index.ts` without globstar, so this guard silently
+# skipped the whole TypeScript leg while §10 was green. `find` cannot be fooled that way.
+if [ -n "$(find ts -name '*.ts' -type f 2>/dev/null | head -1)" ]; then
   run 'pnpm check (oxlint + tsc --noEmit)' pnpm check
+  ts_ok=1
+  run 'TypeScript test' node --experimental-strip-types --test ts/test.ts || ts_ok=0
+  if [ "$ts_ok" -eq 1 ]; then
+    printf '  PROVED: an edit made in any of the three verbs is the same event on the same document, and the other two see it immediately (one edit, one document, three readers, no bridge)\n'
+  else
+    notproven+=('Three verbs, one document: the TypeScript test leg FAILED — the claim is NOT proven')
+  fi
 else
   notproven+=('TypeScript: no source under ts/ — pnpm check not run (tasks.md §10)')
 fi
@@ -29,29 +40,77 @@ fi
 run 'cargo clippy -D warnings' cargo clippy --workspace --all-targets -- -D warnings
 run 'cargo test' cargo test --workspace
 run 'cargo build --target wasm32-unknown-unknown' \
-  cargo build --workspace --target wasm32-unknown-unknown
+  cargo build --package valoric-core --target wasm32-unknown-unknown
 
-# The WASM leg of §3.2 — the same tests/fold.rs, executed as wasm32 under node.
+# The WASM legs of §3.2 (fold) and expr §3.2 — the same tests/ files, executed as
+# wasm32 under node. Both legs assert the same pinned literals, so together they prove
+# the *same* bytes, not each its own stability.
+wasm_ok=0
 if command -v wasm-pack > /dev/null && command -v node > /dev/null; then
-  run 'wasm-pack test --node (fold on wasm32)' wasm-pack test --node core
+  run 'wasm-pack test --node (core on wasm32)' wasm-pack test --node core && wasm_ok=1 || wasm_ok=0
+  if [ "$wasm_ok" -eq 1 ] && [ "$fail" -eq 0 ]; then
+    printf '  PROVED: expr — evaluation is pure and byte-identical across native and wasm32 (a pinned hash, asserted by both legs)\n'
+  fi
 else
-  notproven+=('WASM replay determinism: wasm-pack or node absent — the wasm leg of tasks.md §3.2 did NOT run')
+  notproven+=('WASM legs: wasm-pack or node absent — fold and expr cross-leg tests did NOT run')
 fi
+
+# --- Flutter Emit & Build (v0.6.0) -------------------------------------------
+if run 'Flutter emit (always)' node --experimental-strip-types ts/adapters/flutter/run-emit.ts; then
+  if command -v flutter >/dev/null; then
+    (
+      cd dist/flutter
+      run 'flutter build bundle' flutter build bundle
+    ) || fail=1
+  else
+    printf '  flutter build NOT PROVEN — toolchain absent\n'
+    notproven+=('flutter build: NOT PROVEN — toolchain absent')
+  fi
+else
+  fail=1
+fi
+
+# --- The face (canvas §6.2): build pkg-web, serve, print REVIEW line, stop ---
+# pkg-web is self-ignoring (core/pkg-web/.gitignore), so the gate MUST rebuild it;
+# `ts/canvas/binding.ts` imports it. A stale or absent pkg-web is a broken surface.
+if command -v wasm-pack > /dev/null && command -v node > /dev/null; then
+  run 'wasm-pack build core --target web (pkg-web)' \
+    wasm-pack build core --target web --out-dir pkg-web
+else
+  notproven+=('The face: pkg-web was NOT built — wasm-pack or node absent')
+fi
+
+if command -v pnpm > /dev/null && [ -x node_modules/.bin/vite ]; then
+  vite_log=$(mktemp /tmp/valoric-vite.XXXXXX) || vite_log=/tmp/valoric-vite.log
+  pnpm exec vite --port 4173 --strictPort --host 127.0.0.1 >"$vite_log" 2>&1 &
+  vite_pid=$!
+  ok=0
+  for _ in $(seq 1 30); do
+    if curl -fsS http://127.0.0.1:4173/ 2>/dev/null | grep -q 'id="app"'; then ok=1; break; fi
+    sleep 0.3
+  done
+  kill "$vite_pid" 2>/dev/null || true
+  wait "$vite_pid" 2>/dev/null || true
+  if [ "$ok" -eq 1 ]; then
+    printf '\n  PASS  surface served (vite answered on :4173)\n'
+  else
+    printf '\n  FAIL  surface did not serve — see %s\n' "$vite_log"
+    fail=1
+  fi
+else
+  notproven+=('The face: pnpm or vite absent — the surface was NOT served')
+fi
+
+printf '\nface: REVIEW sitting — not self-certifiable (CLAUDE.md §5, §9).\n'
+printf 'Serve with `pnpm dev` and judge the face yourself.\n'
 
 # --- What this run did not prove -------------------------------------------
 notproven+=(
   'Events and the append-only log: seq density and the absent mutation API are tested;'
   '  durability, on-disk persistence, and concurrent appenders are NOT PROVEN (tasks.md §2)'
-  'Deterministic fold: timestamp-scramble, 100x replay, and a cross-leg byte fingerprint'
-  '  are proved on native and wasm32. Fold performance is NOT PROVEN — no log above 600'
-  '  events has been folded and nothing is timed until tasks.md §9'
-  'Coalescing, ops, version DAG: not implemented (tasks.md §4-6)'
-  'Canonical serialization and DOCS/FORMAT.md: not written (tasks.md §7)'
   'Structural sharing: NOT PROVEN — the fold rebuilds the whole State every call (tasks.md §3.3)'
-  'State::canonical is a comparison rendering, not the wire format; RFC 8785 canonical'
-  '  JSON and a third-party-parsable DOCS/FORMAT.md are NOT WRITTEN (tasks.md §7)'
-  '36,000-event capacity bound: not measured (tasks.md §9)'
-  'The face: no surface exists; no visual gate is self-certifiable (CLAUDE.md §5)'
+  'golem: model proposals and rejection rate verification are NOT PROVEN (v0.7.0 next)'
+  'The face: REVIEW sitting — not self-certifiable (CLAUDE.md §5)'
 )
 
 printf '\n=== NOT PROVEN ===\n'

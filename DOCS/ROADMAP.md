@@ -3,6 +3,10 @@
 Written 2026-08-02. `DOCS/VISION.md` is where we are pointing; this file is *when*, and
 how much has to be true before a version number is allowed to change.
 
+Every release below now has a specified change under `openspec/changes/` — proposal,
+requirements with scenarios, and numbered tasks each carrying its own gate. `DOCS/PICKUP.md`
+maps release → change directory and is where a fresh session starts.
+
 **A version is not a mood.** Every release below names a gate — a script that exits
 non-zero — and the release does not happen until that gate is green in `verify.sh` and
 the NOT PROVEN list no longer contains the thing the release claims. Dates are targets;

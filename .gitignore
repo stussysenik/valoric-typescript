@@ -1,6 +1,7 @@
 node_modules/
 target/
 pkg/
+dist/
 *.log
 !tasks/session.log
 .DS_Store
