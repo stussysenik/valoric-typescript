@@ -1,0 +1,6 @@
+node_modules/
+target/
+pkg/
+*.log
+!tasks/session.log
+.DS_Store

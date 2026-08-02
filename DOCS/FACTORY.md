@@ -1,0 +1,116 @@
+# The Factory
+
+How this repo is built. `CLAUDE.md` is the law — what must be true. This file is the
+mechanism — how the law is executed and how to verify it was. Where they disagree,
+`CLAUDE.md` wins and this file is the bug.
+
+Inherited from `~/Desktop/valoric/DOCS/FACTORY.md`, which stays the authority for the
+Haxe tree. Only the parts that survive the language change are restated here; nothing
+was invented for this file.
+
+## The one-paragraph version
+
+Built by a loop of four roles working from disk, not from memory. A **scholar** reads
+sources and writes evidence. A **teacher** turns evidence into one spec. A **student**
+implements exactly one approved spec. The **user** holds every creative and one-way-door
+decision and is the only one who promotes a decision to `agreed`. Each pass writes its
+result to disk before it ends, so the next pass resumes from files alone.
+
+## The records
+
+| Record | Answers | Written by |
+|---|---|---|
+| `CLAUDE.md` | What must be true | user + teacher |
+| `DOCS/DECISIONS.md` | Who decided what, when, at what confidence | any role; **only the user** promotes to `agreed` |
+| `DOCS/READINGS.md` | What evidence a claim rests on | scholar |
+| `openspec/changes/*/` | What exactly gets built | teacher |
+| `tasks/state.json` | Where the build stands right now | every pass |
+| `tasks/session.log` | What happened, in order | every pass |
+
+One commit per completed unit, one new `session.log` line per commit. That is what makes
+narrative → diff and diff → narrative total, with no index to maintain.
+
+## The trace
+
+Any line of code answers "why do you exist?" by walking backwards:
+
+```
+line of code
+  → the task in openspec/changes/<change>/tasks.md that required it
+  → the requirement in that change's specs/
+  → the proposal that framed it
+  → the DECISIONS.md entry the proposal cites
+  → the READINGS.md entry that decision rests on
+  → the source itself
+```
+
+**A claim with no reachable source is a defect**, not a style problem. An honest gap is a
+record; a confident gap is a lie.
+
+## The roles
+
+Never mixed in one session. Mixing them is how specs acquire implementation bias and
+implementations acquire scope.
+
+- **Scholar** — reads sources, writes `READINGS.md`: source, mechanism-level takeaway,
+  spec-impact line. No opinions without a source. No spec text.
+- **Teacher** — brainstorm → converge → write ONE spec under `openspec/changes/`. Zero
+  implementation code.
+- **Student** — implements exactly one approved spec. If the spec is ambiguous, stop and
+  flag it. Ambiguity is a bug in the spec, fixed there, never improvised around.
+- **User** — product shape, the face, pricing, brand, every one-way door. Promotes
+  decisions to `agreed`. Runs the live visual review. Merges.
+
+## Gates
+
+A gate is a script that exits non-zero, not a sentence that says "done".
+
+```sh
+./verify.sh          # cumulative suite
+pnpm check           # oxlint + tsc --noEmit, both at zero
+cargo test && cargo clippy -- -D warnings
+```
+
+Two rules that keep gates honest:
+
+- **A gate that only passes because a sentence exists is a defective gate.** Fix the
+  gate before the surface.
+- **Gates print what they did *not* prove.** A green gate beside an honest `NOT PROVEN`
+  line is worth more than one that implies more than it tested.
+
+**No visual gate is ever self-certified.** An agent may build the surface, serve it, and
+stop — never assert that it looks right.
+
+## The queue and the sittings
+
+`tasks/state.json` carries two lists and they are not the same kind of thing.
+
+- **`next`** — only units an agent can actually close. Never a place to leave a question.
+- **`parked`** — what is open to the user, filed by **sitting**: `DEVICE` (a binary on
+  the user's machine), `REVIEW` (eyes on a served surface), `DECIDE` (a `DECISIONS.md`
+  promotion), `SCHOLAR` (sources a human must consume). The registry is closed; a fifth
+  sitting is added by decision.
+
+A verdict is written down once, with its date, and re-read by the next session.
+Re-deriving a settled verdict is how a queue turns into a stream of questions.
+
+## Standing bars
+
+- **Professional tool, not a hobbyist toy.** "It's early" is not a defense.
+- **Face Law** governs every surface string, density value, and palette choice.
+- **Surgical minimalism.** Every line justified or absent.
+- **Determinism.** Meaning comes from grammar and compositional semantics. The model
+  proposes; the type system disposes.
+
+## Failure modes this system is built against
+
+| Failure | The mechanism that prevents it |
+|---|---|
+| Work lost when a session ends or compacts | Every unit is resumable from disk alone |
+| A decision quietly reversed | `DECISIONS.md` status + user-only promotion |
+| A confident claim with no source | `READINGS.md` citation requirement |
+| A spec only its author can implement | Specs are self-contained; ambiguity is a spec bug |
+| A green board that doesn't match reality | Gates print their own gaps |
+| A 200-file diff nobody can review | One commit per unit, one `session.log` line each |
+| An agent asserting the face looks right | No visual gate is self-certifiable |
+| The same verdict re-derived every session | Verdicts written to disk with a date |

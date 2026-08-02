@@ -1,0 +1,15 @@
+{
+  "name": "valoric",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.5.1",
+  "scripts": {
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "check": "pnpm lint && pnpm typecheck"
+  },
+  "devDependencies": {
+    "oxlint": "^1.29.0",
+    "typescript": "^5.9.3"
+  }
+}
