@@ -39,7 +39,10 @@ pub fn validate_op(state: &State, op: &Op) -> Result<(), Refusal> {
         validate_path_format(path)?;
     }
 
-    // 2. Apply op to a candidate state and validate the state
+    // 2. Validate router at field changes statically
+    validate_router_op(state, op)?;
+
+    // 3. Apply op to a candidate state and validate the state
     let candidate = crate::op::apply_op(state, op);
     validate_state(&candidate)
 }
@@ -110,8 +113,14 @@ pub fn validate_state(state: &State) -> Result<(), Refusal> {
         }
     }
 
+    // Validate clock
+    validate_clock(state)?;
+
     // Validate expression trees
     validate_expressions(state)?;
+
+    // Validate router nodes
+    validate_routers(state)?;
 
     Ok(())
 }
@@ -227,6 +236,217 @@ fn validate_expr_node(
         }
         _ => {
             return Err(Refusal::new("unknown_kind", path));
+        }
+    }
+
+    Ok(())
+}
+
+/// Validate all router nodes (tag: 7) in the state.
+fn validate_routers(state: &State) -> Result<(), Refusal> {
+    // Find all nodes with tag: 7 (router nodes)
+    let router_paths: Vec<&String> = state.nodes.keys()
+        .filter(|p| state.field(p, "tag") == Some(7))
+        .collect();
+
+    if router_paths.is_empty() {
+        return Ok(());
+    }
+
+    // Build a set of all router paths for quick lookup
+    let router_set: BTreeSet<&String> = router_paths.iter().cloned().collect();
+    
+    // Build a set of all repeater (tag: 4) paths for quick lookup
+    let repeater_set: BTreeSet<String> = state.nodes.keys()
+        .filter(|p| state.field(p, "tag") == Some(4))
+        .cloned()
+        .collect();
+
+    // Validate each router
+    for &router_path in &router_paths {
+        validate_router_node(state, router_path, &router_set, &repeater_set)?;
+    }
+
+    Ok(())
+}
+
+/// Validate the clock node.
+fn validate_clock(state: &State) -> Result<(), Refusal> {
+    // 1. If "expr/clock" exists, it must have kind: 3.
+    if let Some(fields) = state.nodes.get("expr/clock") {
+        let kind = fields.get("kind")
+            .ok_or_else(|| Refusal::new("missing_kind", "expr/clock"))?;
+        if *kind != 3 {
+            return Err(Refusal::new("invalid_clock_kind", "expr/clock"));
+        }
+    }
+
+    // 2. Refuse any duplicate clock definitions (kind: 3 at any path other than "expr/clock")
+    for (path, fields) in &state.nodes {
+        if fields.get("kind") == Some(&3) && path != "expr/clock" {
+            return Err(Refusal::new("duplicate_clock", path));
+        }
+        // 3. Refuse invalid shapes: clock path cannot have children (like "expr/clock/0")
+        if path.starts_with("expr/clock/") {
+            return Err(Refusal::new("invalid_clock_shape", path));
+        }
+    }
+
+    Ok(())
+}
+
+/// Validate a single router node.
+fn validate_router_node(
+    state: &State,
+    router_path: &str,
+    router_set: &BTreeSet<&String>,
+    repeater_set: &BTreeSet<String>,
+) -> Result<(), Refusal> {
+    // Find all direct children of the router (paths of the form <router_path>/<index>)
+    let children: Vec<String> = state.nodes.keys()
+        .filter(|p| {
+            if let Some(rest) = p.strip_prefix(&format!("{}/", router_path)) {
+                // Check if the next segment is a digit (child index)
+                !rest.contains('/') && rest.chars().all(|c| c.is_ascii_digit())
+            } else {
+                false
+            }
+        })
+        .cloned()
+        .collect();
+
+    // Must have at least one child screen
+    if children.is_empty() {
+        return Err(Refusal::new("empty_router", router_path));
+    }
+
+    // Check for duplicate child indices
+    let mut seen_indices = BTreeSet::new();
+    for child in &children {
+        if let Some(index_str) = child.strip_prefix(&format!("{}/", router_path))
+            && !seen_indices.insert(index_str.to_string()) {
+            return Err(Refusal::new("duplicate_screen_index", router_path));
+        }
+    }
+
+    // Must have an 'at' field
+    let at_value = state.field(router_path, "at")
+        .ok_or_else(|| Refusal::new("invalid_router_at", router_path))?;
+
+    // 'at' must be a valid index (0 to children.len() - 1)
+    let child_count = children.len() as i64;
+    if at_value < 0 || at_value >= child_count {
+        return Err(Refusal::new("out_of_bounds_screen", router_path));
+    }
+
+    // Check for nesting: no router descendant can be a router
+    for child in &children {
+        validate_no_nested_router(state, child, router_set)?;
+    }
+
+    // Check that router is not inside a repeater (tag: 4) or another router
+    validate_router_ancestry(state, router_path, router_set, repeater_set)?;
+
+    Ok(())
+}
+
+/// Recursively check that no descendant of the given path is a router.
+fn validate_no_nested_router(
+    state: &State,
+    path: &str,
+    router_set: &BTreeSet<&String>,
+) -> Result<(), Refusal> {
+    // Check if this node is a router
+    if router_set.contains(&path.to_string()) {
+        return Err(Refusal::new("nested_router", path));
+    }
+
+    // Recursively check all children
+    let prefix = format!("{}/", path);
+    for child_path in state.nodes.keys()
+        .filter(|p| p.starts_with(&prefix) && !p[prefix.len()..].contains('/'))
+    {
+        validate_no_nested_router(state, child_path, router_set)?;
+    }
+
+    Ok(())
+}
+
+/// Check that the router is not inside a repeater (tag: 4) or another router.
+#[allow(unused_variables)]
+fn validate_router_ancestry(
+    state: &State,
+    router_path: &str,
+    router_set: &BTreeSet<&String>,
+    repeater_set: &BTreeSet<String>,
+) -> Result<(), Refusal> {
+    // Walk up the path segments and check each ancestor (excluding self)
+    let segments: Vec<&str> = router_path.split('/').collect();
+    
+    for i in (0..segments.len().saturating_sub(1)).rev() {
+        let ancestor = if i == 0 {
+            segments[0].to_string()
+        } else {
+            segments[..i].join("/")
+        };
+        
+        if repeater_set.contains(&ancestor) || router_set.contains(&ancestor) {
+            return Err(Refusal::new("nested_router", router_path));
+        }
+    }
+
+    Ok(())
+}
+
+/// Validate router-specific operation constraints.
+/// Checks that set operations on router 'at' fields target valid screen indices.
+#[allow(unused_variables)]
+fn validate_router_op(state: &State, op: &Op) -> Result<(), Refusal> {
+    // Build a map of router paths to their child counts
+    let mut router_child_counts: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    
+    // Find all routers and count their children
+    for path in state.nodes.keys() {
+        if state.field(path, "tag") == Some(7) {
+            let prefix = format!("{}/", path);
+            let children: Vec<String> = state.nodes.keys()
+                .filter(|p| {
+                    if let Some(rest) = p.strip_prefix(&prefix) {
+                        !rest.contains('/') && rest.chars().all(|c| c.is_ascii_digit())
+                    } else {
+                        false
+                    }
+                })
+                .cloned()
+                .collect();
+            router_child_counts.insert(path.clone(), children.len());
+        }
+    }
+
+    if router_child_counts.is_empty() {
+        return Ok(());
+    }
+
+    // Check all forward paths in the op
+    for (path, fields) in &op.fwd {
+        // Check if this is setting a router's 'at' field
+        if let Some(Some(at_value)) = fields.get("at") {
+            // Find the router ancestor
+            let segments: Vec<&str> = path.split('/').collect();
+            for i in (0..segments.len()).rev() {
+                let ancestor = if i == 0 {
+                    segments[0].to_string()
+                } else {
+                    segments[..=i].join("/")
+                };
+                
+                if let Some(&child_count) = router_child_counts.get(&ancestor) {
+                    if *at_value < 0 || *at_value >= child_count as i64 {
+                        return Err(Refusal::new("out_of_bounds_screen", path));
+                    }
+                    break;
+                }
+            }
         }
     }
 

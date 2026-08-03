@@ -7,10 +7,12 @@ import {
   analyzeEvents,
   HistoryEngine,
   validateOpAgainstState,
-  RefusalError
+  RefusalError,
+  type State
 } from './index.ts';
 import { CanvasView } from './canvas/view.ts';
 import { Gesture } from './canvas/gesture.ts';
+import { renderScene, hitBox, evaluateState, getAnimTracks } from './canvas/render.ts';
 import { appendReactImport, emitReactFiles, planReactImport, reactExamplePage } from './adapters/react/index.ts';
 import { emitFlutterFiles } from './adapters/flutter/index.ts';
 
@@ -135,6 +137,96 @@ test('Canvas shell: pure scene rendering & teardown identity', () => {
   assert.deepEqual(scene1, scene2);
 
   core2.free();
+});
+
+test('Canvas router: active screen filtering and hit test isolation', () => {
+  // Setup a two-screen app with a router
+  const events = [
+    JSON.stringify({ seq: 0, t: 1000, w: 'import', kind: 'mark_open', payload: { path: 'root', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'root', fields: { tag: 7, at: 0 } } }),
+    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'root/0', fields: { tag: 0, x: 0, y: 0, w: 100, h: 100 } } }),
+    JSON.stringify({ seq: 3, t: 1003, w: 'import', kind: 'set', payload: { path: 'root/1', fields: { tag: 0, x: 200, y: 200, w: 100, h: 100 } } }),
+    JSON.stringify({ seq: 4, t: 1004, w: 'import', kind: 'mark_close', payload: { path: 'root', fields: {} } }),
+   ].join('\n') + '\n';
+
+  const core = new HistoryEngine();
+  const ops = coalesceEvents(events);
+  for (const op of ops) {
+    core.commit('import', op);
+  }
+  const view = new CanvasView(core);
+  const scene = view.render();
+
+  // Only screen 0 should be rendered (at: 0)
+  assert.equal(scene.boxes.length, 1);
+  assert.deepEqual(scene.boxes[0], {
+    path: 'root/0',
+    x: 0,
+    y: 0,
+    w: 100,
+    h: 100
+  });
+
+  // Hit test on screen 1 coordinates should return null
+  assert.equal(hitBox(scene, 250, 250), null);
+
+  // Navigate to screen 1
+  const navOp = {
+    id: 'nav',
+    name: 'nav:root.at',
+    fwd: { root: { at: 1 } } as const,
+    inv: { root: { at: 0 } } as const,
+    from: 0,
+    to: 0,
+  };
+  core.commit('navigate', navOp);
+  const scene2 = view.render();
+
+  // Now only screen 1 should be rendered
+  assert.equal(scene2.boxes.length, 1);
+  assert.deepEqual(scene2.boxes[0], {
+    path: 'root/1',
+    x: 200,
+    y: 200,
+    w: 100,
+    h: 100
+  });
+
+  // Hit test on screen 1 coordinates should now work
+  assert.deepEqual(hitBox(scene2, 250, 250), {
+    path: 'root/1',
+    x: 200,
+    y: 200,
+    w: 100,
+    h: 100
+  });
+
+  // Hit test on screen 0 coordinates should return null
+  assert.equal(hitBox(scene2, 50, 50), null);
+
+  // Undo should go back to screen 0
+  const undone = core.undo();
+  assert.ok(undone);
+  const scene3 = view.render();
+  assert.equal(scene3.boxes.length, 1);
+  assert.deepEqual(scene3.boxes[0], {
+    path: 'root/0',
+    x: 0,
+    y: 0,
+    w: 100,
+    h: 100
+  });
+  
+  // Hit test on screen 0 should work again
+  assert.deepEqual(hitBox(scene3, 50, 50), {
+    path: 'root/0',
+    x: 0,
+    y: 0,
+    w: 100,
+    h: 100
+  });
+
+  core.free();
 });
 
 test('Canvas gesture: 60-move drag, fractional rounding & separated drag ops', () => {
@@ -298,7 +390,7 @@ test('Timing strip: read-only analysis projection appends no events and preserve
 
 import { emitWireEvents, renderWires } from './wiring/index.ts';
 import { emitMotionEvent, renderMotion } from './motion/index.ts';
-import { renderScene } from './canvas/render.ts';
+
 import { LogEngine, invertOp, applyOpToState } from './index.ts';
 
 test('Wiring verb: create, display, and delete a wire with 1 op, 1 undo, no new Event Kind', () => {
@@ -792,6 +884,41 @@ test('Golem: propose and mock tape fallback', async () => {
   const applied = applyOpToState({}, op);
   assert.deepEqual(applied, MOCK_TAPE["a counter with one button that adds one"]);
 });
+
+test('Clock: state evaluation and motion tracks filtering', () => {
+  const state: State = {
+    "box-1": { "x": 10, "y": 20, "w": 100, "h": 50 },
+    "box-2": { "x": 50, "y": 60, "w": 100, "h": 50 },
+    "expr/clock": { "kind": 3, "value": 0 },
+    "motion:box-1.x": { "active": 1, "start": 10, "end": 110, "duration": 500 },
+    "wire:box-1.x->box-2.x": { "active": 1 }
+  };
+
+  // 1. Verify getAnimTracks returns exactly the motion-carrying properties
+  const tracks = getAnimTracks(state);
+  assert.equal(tracks.length, 2);
+  assert.deepEqual(tracks[0], { path: "box-1", field: "x", duration: 500 });
+  assert.deepEqual(tracks[1], { path: "box-2", field: "x", duration: 500 });
+
+  // 2. Verify evaluateState resolves properties correctly at different clock values
+  const stateAt0 = evaluateState(state, 0);
+  assert.equal(stateAt0["box-1"]!["x"], 10);
+  assert.equal(stateAt0["box-2"]!["x"], 10);
+  assert.equal(stateAt0["box-1"]!["y"], 20); // Unchanged
+
+  const stateAt250 = evaluateState(state, 250);
+  assert.equal(stateAt250["box-1"]!["x"], 60); // 10 + 100 * 250 / 500 = 60
+  assert.equal(stateAt250["box-2"]!["x"], 60); // Follows box-1.x via wire
+
+  const stateAt500 = evaluateState(state, 500);
+  assert.equal(stateAt500["box-1"]!["x"], 110);
+  assert.equal(stateAt500["box-2"]!["x"], 110);
+
+  const stateAt1000 = evaluateState(state, 1000); // Clamped to duration
+  assert.equal(stateAt1000["box-1"]!["x"], 110);
+  assert.equal(stateAt1000["box-2"]!["x"], 110);
+});
+
 
 
 

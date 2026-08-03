@@ -6,6 +6,8 @@
 
 pub mod analysis;
 pub mod canonical;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod durable;
 pub mod event;
 pub mod expr;
 pub mod fold;
@@ -17,6 +19,8 @@ pub mod wasm;
 
 pub use analysis::{Analysis, OpStats, WriterStats};
 pub use canonical::{serialize_log, parse_log};
+#[cfg(not(target_arch = "wasm32"))]
+pub use durable::LogFile;
 pub use event::{Event, Kind, Payload, Writer};
 pub use expr::{EvalError, Node, Operator as ExprOp, decode_tree, encode_tree, eval, eval_at, evaluate};
 pub use fold::{State, fold};

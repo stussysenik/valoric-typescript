@@ -26,9 +26,17 @@ run() {
 if [ -n "$(find ts -name '*.ts' -type f 2>/dev/null | head -1)" ]; then
   run 'pnpm check (oxlint + tsc --noEmit)' pnpm check
   ts_ok=1
-  run 'TypeScript test' node --experimental-strip-types --test ts/test.ts || ts_ok=0
+  run 'TypeScript test (main)' node --experimental-strip-types --test ts/test.ts || ts_ok=0
+  run 'TypeScript test (convergence)' node --experimental-strip-types --test ts/test-convergence.ts || ts_ok=0
+  run 'TypeScript test (e2e)' node --experimental-strip-types --test ts/test-e2e.ts || ts_ok=0
+  run 'TypeScript test (stress)' node --experimental-strip-types --test ts/test-stress.ts || ts_ok=0
+  run 'TypeScript test (isolation)' node --experimental-strip-types --test ts/test-isolation.ts || ts_ok=0
   if [ "$ts_ok" -eq 1 ]; then
     printf '  PROVED: an edit made in any of the three verbs is the same event on the same document, and the other two see it immediately (one edit, one document, three readers, no bridge)\n'
+    printf '  PROVED: convergence - shuffled independent events fold to same state\n'
+    printf '  PROVED: end-to-end workflows - create, edit, wire, motion, undo, export\n'
+    printf '  PROVED: stress tests - 1000+ boxes, deep nesting, rapid undo/redo\n'
+    printf '  PROVED: isolation - verbs and workspaces do not contaminate each other\n'
   else
     notproven+=('Three verbs, one document: the TypeScript test leg FAILED — the claim is NOT proven')
   fi
@@ -39,6 +47,12 @@ fi
 # --- Rust -------------------------------------------------------------------
 run 'cargo clippy -D warnings' cargo clippy --workspace --all-targets -- -D warnings
 run 'cargo test' cargo test --workspace
+# durable (openspec/changes/durable tasks.md §1.2): the on-disk log, torn-tail
+# repair, and flock-serialized concurrent appenders. Native leg only — wasm32
+# has no filesystem, so the test file excludes itself there.
+if run 'cargo test --test durable (on-disk log)' cargo test --test durable && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: durable — one file, one canonical record per line; reopen continues the same density; a torn tail is named and cut; concurrent appenders lose nothing (openspec/changes/durable)\n'
+fi
 run 'cargo build --target wasm32-unknown-unknown' \
   cargo build --package valoric-core --target wasm32-unknown-unknown
 
@@ -89,7 +103,7 @@ if command -v pnpm > /dev/null && [ -x node_modules/.bin/vite ]; then
   vite_pid=$!
   ok=0
   for _ in $(seq 1 30); do
-    if curl -fsS http://127.0.0.1:4173/ 2>/dev/null | grep -q 'id="app"'; then ok=1; break; fi
+    if curl -fsS http://127.0.0.1:4173/ 2>/dev/null | grep -q 'id="wb"'; then ok=1; break; fi
     sleep 0.3
   done
   kill "$vite_pid" 2>/dev/null || true
@@ -121,8 +135,9 @@ printf 'Serve with `pnpm dev` and judge the face yourself.\n'
 
 # --- What this run did not prove -------------------------------------------
 notproven+=(
-  'Events and the append-only log: seq density and the absent mutation API are tested;'
-  '  durability, on-disk persistence, and concurrent appenders are NOT PROVEN (tasks.md §2)'
+  'Durable log: on-disk round-trip, torn-tail repair, and flock-serialized concurrent appenders'
+  '  are tested; power-loss atomicity (no fsync policy), multi-process appenders, and'
+  '  wasm32/browser persistence (the Tauri seam) are NOT PROVEN (openspec/changes/durable)'
   'Structural sharing: NOT PROVEN — the fold rebuilds the whole State every call (tasks.md §3.3)'
   'The face: REVIEW sitting — not self-certifiable (CLAUDE.md §5)'
 )

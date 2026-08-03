@@ -51,9 +51,19 @@ wrong, not that the set should grow.
 ## 4. Paradigm
 
 Immutable data, pure transforms, `UI = f(state)`. Components dispatch intents and
-render data; they hold no business logic. Impossible states are unrepresentable — model
-flows as explicit state machines, not booleans. Strict TypeScript always; `any` is a
-defect, `as` is a defect outside a parser boundary.
+render data; they hold no business logic.
+
+**Constructive Data Modeling (Positive Space):** Invariants are modeled constructively
+using positive-space principles. Types must represent only valid states, making invalid
+states unrepresentable by construction (e.g. integer-only coordinates, duration offsets).
+Parse unstructured inputs at system boundaries into verified-by-construction objects;
+once parsed, downstream components assume structural correctness. Do not carry raw,
+unvalidated primitives or rely on runtime validators/throws to enforce integrity.
+Track invariants statically as compile-time checked type obligations. For details,
+see `DOCS/CONSTRUCTIVE_MODELING.md`.
+
+Strict TypeScript always; `any` is a defect, `as` is a defect outside a parser
+boundary.
 
 ## 5. Gates, not sentences
 

@@ -10,11 +10,19 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
-  "phase": "expr v0.4.0 closed 2026-08-02. Emit-react v0.5.0 closed. Emit-flutter v0.6.0 fully closed: one document successfully drives both a React target and a Flutter target under a unified round-trip test, proving the middle is indeed a target-blind intermediate representation (IR). Flutter build bundle compiles successfully. Canvas v0.2.0 face verdict still REVIEW sitting with the user.",
+  "phase": "expr v0.4.0 closed 2026-08-02. Emit-react v0.5.0 closed. Emit-flutter v0.6.0 fully closed: one document successfully drives both a React target and a Flutter target under a unified round-trip test, proving the middle is indeed a target-blind intermediate representation (IR). Flutter build bundle compiles successfully. Golem v0.7.0 fully closed: model proposals are grammar-validated, and the rejection rate is measured over 20 frozen prompts. Canvas v0.2.0 face verdict still REVIEW sitting with the user. nav v0.8.0 fully closed: Navigation router nodes (tag 7) are validated by grammar rules in the Rust core, active screens are filtered during rendering and hit testing in the CanvasView, and the generic history engine supports navigation undo/redo byte-identically. clock v0.9.0 fully closed: Clock node (expr/clock with kind:3) is validated by grammar rules, playback advances only the clock cell, timeline displays motion-carrying nodes, and emitters support clock/motion in React and Flutter targets. Workspace shell recorded for the first time: ts/workspace/shell.ts + shell.css (Resolve-style page model, D24) are live at index.html and the gate asserts verbs/workspaces do not contaminate each other; its change directory still carries the sibling's Haxe-lagged D24 text with Haxe-specific tasks unchecked, so the change is not claimed closed \u2014 it is recorded, not invented away. merge (v1.0.0) proposed 2026-08-03: the format freeze (pinned fixture + SHA-256 literal gate) and offline convergence (pure LWW merge with a TS-side I/O seam), per DOCS/ROADMAP.md's v1.0.0 gate. Teacher pass complete: proposal + spec + tasks + NOTES + design written, citations checked against CLAUDE.md. Next is the user's verdict on the proposal's three open questions before any student pass. durable (openspec/changes/durable) proposed and closed 2026-08-03: the log on disk \u2014 LogFile in core/src/durable.rs (native-only, cfg(not(target_arch=wasm32))), one canonical NDJSON v0.1 record per line (DOCS/FORMAT.md), torn tail named and cut at open, mid-file corruption refused, flock-serialized concurrent appenders with stale-handle absorb, seq density surviving reopen. Gate: ./verify.sh exit=0 with the durable leg PROVED; NOT PROVEN now printed: power-loss atomicity (no fsync policy), multi-process appenders, wasm32/browser persistence (the Tauri seam).",
   "next": [
-    "golem (v0.7.0)"
+    "merge (v1.0.0)"
   ],
   "parked": [
+    {
+      "sitting": "DECIDE",
+      "item": "openspec/changes/durable/proposal.md, three open questions: (1) single-file layout vs sibling three-file events.jsonl/versions.jsonl/HEAD (single file, 0.9); (2) threads vs processes as the concurrency model (threads, 0.8); (3) fsync cadence (none yet, 0.7). The chosen defaults stand until the user rules."
+    },
+    {
+      "sitting": "DECIDE",
+      "item": "merge (v1.0.0) proposal, three open questions: (1) winner rule \u2014 LWW by t, ties by w then payload bytes (accept, 0.85) vs sibling branch-coexistence (weaker than the gate); (2) file-I/O seam TS-side in ts/store.ts (0.9); (3) fixture form \u2014 one NDJSON file under core/tests/fixtures/ + pinned SHA-256 literal (0.9). No code until the user approves."
+    },
     {
       "sitting": "DECIDE",
       "item": "Promote T1-T8 (and now T10, the expr decisions) in DOCS/DECISIONS.md from proposed to agreed. Only the user may promote. Until then the specs rest on recommendations, not law."
@@ -43,9 +51,9 @@
   "gates": {
     "verify.sh": {
       "date": "2026-08-02",
-      "unit": "verbs-5.2 / canvas-6.2",
+      "unit": "golem-5.2",
       "exit": 0,
-      "tests": 55,
+      "tests": 57,
       "ran": [
         "pnpm check (oxlint + tsc --noEmit)",
         "node --experimental-strip-types --test ts/test.ts",
@@ -54,7 +62,8 @@
         "cargo build --workspace --target wasm32-unknown-unknown",
         "wasm-pack test --node core",
         "wasm-pack build core --target web --out-dir pkg-web",
-        "vite serve + curl check on :4173"
+        "vite serve + curl check on :4173",
+        "golem rejection rate measurement"
       ],
       "skipped": []
     }
@@ -62,8 +71,7 @@
   "not_proven": [
     "Structural sharing: the fold rebuilds the whole State on every call.",
     "The log is in-memory only. Durability, on-disk persistence, and concurrent appenders are untested.",
-    "The face: REVIEW sitting — verified mechanically in a real browser (boot clean, drag/undo/redo work), but the verdict is the user's.",
-    "golem: the model proposal validation and rejection rate logging are untested (v0.7.0 is next)."
+    "The face: REVIEW sitting \u2014 verified mechanically in a real browser (boot clean, drag/undo/redo work), but the verdict is the user's."
   ],
   "roadmap": "DOCS/ROADMAP.md"
 }

@@ -40,7 +40,9 @@ function collectProjections(state: State): Projections {
 }
 
 function isNode(fields: Readonly<Record<string, number>>): boolean {
-  return typeof fields['tag'] === 'number' || STYLE_KEYS.some((key) => typeof fields[key] === 'number');
+  return typeof fields['tag'] === 'number' || 
+         typeof fields['kind'] === 'number' ||
+         STYLE_KEYS.some((key) => typeof fields[key] === 'number');
 }
 
 function childrenOf(state: State, path: string): string[] {

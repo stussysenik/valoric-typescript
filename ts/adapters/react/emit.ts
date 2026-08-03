@@ -2,7 +2,7 @@ import { dirname, relative } from 'node:path/posix';
 import type { State } from '../../index.ts';
 import type { ReactSourceFile } from './model.ts';
 
-const TAGS = ['div', 'span', 'button', 'section', 'main', 'header', 'footer'] as const;
+const TAGS = ['div', 'span', 'button', 'section', 'main', 'header', 'footer', 'div'] as const;
 const STYLE_KEYS = ['left', 'top', 'width', 'height', 'x', 'y', 'w', 'h'] as const;
 
 /**
@@ -49,7 +49,9 @@ function collectProjections(state: State): Projections {
 }
 
 function isNode(fields: Readonly<Record<string, number>>): boolean {
-  return typeof fields['tag'] === 'number' || STYLE_KEYS.some((key) => typeof fields[key] === 'number');
+  return typeof fields['tag'] === 'number' || 
+         typeof fields['kind'] === 'number' ||
+         STYLE_KEYS.some((key) => typeof fields[key] === 'number');
 }
 
 function childrenOf(state: State, path: string): string[] {
@@ -111,7 +113,15 @@ function dataLiteral(path: string, projections: Projections): string {
 
 function nodeTag(fields: Readonly<Record<string, number>>): string {
   const tag = fields['tag'];
-  return typeof tag === 'number' && tag >= 0 && tag < TAGS.length ? TAGS[tag]! : 'div';
+  if (typeof tag === 'number' && tag >= 0 && tag < TAGS.length) {
+    return TAGS[tag]!;
+  }
+  // Expression nodes get a special tag
+  const kind = fields['kind'];
+  if (typeof kind === 'number') {
+    return 'expr';
+  }
+  return 'div';
 }
 
 function emitNode(state: State, path: string, projections: Projections, files: ReactSourceFile[]): void {

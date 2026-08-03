@@ -304,3 +304,113 @@ fn sample_valid_state() -> State {
         ("expr/call/add/1", vec![("kind", 1), ("target:a.x", 1)]),
     ])
 }
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn test_router_validation() {
+    // 1. Valid router state
+    let state = make_state(vec![
+        ("root", vec![("tag", 7), ("at", 0)]),
+        ("root/0", vec![("tag", 0)]),
+        ("root/1", vec![("tag", 5)]),
+    ]);
+    assert!(validate_state(&state).is_ok());
+
+    // 2. Empty router (zero child screens)
+    let state = make_state(vec![
+        ("root", vec![("tag", 7), ("at", 0)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "empty_router");
+    assert_eq!(res.path, "root");
+
+    // 3. Router with missing "at" field
+    let state = make_state(vec![
+        ("root", vec![("tag", 7)]),
+        ("root/0", vec![("tag", 0)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "invalid_router_at");
+
+    // 4. Router with out of bounds "at" index
+    let state = make_state(vec![
+        ("root", vec![("tag", 7), ("at", 2)]),
+        ("root/0", vec![("tag", 0)]),
+        ("root/1", vec![("tag", 5)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "out_of_bounds_screen");
+
+    // 5. Nested routers (router descendant of router)
+    let state = make_state(vec![
+        ("root", vec![("tag", 7), ("at", 0)]),
+        ("root/0", vec![("tag", 0)]),
+        ("root/0/inner", vec![("tag", 7), ("at", 0)]),
+        ("root/0/inner/0", vec![("tag", 0)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "nested_router");
+    assert_eq!(res.path, "root/0/inner");
+
+    // 6. Router inside repeater (descendant of repeater node tag: 4)
+    let state = make_state(vec![
+        ("list", vec![("tag", 4)]), // repeater
+        ("list/item", vec![("tag", 7), ("at", 0)]), // router inside repeater
+        ("list/item/0", vec![("tag", 0)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "nested_router");
+    assert_eq!(res.path, "list/item");
+
+    // 7. Dead link rejected via validate_op
+    let state = make_state(vec![
+        ("root", vec![("tag", 7), ("at", 0)]),
+        ("root/0", vec![("tag", 0)]),
+        ("root/1", vec![("tag", 5)]),
+    ]);
+    // Op attempts to set root/at to 5 (out of bounds)
+    let mut op_fwd = BTreeMap::new();
+    let mut fields = BTreeMap::new();
+    fields.insert("at".to_owned(), Some(5));
+    op_fwd.insert("root".to_owned(), fields);
+    let op = Op {
+        id: "op1".to_owned(),
+        name: "set:at".to_owned(),
+        fwd: op_fwd,
+        inv: BTreeMap::new(),
+        from: 0,
+        to: 0,
+    };
+    let res = validate_op(&state, &op).unwrap_err();
+    assert_eq!(res.rule, "out_of_bounds_screen");
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn test_clock_grammar_validation() {
+    // 1. Clock at wrong path (duplicate / wrong path clock)
+    let state = make_state(vec![
+        ("expr/clock2", vec![("kind", 3)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "duplicate_clock");
+    assert_eq!(res.path, "expr/clock2");
+
+    // 2. expr/clock with wrong kind (e.g. 0)
+    let state = make_state(vec![
+        ("expr/clock", vec![("kind", 0), ("value", 42)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "invalid_clock_kind");
+    assert_eq!(res.path, "expr/clock");
+
+    // 3. Clock with a child (invalid shape)
+    let state = make_state(vec![
+        ("expr/clock", vec![("kind", 3)]),
+        ("expr/clock/0", vec![("kind", 0), ("value", 42)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "invalid_clock_shape");
+    assert_eq!(res.path, "expr/clock/0");
+}
+

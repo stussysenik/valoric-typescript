@@ -19,5 +19,82 @@
     "tool": "apply_patch",
     "rationale": "Expose the existing expression module, add core expr coverage, and document division semantics before running the full gate.",
     "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-02T17:28:00Z",
+    "intent": "Verify current codebase baseline and generate status review artifact",
+    "tool": "run_command",
+    "rationale": "Verify all build/test pipelines and provide the user with clear instructions/screenshot on how to run web and macOS apps",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-02T17:33:00Z",
+    "intent": "Configure IBM Granite developer harness and setup guide",
+    "tool": "write_to_file",
+    "rationale": "Provide the user with an easy-to-use local inference setup for IBM Granite model on 32GB RAM hardware",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-02T18:05:00Z",
+    "intent": "Close golem v0.7.0 and propose nav v0.8.0",
+    "tool": "write_to_file",
+    "rationale": "Closed the golem milestone in state.json, clean up golem from not_proven, and created the adapted nav v0.8.0 proposal, spec, and tasks files from the Haxe sibling repo.",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-02T21:10:00Z",
+    "intent": "Resolve OpenCode configuration issue and restore completions",
+    "tool": "replace_file_content",
+    "rationale": "Mistral model was failing with 401 Unauthorized errors due to invalid API keys. Configured the working Cerebras Gemma 4 31B model and updated active sessions in SQLite db.",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-02T21:16:00Z",
+    "intent": "Remove old credentials and restore default Mistral model config",
+    "tool": "replace_file_content",
+    "rationale": "The user has a new Mistral API key and requested removing the old invalid ones so they can reload OpenCode and input the new key.",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-02T21:30:00Z",
+    "intent": "Close nav v0.8.0 and propose clock v0.9.0",
+    "tool": "replace_file_content",
+    "rationale": "Promote nav to closed in tasks/state.json, copy and adapt clock specs and tasks from sibling Haxe repository to ours.",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-02T22:33:00Z",
+    "intent": "Implement playback loop and interactive timeline",
+    "tool": "write_to_file",
+    "rationale": "Implemented the full clock milestone requirements, including Rust core grammar validation, 60fps app.ts tick loop, timeline tracks/ruler ticks rendering, seek gestures, and emitters testing.",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-02T22:51:00Z",
+    "intent": "Configure non-conflicting port and launch Tauri app",
+    "tool": "run_command",
+    "rationale": "Vite dev server conflicted with Haxe sibling repo on port 5173. Changed default port to 5175, verified build via verify.sh, and started tauri dev server.",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-03T00:00:00Z",
+    "intent": "Continue session and verify workspace shell completion",
+    "tool": "verify.sh",
+    "rationale": "Verified all workspace shell features are implemented and all gates pass. All milestones up to v0.9.0 are closed. Identified NOT PROVEN items for next phase.",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-03T10:00:00Z",
+    "intent": "Build durable change: on-disk log with torn-tail repair and concurrent appenders",
+    "tool": "verify.sh",
+    "rationale": "Retired the first NOT PROVEN item (log was in-memory only): LogFile in core/src/durable.rs, torn tail named and cut, flock-serialized appenders, native-only. 7 new tests, durable leg PROVED, gate exit=0.",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-03T16:44:00Z",
+    "intent": "Plan specs and document Constructive Data Modeling principles",
+    "tool": "write_to_file",
+    "rationale": "Retrieved Alexis King's SSW 2026 transcript, created DOCS/CONSTRUCTIVE_MODELING.md, created local GEMINI.md, updated CLAUDE.md and merge proposal.md, and ran verify.sh successfully.",
+    "result_code": 0
   }
 ]
