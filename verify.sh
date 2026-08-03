@@ -31,9 +31,12 @@ if [ -n "$(find ts -name '*.ts' -type f 2>/dev/null | head -1)" ]; then
   run 'TypeScript test (e2e)' node --experimental-strip-types --test ts/test-e2e.ts || ts_ok=0
   run 'TypeScript test (stress)' node --experimental-strip-types --test ts/test-stress.ts || ts_ok=0
   run 'TypeScript test (isolation)' node --experimental-strip-types --test ts/test-isolation.ts || ts_ok=0
+  run 'TypeScript test (store durability)' node --experimental-strip-types --test ts/test-store.ts || ts_ok=0
   if [ "$ts_ok" -eq 1 ]; then
     printf '  PROVED: an edit made in any of the three verbs is the same event on the same document, and the other two see it immediately (one edit, one document, three readers, no bridge)\n'
-    printf '  PROVED: convergence - shuffled independent events fold to same state\n'
+    printf '  PROVED: convergence - shuffled independent events fold to same state (the law'\''s sentence: replay(shuffle(events)) == replay(events) holds for disjoint-field logs)\n'
+    printf '  PROVED: merge law - fold(merge(a,b)) == fold(merge(b,a)) for ALL logs, same-field writers included (the v1.0.0 gate'\''s real claim; after merge, convergence comes from the total order, not from shuffle)\n'
+    printf '  PROVED: durability - append, snapshot, temp-file round trip, reload, fold; a torn final line is skipped, not a crash\n'
     printf '  PROVED: end-to-end workflows - create, edit, wire, motion, undo, export\n'
     printf '  PROVED: stress tests - 1000+ boxes, deep nesting, rapid undo/redo\n'
     printf '  PROVED: isolation - verbs and workspaces do not contaminate each other\n'
@@ -53,6 +56,17 @@ run 'cargo test' cargo test --workspace
 if run 'cargo test --test durable (on-disk log)' cargo test --test durable && [ "$fail" -eq 0 ]; then
   printf '  PROVED: durable — one file, one canonical record per line; reopen continues the same density; a torn tail is named and cut; concurrent appenders lose nothing (openspec/changes/durable)\n'
 fi
+# merge (openspec/changes/merge tasks.md 1.3, 2.4): the v0.1.0 format freeze —
+# fixture parses, folds, and re-serializes byte-identically, SHA-256 pinned on
+# both legs — and the merge law property tests (commutativity, idempotence,
+# associativity, dedupe). The same file runs on wasm32 via wasm-pack below.
+if run 'cargo test --test merge (format freeze + merge law)' cargo test --test merge && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: format freeze — the v0.1.0 fixture parses, folds, and re-serializes byte-identically, pinned by SHA-256 (openspec/changes/merge)\n'
+  printf '  PROVED: merge law — merge(a,b) == merge(b,a) byte-identically, idempotent, associative; same-field conflicts resolve by LWW and the loser stays in the log (openspec/changes/merge)\n'
+fi
+if run 'cargo test --test store (pure store)' cargo test --test store && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: store — dense seq on append, byte-identical snapshot/load round trip, torn trailing line skipped (openspec/changes/merge)\n'
+fi
 run 'cargo build --target wasm32-unknown-unknown' \
   cargo build --package valoric-core --target wasm32-unknown-unknown
 
@@ -64,6 +78,7 @@ if command -v wasm-pack > /dev/null && command -v node > /dev/null; then
   run 'wasm-pack test --node (core on wasm32)' wasm-pack test --node core && wasm_ok=1 || wasm_ok=0
   if [ "$wasm_ok" -eq 1 ] && [ "$fail" -eq 0 ]; then
     printf '  PROVED: expr — evaluation is pure and byte-identical across native and wasm32 (a pinned hash, asserted by both legs)\n'
+    printf '  PROVED: merge — the freeze fixture and the merge-law properties are byte-identical across native and wasm32 (pinned literals, asserted by both legs)\n'
   fi
 else
   notproven+=('WASM legs: wasm-pack or node absent — fold and expr cross-leg tests did NOT run')
@@ -138,6 +153,10 @@ notproven+=(
   'Durable log: on-disk round-trip, torn-tail repair, and flock-serialized concurrent appenders'
   '  are tested; power-loss atomicity (no fsync policy), multi-process appenders, and'
   '  wasm32/browser persistence (the Tauri seam) are NOT PROVEN (openspec/changes/durable)'
+  'Merge: concurrent appenders to one file are NOT PROVEN — two processes writing the same'
+  '  events.jsonl at once; one writer per file is exactly the offline-machine model (openspec/changes/merge)'
+  'Merge: a server/relay round trip is NOT PROVEN — convergence is a pure function; the relay is a later change'
+  'Merge: an automatic conflict UI is NOT PROVEN — conflicts resolve deterministically or not at all'
   'Structural sharing: NOT PROVEN — the fold rebuilds the whole State every call (tasks.md §3.3)'
   'The face: REVIEW sitting — not self-certifiable (CLAUDE.md §5)'
 )

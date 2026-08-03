@@ -173,6 +173,45 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **NOT PROVEN:** that the closed node/operator set is the set real documents need —
   that verdict arrives with the emitters, which are the honest test of the IR claim.
 
+### T12 — merge v1.0.0: the format freezes; the merge law is LWW
+- **Date:** 2026-08-03
+- **Status:** `proposed` — the user approved proceeding with the three open
+  questions' recommendations; promotion to `agreed` is the user's act.
+- **Decision:**
+  - **Winner rule — accept.** Same-field conflicts resolve by last-write-wins on
+    `(t, w, kind, canonical payload)`: greater `t` wins; ties by `w` (wire
+    spelling), then by canonical payload bytes. Two events with the same
+    `t`, writer, kind, and payload are the same event (dedupe). The losing
+    write is **not deleted** — it stays in the merged log as replayable history.
+  - **`seq` is density, not identity.** A machine's `seq` is local numbering
+    (`durable` re-derives it from the file length). Merge therefore dedupes by
+    *content* — `(t, w, kind, payload)` — never by caller-provided id or by
+    `seq`; it re-hashes every event it is handed. Two offline machines that
+    each wrote the same bytes produce one event, not two.
+  - **The sort key is total.** Equal content keys dedupe away; among the copies
+    the deterministic pick is the smallest original `seq` (order-independent, so
+    `merge(a,b)` and `merge(b,a)` are byte-identical). The merged log is
+    renumbered densely from 0 in sorted order, so the merged bytes are a pure
+    function of the union's content — commutativity, idempotence, and
+    associativity hold at the byte level, asserted by property tests on both
+    legs.
+  - **The I/O seam is TS-side — accept.** `core/src/store.rs` is a pure
+    in-memory store (append, snapshot, load, no file I/O). `ts/store.ts` owns
+    read/write: node fs in tests, Tauri's fs in the app. The wasm leg gets no
+    file API.
+  - **The freeze is a fixture, not a sentence — accept.**
+    `core/tests/fixtures/v0.1.0.log` (a real mixed-writer gesture: human drag,
+    golem proposal, import) plus a pinned SHA-256 literal asserted by both
+    legs, plus `fixture == serialize_log(same events)` so drift in either
+    direction fails the gate. Re-pinning is a decision, never an edit.
+- **Why:** this is the v1.0.0 roadmap gate — "a document authored offline on
+  two machines converges without a server round-trip, under a property test".
+  The merged log is the same bytes a relay would carry; nothing here
+  forecloses the later server tier.
+- **NOT PROVEN, and printed by the gate:** multi-process concurrent appenders
+  to one file (one writer per file is the offline-machine model), a
+  server/relay round trip, any automatic conflict UI.
+
 ### T11 — emit-flutter v0.6.0: second target and layout mapping
 - **Date:** 2026-08-02
 - **Status:** `proposed` — implemented and verified; promotion to `agreed` is the user's act.

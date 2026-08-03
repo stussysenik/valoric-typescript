@@ -20,6 +20,25 @@ pub fn fold_events(log_str: &str) -> Result<String, String> {
     Ok(canonical::serialize(&json))
 }
 
+/// Parse and re-serialize a log canonically — the store's I/O
+/// (merge spec: `serialize_log` / `parse_log` are the store's I/O). A torn
+/// trailing line is dropped per DOCS/FORMAT.md §1; the output is the bytes a
+/// file or a relay would carry.
+#[must_use]
+#[wasm_bindgen]
+pub fn canonicalize_log(log_str: &str) -> String {
+    canonical::serialize_log(&canonical::parse_log(log_str))
+}
+
+/// Merge two logs (canonical NDJSON in, merged canonical NDJSON out) — the
+/// offline convergence function, pure and deterministic.
+#[must_use]
+#[wasm_bindgen]
+pub fn merge_events(a: &str, b: &str) -> String {
+    let merged = crate::merge::merge(&canonical::parse_log(a), &canonical::parse_log(b));
+    canonical::serialize_log(&merged)
+}
+
 #[wasm_bindgen]
 pub fn coalesce_events(log_str: &str) -> Result<String, String> {
     let events = canonical::parse_log(log_str);

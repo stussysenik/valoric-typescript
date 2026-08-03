@@ -14,7 +14,9 @@ pub mod fold;
 pub mod grammar;
 pub mod history;
 pub mod log;
+pub mod merge;
 pub mod op;
+pub mod store;
 pub mod wasm;
 
 pub use analysis::{Analysis, OpStats, WriterStats};
@@ -27,4 +29,6 @@ pub use fold::{State, fold};
 pub use grammar::{Refusal, validate_op, validate_state};
 pub use history::{Version, History};
 pub use log::Log;
+pub use merge::merge;
 pub use op::{Op, coalesce, apply_op, invert};
+pub use store::Store;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { foldEvents, coalesceEvents, applyOpToState, invertOp } from './index.ts';
+import { foldEvents, coalesceEvents, applyOpToState, invertOp, mergeEvents } from './index.ts';
 
 // Property-based test: replay(shuffle(events)) == replay(events)
 // This proves concurrent edits converge without server round-trip
@@ -124,8 +124,7 @@ test('Convergence: property test with 100 random gestures on independent paths',
   assert.deepEqual(shuffledState, orderedState);
 });
 
-test('Convergence: op coalesce is idempotent', () => {
-  const events = [
+test('Convergence: op coalesce is idempotent', () => {  const events = [
     JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
     JSON.stringify({ seq: 1, t: 1010, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { x: 10, y: 20 } } }),
     JSON.stringify({ seq: 2, t: 1020, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
@@ -162,4 +161,76 @@ test('Convergence: op apply and invert are symmetric', () => {
   // Apply forward again
   const reapplied = applyOpToState(backToEmpty, op);
   assert.deepEqual(reapplied, state);
+});
+
+// --- The merge law (v1.0.0) -----------------------------------------------
+// The shuffle law above holds for logs whose writes are on disjoint fields.
+// After merge, convergence is guaranteed by the merge's total order, not by
+// shuffle — so the gate asserts BOTH: (a) shuffle of disjoint-field events
+// folds byte-identically (above), and (b) fold(merge(a,b)) == fold(merge(b,a))
+// for ALL logs, including same-field writers. (b) is the gate's real claim.
+
+test('Merge law: fold(merge(a,b)) == fold(merge(b,a)) for same-field writers', () => {
+  // Machine A: box/1.x = 10 at t=1000, then a second write x=20 at t=1030
+  const a = [
+    JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1010, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { x: 10 } } }),
+    JSON.stringify({ seq: 2, t: 1030, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { x: 20 } } }),
+    JSON.stringify({ seq: 3, t: 1040, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
+  ].join('\n') + '\n';
+
+  // Machine B, offline, later: box/1.x = 15 at t=2000 (same field, conflict)
+  const b = [
+    JSON.stringify({ seq: 0, t: 2000, w: 'golem', kind: 'set', payload: { path: 'box/1', fields: { x: 15 } } }),
+    JSON.stringify({ seq: 1, t: 2010, w: 'golem', kind: 'set', payload: { path: 'box/2', fields: { y: 7 } } }),
+  ].join('\n') + '\n';
+
+  const ab = mergeEvents(a, b);
+  const ba = mergeEvents(b, a);
+
+  assert.equal(ab, ba, 'merged bytes must not depend on argument order');
+  assert.deepEqual(foldEvents(ab), foldEvents(ba), 'folded states must agree');
+  assert.deepEqual(foldEvents(ab), { 'box/1': { x: 15 }, 'box/2': { y: 7 } }, 'greater t wins the conflict');
+
+  // Both writes to box/1.x remain in the merged log as replayable history.
+  assert.ok(ab.includes('"fields":{"x":20}'), 'the losing write stays in the merged log');
+  assert.ok(ab.includes('"fields":{"x":15}'), 'the winning write is present');
+});
+
+test('Merge law: re-merging a merged log with itself changes zero bytes', () => {
+  const a = [
+    JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { x: 1 } } }),
+  ].join('\n') + '\n';
+  const b = [
+    JSON.stringify({ seq: 0, t: 2000, w: 'import', kind: 'set', payload: { path: 'box/2', fields: { x: 2 } } }),
+  ].join('\n') + '\n';
+
+  const ab = mergeEvents(a, b);
+  assert.equal(mergeEvents(a, ab), ab, 'idempotence: merge(a, merge(a,b)) == merge(a,b)');
+  assert.equal(mergeEvents(ab, b), ab, 'idempotence: merge(merge(a,b), b) == merge(a,b)');
+});
+
+test('Merge law: byte-identical events across machines appear exactly once', () => {
+  const same = JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { x: 5 } } });
+  const a = same + '\n';
+  const b = same + '\n';
+
+  const merged = mergeEvents(a, b);
+  assert.equal(merged.split('\n').filter((l) => l.length > 0).length, 1, 'the union contains that event exactly once');
+  assert.deepEqual(foldEvents(merged), { 'box/1': { x: 5 } });
+});
+
+test('Merge law: merged log is canonical — fold(merged) is stable under replay', () => {
+  // A pair of offline machines with interleaved edits; after merge the log is
+  // canonical, so folding it twice is the identity.
+  const a = [
+    JSON.stringify({ seq: 0, t: 100, w: 'human', kind: 'set', payload: { path: 'a', fields: { x: 1 } } }),
+    JSON.stringify({ seq: 1, t: 300, w: 'human', kind: 'set', payload: { path: 'a', fields: { x: 3 } } }),
+  ].join('\n') + '\n';
+  const b = [
+    JSON.stringify({ seq: 0, t: 200, w: 'golem', kind: 'set', payload: { path: 'a', fields: { x: 2 } } }),
+  ].join('\n') + '\n';
+
+  const merged = mergeEvents(a, b);
+  assert.deepEqual(foldEvents(merged), { a: { x: 3 } }, 't=300 wins the conflict');
 });

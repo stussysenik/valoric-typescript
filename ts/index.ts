@@ -87,6 +87,24 @@ export function foldEvents(logStr: string): State {
 }
 
 /**
+ * Parses and re-serializes a log canonically — the store's I/O. A torn
+ * trailing line is dropped per DOCS/FORMAT.md §1; the output is the bytes a
+ * file or a relay would carry.
+ */
+export function canonicalizeLog(logStr: string): string {
+  return wasm.canonicalize_log(logStr);
+}
+
+/**
+ * Merges two logs (canonical NDJSON each) into one canonical NDJSON log.
+ * Deterministic total order by `(t, w, kind, payload)`, dedupe by content,
+ * dense `seq` renumber — two offline machines converge with no server.
+ */
+export function mergeEvents(aLog: string, bLog: string): string {
+  return wasm.merge_events(aLog, bLog);
+}
+
+/**
  * Coalesces a sequence of events (NDJSON log) into operations.
  */
 export function coalesceEvents(logStr: string): readonly Op[] {
