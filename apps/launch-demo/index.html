@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Valoric — launch checkpoint</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #f4f4f2;
+        color: #1a1a1a;
+      }
+      header {
+        padding: 24px 32px 8px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .claim {
+        margin: 0;
+        font-size: 13px;
+        color: #6b6b66;
+      }
+      #root {
+        padding: 16px 32px 48px;
+        box-sizing: border-box;
+        max-width: 1080px;
+      }
+      section {
+        margin: 20px 0;
+      }
+      h2 {
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #4a4a46;
+        margin: 0 0 8px;
+      }
+      .tape {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+      }
+      .prompt-row {
+        display: flex;
+        gap: 8px;
+      }
+      input[type="text"] {
+        flex: 1;
+        font: inherit;
+        font-size: 13px;
+        padding: 6px 10px;
+        border: 1px solid #dcdcd8;
+        border-radius: 6px;
+        background: #fff;
+      }
+      button {
+        font: inherit;
+        font-size: 12px;
+        border: 1px solid #dcdcd8;
+        background: #fff;
+        border-radius: 6px;
+        padding: 5px 10px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #f4f4f2;
+      }
+      button.run {
+        background: #1a1a1a;
+        border-color: #1a1a1a;
+        color: #fff;
+        min-width: 64px;
+      }
+      button.run:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .refusal {
+        font-size: 11px;
+        color: #b3261e;
+        margin: 8px 0;
+      }
+      .steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border: 1px solid #e0e0dc;
+        border-radius: 8px;
+        background: #fff;
+        overflow: hidden;
+      }
+      .steps li {
+        display: grid;
+        grid-template-columns: 140px 110px 1fr;
+        gap: 8px;
+        padding: 6px 10px;
+        font-size: 12px;
+        border-bottom: 1px solid #eee;
+        align-items: baseline;
+      }
+      .steps li:last-child {
+        border-bottom: none;
+      }
+      .steps .name {
+        font-weight: 600;
+      }
+      .steps .state {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+      }
+      .steps .state.proven {
+        color: #1e7a3a;
+      }
+      .steps .state.refused {
+        color: #b3261e;
+      }
+      .steps .detail {
+        color: #4a4a46;
+        font-size: 11px;
+      }
+      .branch {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border: 1px solid #e0e0dc;
+        border-radius: 8px;
+        background: #fff;
+        overflow: hidden;
+      }
+      .branch li {
+        display: grid;
+        grid-template-columns: 1fr 1fr 220px;
+        gap: 8px;
+        padding: 6px 10px;
+        font-size: 12px;
+        border-bottom: 1px solid #eee;
+        align-items: baseline;
+      }
+      .branch li:last-child {
+        border-bottom: none;
+      }
+      .branch li.current {
+        background: #f6f9f6;
+      }
+      .branch .op {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: #4a4a46;
+      }
+      .branch .v {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10px;
+        color: #8a8a84;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .marker {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #1e7a3a;
+      }
+      .checks {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 8px;
+      }
+      .check {
+        border: 1px solid #e0e0dc;
+        border-radius: 8px;
+        background: #fff;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .check .ok {
+        color: #1e7a3a;
+        font-weight: 600;
+      }
+      .check .no {
+        color: #b3261e;
+        font-weight: 600;
+      }
+      .publish-line {
+        font-size: 12px;
+        margin: 4px 0;
+      }
+      .reopen-ok {
+        font-size: 12px;
+        color: #1e7a3a;
+        font-weight: 600;
+      }
+      details {
+        font-size: 11px;
+        color: #6b6b66;
+        margin-top: 8px;
+      }
+      details pre {
+        font-size: 10px;
+        background: #f6f6f4;
+        border-radius: 6px;
+        padding: 8px;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Valoric — launch checkpoint</h1>
+      <p class="claim">
+        one user completes prompt → edit → agent → history → publish, on one document
+      </p>
+    </header>
+    <div id="root"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
