@@ -5,7 +5,7 @@
 Wiring and motion as two more readers of the one log, and the mechanical proof that
 nothing sits between them and pointing.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: All three verbs write the same event type
 

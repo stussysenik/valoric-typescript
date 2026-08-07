@@ -7,6 +7,15 @@
 > design system; no rung is reviewable against CLAUDE.md §9 without it. This change
 > exists because the ladder named it.
 
+## Strongest objection
+
+The strongest objection to a design-system change is that tokens can become
+a second source of visual truth: a `style.css` plus hardcoded literals that
+drift from the document is styling, not design. The change answers by making
+the theme document data — one `theme:` node in the log, one set of tokens,
+surfaces that consume them and never invent — and by making the user's
+review the only verdict on whether the face is designed (Face Law §9).
+
 ## Why
 
 The face is served and the user's first verdict is in: "there's no product." The kernel
@@ -53,6 +62,13 @@ and it is a *gate*, not a slogan: nothing in the face is invented at render time
 - A grep gate fails on any hex/`px`/radius literal outside the token seam.
 - The user looks at the served canvas and says the face is *designed* — or the review
   names what is not. Either verdict is a `REVIEW` line in `tasks/session.log`.
+
+## NOT PROVEN
+
+The first palette's quality against the Figma bar (a user act, task 5.2), the
+designed-review verdict (task 5.2), and any claim that the token scales make the
+face professional across every surface before the user has judged it. A token grep
+gate proves discipline, never taste.
 
 ## Open questions for the user
 

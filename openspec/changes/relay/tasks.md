@@ -111,3 +111,16 @@ closed with.
   change close is recorded in `tasks/state.json` and `tasks/session.log`.
 - [x] 4.3 **Gate:** full `./verify.sh` → `exit=0`, all legs green, NOT PROVEN
   list bounded as the spec requires.
+
+## 5. Concurrency — one connection at a time
+
+- [x] 5.1 `server/tests/concurrent.rs` — the red-first repro for the spec's
+      "no concurrent access to a project's file": two devices sync the same
+      project at the same moment (barrier-released threads, N runs; live
+      leg over real HTTP); the store must end holding `merge(base, a, b)`
+      with no lost event, and the file must re-read as a canonical ledger
+      after every run. Red on the racy axum shell (concurrent connections,
+      last-rename-wins); the fix serializes the read-modify-write under one
+      per-store lock — queue, not refusal, which is the spec's contract —
+      and the same test goes green.
+  - Verify: `cargo test -p valoric-relay --test concurrent`

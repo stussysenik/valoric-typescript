@@ -7,7 +7,7 @@ that makes undo/redo/branch reads rather than structures, canonical byte-stable
 serialization, and a timing read that is analysis-grade without being
 correctness-relevant.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Events are append-only and monotonically sequenced
 
@@ -65,9 +65,9 @@ the final value.
 
 ### Requirement: Ops are invertible
 
-For every `Op` produced by coalescing and every reachable `State`,
-`applyOp(applyOp(s, op), invert(op))` SHALL equal `s`, and `invert(invert(op))` SHALL
-equal `op`.
+Every `Op` produced by coalescing SHALL invert against every reachable
+`State`: `applyOp(applyOp(s, op), invert(op))` equals `s`, and
+`invert(invert(op))` equals `op`.
 
 #### Scenario: Round-trip identity holds under property test
 - **GIVEN** 10,000 generated (state, op) pairs

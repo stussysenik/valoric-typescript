@@ -6,6 +6,16 @@
 > **Language:** TypeScript + Rust — T1 agreed.
 > **Depends on:** relay (closed — the server, the merge law, the seam, T20).
 
+## Strongest objection
+
+The strongest objection to a clone flow is that it can silently become a
+second adoption path — a device that reaches the document any way other than
+the reopen seam is a second parser and a second place for the log to drift.
+The change answers by making clone the boundary case of push-is-pull: an
+empty push is a full pull, the bytes returned are the relay's stored log, and
+adoption flows through the one reopen path a sync uses. Any clone shape that
+needs its own adoption path is refused, not built.
+
 ## Why
 
 The relay round trip closed four units, but the second device still gets

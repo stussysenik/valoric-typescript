@@ -99,6 +99,22 @@ its gate exits 0 — never when the code "looks right".
 - [x] 10.2 **Gate:** `pnpm check` at zero; a TS-side test that drives a full
       gesture → op → undo → redo cycle through the binding.
 
+## 11. Format freeze audit (swarm lane 23)
+- [x] 11.1 `core/tests/format-boundary.rs` freezes the v0.1.0 fixture: parse, fold,
+      and re-serialize must be stable at every release boundary that added to the
+      format (§4.1 expressions, §4.4 wires/motion, §5 removal — all additive), a
+      drifted fixture is caught, and a torn tail is skipped. Pinned FNV-1a literals,
+      both legs.
+      Verify: `cargo test -p valoric-core --test format-boundary`
+- [x] 11.2 `ts/test-format-boundary.ts` mirrors the freeze through the wasm binding:
+      `canonicalizeLog(fixture) == fixture`, fold renders the pinned state, drift
+      caught.
+      Verify: `node --experimental-strip-types --test ts/test-format-boundary.ts`
+- [x] 11.3 `DOCS/FORMAT.md` gains a §7 "Release boundaries" section naming the fixture
+      path and the gate that freezes it, so the one-pager tells a third party how the
+      freeze is enforced.
+      Verify: `grep -q "Release boundaries" DOCS/FORMAT.md`
+
 ## Parked (user sittings)
 - `DECIDE` — promote T1, T2, T3, T4, T5 in `DOCS/DECISIONS.md` from `proposed` to
   `agreed`. Until then this spec is built on recommendations, not law.

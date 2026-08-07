@@ -6,7 +6,7 @@ The pointing verb: a surface that renders the folded document and turns pointer 
 into reversible ops, holding no document state of its own. Also the first face this
 product shows a human.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: The shell holds no document state
 

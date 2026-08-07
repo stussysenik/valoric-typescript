@@ -39,6 +39,15 @@ Release: **v0.7.0**, target 2027-02-28 (`DOCS/ROADMAP.md`). **CLOSED 2026-08-02.
        it is. A later grammar loosening requires a dated decision entry naming the rate
        before and after.
 
+## 6. The rate leg (VISION §10, swarm lane 20)
+
+- [x] 6.1 `ts/gl-rate.ts` — the rejection-rate leg as a reusable module: injectable
+      propose/validate seams (the counting law testable without wasm or a provider),
+      the exact gate line (`Golem Rejection Rate: X.X% (n refused out of m)`),
+      offline-deterministic on the frozen tape. The leg is a drop-in for
+      `ts/golem/run-measurement.ts`; PM-01 wires it into `verify.sh`.
+  - Verify: `node --experimental-strip-types --test ts/test-gl-rate.ts`
+
 ## Parked (user sittings)
 
 - `DECIDE` — which model and where the key lives (confidence 0.7; the user owns it).

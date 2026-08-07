@@ -5,7 +5,7 @@
 A model that proposes ops and a grammar that refuses them by name, through the identical
 path a human edit takes.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: A proposal is an ordinary op
 

@@ -5,7 +5,7 @@
 Two adapters above the algebra: a React tree in as ops, and a running React application
 out. The first proof that a codebase is a projection of the document.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: The importer writes ops like everyone else
 

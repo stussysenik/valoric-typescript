@@ -4,7 +4,7 @@ The log survives the process. Events are the only durable truth; versions, histo
 state are reads of the log and are never persisted (`CLAUDE.md` §3, §2 — no second
 model of the document).
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: The log is one file, one canonical record per line
 
@@ -27,6 +27,13 @@ event as one canonical NDJSON record per line, exactly the v0.1 line grammar of
 
 A `LogFile` SHALL expose no API that deletes, reorders, or edits a recorded event. The
 surface test greps `durable.rs` with the same needles as `log.rs`.
+
+#### Scenario: The surface exposes only append
+
+- GIVEN the durable layer's public surface
+- WHEN `durable.rs` is grepped with the same needles as `log.rs`
+- THEN no API deletes, reorders, or edits a recorded event
+- AND the only write path is `append`
 
 ### Requirement: A torn tail is skipped, named, and repaired
 
@@ -68,10 +75,64 @@ count-and-write sequence with an exclusive file lock.
 ### Requirement: The gate prints what it did not prove
 
 The durable leg of verify.sh SHALL print PROVED for: round-trip byte identity, density
-across reload, torn-tail repair, concurrent appenders. It SHALL print NOT PROVEN for:
-power-loss durability (no fsync), multi-process writers, and the wasm32/browser leg
-(no filesystem; the surface seam owns that persistence).
+across reload, torn-tail repair, concurrent appenders (threads AND real processes). It
+SHALL print NOT PROVEN for: power-loss durability at the hardware boundary (the fsync
+policy is applied and process-death is gated; what the platter does with synced bytes
+under power loss is unobservable to any gate) and the wasm32/browser leg (no
+filesystem; the surface seam owns that persistence).
 
 #### Scenario: Green run names its blind spots
 - **WHEN** verify.sh exits zero with the durable leg green
-- **THEN** output includes the three NOT PROVEN lines above, explicitly
+- **THEN** output includes the two NOT PROVEN lines above, explicitly
+
+### Requirement: The record is durable when `append` returns
+
+`LogFile::append` SHALL flush AND sync the file before returning — a record is on
+stable storage when its caller hears success, not merely in the page cache. The torn-
+tail cut at open SHALL sync too, so a power cut after the repair cannot resurrect the
+torn bytes.
+
+#### Scenario: A killed writer's returned appends survive
+- **GIVEN** a real child process appending to a `LogFile`
+- **WHEN** its appends return, a marker is written, and the child is SIGKILLed (no
+  destructor, no final flush)
+- **THEN** reopening the log yields exactly the returned records, dense, with no torn
+  tail, byte-identical to the canonical log
+
+### Requirement: Real processes prove the concurrency claim
+
+The concurrent-appender law SHALL be proven across real `exec` boundaries, not only
+with threads in one process: flock, the page cache, and the torn-tail machinery are
+then the OS's, not the test's.
+
+#### Scenario: Four processes, one file, one dense log
+- **GIVEN** 4 real processes, each with its own `LogFile` handle on the same path
+- **WHEN** each appends 250 events on disjoint paths and exits 0
+- **THEN** the reopened file holds exactly 1000 events, `seq` reads `0..999`, no line
+  is torn, and `fold(loaded)` equals `fold` of the sequential union
+
+#### Scenario: A live handle recovers a killed writer's torn tail
+- **GIVEN** a live `LogFile` handle and a real child process that appends three
+  records, writes a torn record, flushes, and is then SIGKILLed
+- **WHEN** the live handle appends
+- **THEN** the torn tail is absorbed and cut by name, the append continues dense, and
+  the file afterwards is exactly the canonical log
+
+### Requirement: The relay store replaces atomically and synced
+
+`RelayStore` SHALL write a replace to a tmp file, sync it, rename over the live file,
+and sync the directory — a power cut after a `replace`/`sync` returns cannot surface a
+torn file or resurrect the old one. A store file truncated at any byte offset SHALL
+load as its complete prefix and the next sync SHALL heal the file to canonical bytes
+without losing a prefix event.
+
+#### Scenario: A torn store file never loses the complete prefix
+- **GIVEN** a store file truncated at any byte offset (a crash mid-replace)
+- **WHEN** the store loads, reads, and then heals via a sync with no new events
+- **THEN** load and read return exactly the complete prefix, and the healed file is
+  exactly the canonical prefix — no event of the prefix is ever lost
+
+#### Scenario: A completed replace leaves canonical bytes and no tmp
+- **GIVEN** a `RelayStore::replace` that returns success
+- **WHEN** the store root is inspected
+- **THEN** the live file is byte-canonical and no `.log.tmp` survives

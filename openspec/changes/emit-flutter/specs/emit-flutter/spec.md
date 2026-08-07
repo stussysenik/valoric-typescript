@@ -6,7 +6,7 @@ A second emit target with a different widget model, a different layout algebra, 
 different runtime — the mechanical test of whether the middle is an intermediate
 representation or a React app in a trench coat.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: One document drives two targets
 
@@ -49,9 +49,10 @@ The Flutter emit SHALL be byte-identical across runs and SHALL be ordinary Dart 
 
 ### Requirement: Irreconcilable differences are recorded, not patched
 
-Where React's box model and Flutter's constraint model cannot both be served by one
-document structure, the conflict SHALL be written to `DOCS/DECISIONS.md` with its reason.
-No target-specific branch SHALL be added to the core to hide it.
+A conflict SHALL be written to `DOCS/DECISIONS.md` with its reason when
+React's box model and Flutter's constraint model cannot both be served by
+one document structure. No target-specific branch SHALL be added to the
+core to hide it.
 
 #### Scenario: A conflict becomes a decision
 - **GIVEN** a document construct that cannot be expressed faithfully in both targets

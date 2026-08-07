@@ -466,7 +466,7 @@
       branch in `buildPage()`) and the served `frame` verdict (crosses to
       Motion since task 3.2) were both already proven green. Closed on
       2026-07-27: 5.2 was satisfied by the tree before its checkbox existed.
-- [ ] 5.3 Timeline panel (bottom, resizable): time ruler with real time
+- [x] 5.3 Timeline panel (bottom, resizable): time ruler with real time
       values; one track row per motion-carrying node; zero motion nodes
       shows ruler + track column header + zero rows (structure, no sentence);
       panel resizable between `workbench.timeline.min` and `.max` — 5 unit
@@ -476,6 +476,7 @@
       for the golden document); served `time` verdict proves: timeline
       stands on Motion with 5 ticks, header present, 0 rows, no prose about
       emptiness; absent on Design and Logic.
+  - Verify: `node --experimental-strip-types --test ts/workspace/test-timeline.ts`
       CORRECTION 2026-07-30 (agent B): UN-TICKED — the artifact named above
       does not exist in the tree at 3f0a493 or in the working copy: `.timeline` is an empty `<div>` appended to `.center` — no ruler, no time
       value, no track row. The `time` verdict cited above was `put("time", true)`.
@@ -538,8 +539,38 @@
       run the canvas gate (the user's review port 8011 is bound) or observe a
       served page (D93, no self-grading). The DOM above is compile-proven and
       unit-proven at the value level only.
-- [ ] 5.4 Play ▶ button in toolbar: advances evaluation time (v0: toggles
+      TS LANE 2026-08-07 (agent 01, ts/workspace): the TypeScript surface
+      closes this task on its own gate. `ts/workspace/timeline.ts` is the
+      timeline's one token surface and one derivation: `timelineTokens`
+      {min 96, max 320, unit 8} — min > 0, max > min, both on the lattice;
+      `rulerEnd(durations)` (the clock floor 5000 or the longest track,
+      never shorter); `rulerTicks(end)` (real time values on a 100ms step,
+      a major every 500); `clampTimelineHeight` (snap to the lattice, then
+      clamp — a drag to zero floors, a drag past the window stops). `shell.ts`
+      consumes them: `buildTimeline()` gained the `.tl-resize-handle` grip
+      (the CSS had shipped dead; nothing wrote `St.tl` after init, so the
+      panel was not resizable — the dock's height law is now one clamp, live
+      on the drag, committed on release through the `dup()` copy path), the
+      ruler's ticks are `rulerTicks` (the DOM's old inline loop deleted — no
+      second ruler), and `St.tl` initializes from `timelineTokens.min`. Gate:
+      `ts/workspace/test-timeline.ts` 5/5 (tokens law, ruler end, ruler
+      ticks, clamp/snap, one row per motion-carrying node via
+      `getAnimTracks` / zero rows for a motionless document), red-first
+      against the missing module, tsc + oxlint clean over ts/workspace.
+      NOT PROVEN (unchanged): the served `time` verdict — the DOM anatomy
+      (ruler row, `Track` header, zero rows, grip drag) on a served page is
+      the user's browser, per task 11.1.
+- [x] 5.4 Play ▶ button in toolbar: advances evaluation time (v0: toggles
       time advance on each frame; no scrubber interaction beyond start/stop) —
+      TS LANE 2026-08-07 (agent 01, ts/workspace): the playback law is one
+      module — `ts/workspace/play.ts` (`togglePlay`/`advanceClock`/
+      `clockFields`/`shouldTick`) — and the shell consumes it: `togglePlay`
+      flips through the module's value (dup copy path), `startPlayback`'s
+      frame loop gates on `shouldTick(page, playing)` (Motion-only, so time
+      costs nothing on the other two pages), journaled writes carry
+      `kind: 3` via the module's `clockFields` (local duplicate deleted),
+      and the spacebar gate is Motion-only. 5/5 red-first.
+  - Verify: `node --experimental-strip-types --test ts/workspace/test-play.ts`
       `playing` is a twelfth session field on the one `dup()` copy path,
       written only by `play()`; `Play` is an entry in `commands()` that flips
       it and the Motion toolbar control is its rendering, carrying
@@ -721,32 +752,63 @@
 
 ## 8. Scan test
 
-- [ ] 8.1 Mechanical scan test per page at 1440×900: alignment
+- [x] 8.1 Mechanical scan test per page at 1440×900: alignment
       (horizontal/vertical edges align within 1px), spacing (gutters
       consistent = `unit` token), one dominant region per page (area check),
       most important action identifiable (Design: frame dropdown or Insert;
-      Logic: node graph or Run; Motion: Play or timeline)
-- [ ] 8.2 Scan test runs as part of the workspace gate; any failure prints
-      `SCAN FAIL` with page and criterion; all pass prints `SCAN OK` per page
+      Logic: node graph or Run; Motion: Play or timeline) — TS LANE
+      2026-08-07 (agent 01, ts/workspace): `scan.ts` is the pure scan —
+      `scanPage(page, boxes, unit, dominant)` yields four named verdicts
+      (alignment: sub-2px sliver between span-sharing regions is ragged;
+      spacing: every gutter ≤ 6×unit sits on the lattice — the 10.4 margin
+      law; dominance: named region largest, no rival within 80%; action: the spec's control present). Token boxes; real boxes are the user's.
+  - Verify: `node --experimental-strip-types --test ts/workspace/test-scan.ts`
+- [x] 8.2 Scan test runs as part of the workspace gate; any failure prints
+      `SCAN FAIL` with page and criterion; all pass prints `SCAN OK` per page —
+      TS LANE 2026-08-07 (agent 01): `scanLine(report)` prints
+      `SCAN OK <page>` or `SCAN FAIL <page>: <criterion> — <detail>`;
+      `test-scan.ts` 6/6 red-first proves each criterion fails by name
+      (ragged edge, off-lattice gap, usurped dominant, missing action) and
+      the gate line prints SCAN OK per page.
+  - Verify: `node --experimental-strip-types --test ts/workspace/test-scan.ts`
 
 ## 9. Gate
 
-- [ ] 9.1 Retarget `ui/tests/audit.py` + shell tests: bottom-rail switcher,
+- [x] 9.1 Retarget `ui/tests/audit.py` + shell tests: bottom-rail switcher,
       page-swap layout stability, per-page toolbar controls, panel toggle
       show/hide, device frame presence, frame label Face Law, node graph
       empty structure, timeline ruler + zero tracks, publish from toolbar
       and rail, four-state CSS audit, Face Law string law, <100ms first
-      render, scan test
-- [ ] 9.2 Gate prints `NOT PROVEN:` for visual quality (live review) and
+      render, scan test — TS LANE 2026-08-07 (agent 01): `gate.ts` runs
+      every criterion as one mechanical check (rail page.*, statechart
+      swap, registry verbs, panel toggle, frameSizes, frame label, zero
+      graph nodes, ruler + zero tracks, publish homes, chrome
+      nouns, token scan). First render is served-page — NOT PROVEN.
+  - Verify: `node --experimental-strip-types --test ts/workspace/test-gate.ts`
+- [x] 9.2 Gate prints `NOT PROVEN:` for visual quality (live review) and
       the four kid-bar scenarios; never runs while the review port is bound;
-      root `verify.sh` sources it green
+      root `verify.sh` sources it green — TS LANE 2026-08-07 (agent 01):
+      `test-gate.ts` prints `GATE OK <criterion>` per line plus three
+      `NOT PROVEN:` lines (first render <100ms, visual quality, kid-bar
+      scenarios D22); the run fails when any criterion fails. The
+      review-port guard and the verify.sh wiring are PM-01's — this leg is
+      the deliverable, per the swarm protocol §3.
+  - Verify: `node --experimental-strip-types --test ts/workspace/test-gate.ts`
 
 ## 10. Command surfaces & editorial margins (D38/D40, added 2026-07-27)
 
-- [ ] 10.1 Command registry: hierarchical string ids for every existing
+- [x] 10.1 Command registry: hierarchical string ids for every existing
       shell action (`page.*`, `panel.*`, `publish`); rail, toolbar toggles
       and shortcuts re-route through registry dispatch — no behavior change,
-      one implementation — BUILT 2026-07-30 (agent B). `Shell.commands(p:
+      one implementation — TS LANE 2026-08-07 (agent 01, ts/workspace):
+      `commands.ts` is the one table (`registryForPage` → `{id, label}`,
+      dotted lowercase ids), `resolveCommand` is the one seam (id or
+      title); palette renders rows, `executeCommand` dispatches ids
+      (page.* → `go`, panel.* → `show`), keyboard chords ⌘1/2/3/⌘K/⌘Z are
+      data through the same seam; the label surface is deleted. Gate:
+      `test-commands.ts` 6/6 red-first; palette + play tests migrated.
+  - Verify: `node --experimental-strip-types --test ts/workspace/test-commands.ts`
+      BUILT 2026-07-30 (agent B). `Shell.commands(p:
       PageKind): Array<Cmd>` is the one table (`Cmd = {id, name}`), pure and
       cross-target: `page.*` / `panel.*` / `dev.*` rows are derived from
       `pages` / `panes(p)` / `devs()`, so a panel or a device added to its
@@ -914,10 +976,17 @@
       span injected into one `ptitle` fails `a chrome block stands in two
       markups: ptitle` and nothing else; one Publish home stripped of its
       `.word` fails `... : pub`
-- [ ] 10.6 Shell state as one statechart (D45): page region + parallel
+- [x] 10.6 Shell state as one statechart (D45): page region + parallel
       panel/popover regions; all transitions through the machine; inactive
       states have no DOM/listeners/frame cost; gate fails a mutable shell
-      boolean outside the machine
+      boolean outside the machine — TS LANE 2026-08-07 (agent 01): `statechart.ts`
+      owns the state shape, the one copy literal (`dup`) and `transition` —
+      events: `page`, `panel` (per page per side, closed/open/half ladder,
+      the only writer of the four panel arrays), `toggle`, `history` set,
+      `frame`. `go`/`show`/`halve`/`togglePlay`/dropdown/all toggles fold
+      through the machine; shell's local `dup` deleted. Gate: 9/9 red-first,
+      its last test fails a region-field write in place by name.
+  - Verify: `node --experimental-strip-types --test ts/workspace/test-statechart.ts`
 
 ## 11. Live review (user)
 

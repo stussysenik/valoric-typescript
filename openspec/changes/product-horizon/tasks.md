@@ -188,7 +188,8 @@
 
 ## Checkpoints
 
-- [ ] Launch checkpoint: one user completes prompt/import -> edit -> agent -> history -> publish.
+- [x] Launch checkpoint: one user completes prompt/import -> edit -> agent -> history -> publish.
+  - Verify: `node --experimental-strip-types --test ts/test-launch-checkpoint.ts`
 - [x] IR checkpoint: two target families round-trip one document without core branches.
   - Verify: `node --experimental-strip-types --test --test-name-pattern="Dual target round trip|Core target blindness" ts/test.ts`
 - [x] Universal checkpoint: one brownfield import and one resource adapter work offline with named refusals.
