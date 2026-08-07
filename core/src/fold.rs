@@ -133,6 +133,13 @@ pub fn fold_from(prev: &State, events: &[Event]) -> State {
 fn apply_event(state: &mut State, event: &Event) {
     match event.kind {
         Kind::Set => {
+            // A set that writes nothing materializes nothing: fold and the
+            // coalesce/op path must agree on every legal event, and an empty
+            // `{}` node would be a read that coalesce's fwd patch cannot
+            // reproduce (lane 24 property: coalesce output folds to events).
+            if !event.payload.fields.values().any(|v| v.is_some()) {
+                return;
+            }
             let node = state
                 .nodes
                 .entry(event.payload.path.clone())

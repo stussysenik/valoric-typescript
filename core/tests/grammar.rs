@@ -682,7 +682,8 @@ fn test_random_connection_sequences() {
                 assert!(
                     refusal.rule == "self_wire"
                         || refusal.rule == "orphan_wire"
-                        || refusal.rule == "duplicate_wire",
+                        || refusal.rule == "duplicate_wire"
+                        || refusal.rule == "wire_cycle",
                     "unexpected refusal rule: {}",
                     refusal.rule
                 );

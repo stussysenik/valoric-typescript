@@ -6,7 +6,7 @@
 use crate::fold::State;
 use crate::op::Op;
 use crate::expr::{Operator, MAX_DEPTH};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A grammar violation record. Identifies the violated rule and the offending path.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -205,8 +205,10 @@ fn wire_endpoints(path: &str) -> Option<(String, String)> {
 /// Graph checks over active wires. Inactive wires (tombstones) carry no graph
 /// claim and are exempt. A self-loop is refused; an endpoint must resolve to a
 /// field on an existing node that is not itself a wire, motion, or expression
-/// node. The doc model keeps refs to missing fields as an *eval* concern, but a
-/// wire is a graph edge, so the grammar owns its endpoints.
+/// node; a multi-node cycle is refused (`wire_cycle` — a state the evaluator
+/// cannot evaluate must be unrepresentable). The doc model keeps refs to
+/// missing fields as an *eval* concern, but a wire is a graph edge, so the
+/// grammar owns its endpoints.
 fn validate_wires(state: &State) -> Result<(), Refusal> {
     for path in state.nodes.keys() {
         if !path.starts_with("wire:") || state.field(path, "active") != Some(1) {
@@ -228,6 +230,35 @@ fn validate_wires(state: &State) -> Result<(), Refusal> {
             {
                 return Err(Refusal::new("orphan_wire", path));
             }
+        }
+    }
+    // Multi-node cycles: the eval boundary follows an active wire from its
+    // `to` endpoint back to its `from` (expr.rs wire_map), so a cycle is a
+    // chain that revisits an endpoint. self_wire above catches the 1-cycle;
+    // this walk catches mutual and longer cycles by name, naming the wire
+    // that closes the loop. A state whose evaluation never settles is an
+    // impossible state made representable.
+    let mut to_from: BTreeMap<String, String> = BTreeMap::new();
+    let mut edge_of: BTreeMap<String, String> = BTreeMap::new();
+    for path in state.nodes.keys() {
+        if !path.starts_with("wire:") || state.field(path, "active") != Some(1) {
+            continue;
+        }
+        let (from, to) = wire_endpoints(path).ok_or_else(|| Refusal::new("malformed_wire", path))?;
+        to_from.insert(to.clone(), from.clone());
+        edge_of.insert(to, path.clone());
+    }
+    for start in to_from.keys() {
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        let mut cur = start.clone();
+        let mut last_edge = start.clone();
+        while let Some(from) = to_from.get(&cur) {
+            if !seen.insert(cur.clone()) {
+                let path = edge_of.get(&cur).cloned().unwrap_or(last_edge);
+                return Err(Refusal::new("wire_cycle", &path));
+            }
+            last_edge = edge_of.get(&cur).cloned().unwrap_or(last_edge);
+            cur = from.clone();
         }
     }
     Ok(())

@@ -66,7 +66,7 @@ fn the_response_events_are_a_submultiset_of_the_inputs() {
     for run in 0..50 {
         let a = random_log(&mut rng, 10);
         let b = random_log(&mut rng, 10);
-        let response = parse_log(&relay_sync(&bytes(&a), &bytes(&b)));
+        let response = parse_log(&relay_sync(&bytes(&a), &bytes(&b)).expect("canonical inputs"));
 
         let mut bag: Vec<(u64, String, String, String)> = a
             .iter()
@@ -91,8 +91,8 @@ fn sync_order_is_irrelevant() {
     for run in 0..50 {
         let a = bytes(&random_log(&mut rng, 8));
         let b = bytes(&random_log(&mut rng, 8));
-        let ab = relay_sync(&relay_sync("", &a), &b);
-        let ba = relay_sync(&relay_sync("", &b), &a);
+        let ab = relay_sync(&relay_sync("", &a).expect("canonical"), &b).expect("canonical");
+        let ba = relay_sync(&relay_sync("", &b).expect("canonical"), &a).expect("canonical");
         assert_eq!(ab, ba, "run {run}: sync order changed the merged bytes");
         assert_eq!(fold(&parse_log(&ab)).canonical(), fold(&parse_log(&ba)).canonical());
     }
@@ -107,9 +107,9 @@ fn client_after_sync_converges_to_the_cache() {
     for run in 0..50 {
         let cache = bytes(&random_log(&mut rng, 10));
         let client = bytes(&random_log(&mut rng, 10));
-        let response = relay_sync(&cache, &client);
+        let response = relay_sync(&cache, &client).expect("canonical inputs");
         let client_final = merge(&parse_log(&client), &parse_log(&response));
-        let cache_final = parse_log(&relay_sync(&cache, &client));
+        let cache_final = parse_log(&relay_sync(&cache, &client).expect("canonical"));
         assert_eq!(
             bytes(&client_final),
             bytes(&cache_final),
@@ -126,8 +126,8 @@ fn resync_is_idempotent() {
     for run in 0..50 {
         let cache = bytes(&random_log(&mut rng, 10));
         let client = bytes(&random_log(&mut rng, 10));
-        let once = relay_sync(&cache, &client);
-        let twice = relay_sync(&once, &once);
+        let once = relay_sync(&cache, &client).expect("canonical");
+        let twice = relay_sync(&once, &once).expect("canonical");
         assert_eq!(once, twice, "run {run}: re-syncing a converged pair changed bytes");
     }
 }
@@ -138,7 +138,7 @@ fn resync_is_idempotent() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 fn an_empty_push_is_a_pull() {
     let cache = bytes(&random_log(&mut Rng(0xa5a5_a5a5_a5a5_a5a5), 8));
-    let response = relay_sync(&cache, "");
+    let response = relay_sync(&cache, "").expect("canonical");
     assert_eq!(response, cache, "pulling with an empty log must return the cache unchanged");
 }
 
@@ -158,7 +158,7 @@ fn relay_bytes_are_byte_identical_on_every_leg() {
     let mut rng = Rng(7);
     let cache = bytes(&random_log(&mut rng, 12));
     let client = bytes(&random_log(&mut rng, 12));
-    let response = relay_sync(&cache, &client);
+    let response = relay_sync(&cache, &client).expect("canonical inputs");
     assert_eq!(fnv1a(response.as_bytes()), RELAY_FINGERPRINT);
 }
 

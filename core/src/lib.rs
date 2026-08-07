@@ -18,10 +18,11 @@ pub mod merge;
 pub mod op;
 pub mod relay;
 pub mod store;
+pub mod theme;
 pub mod wasm;
 
 pub use analysis::{Analysis, OpStats, WriterStats};
-pub use canonical::{serialize_log, parse_log};
+pub use canonical::{serialize_log, parse_log, parse_log_strict};
 #[cfg(not(target_arch = "wasm32"))]
 pub use durable::LogFile;
 pub use event::{Event, Kind, Payload, Writer};
@@ -34,3 +35,9 @@ pub use merge::merge;
 pub use op::{Op, coalesce, apply_op, invert};
 pub use relay::relay_sync;
 pub use store::Store;
+// Lane 03's theme draft ships `PALETTES`, `SPACING`, `TOKENS`, `WORKING_SET`,
+// `ACTIVE_PATH`, `validate`, `working_set_map` (theme::Kind and theme::Refusal
+// stay module-qualified — they collide with event::Kind and grammar::Refusal).
+pub use theme::{
+    ACTIVE_PATH, PALETTES, SPACING, TOKENS, WORKING_SET, validate, working_set_map,
+};

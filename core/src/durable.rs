@@ -53,6 +53,10 @@ impl LogFile {
             if skipped > 0 {
                 file.set_len(loaded_bytes)
                     .map_err(|e| format!("{}: {e}", path.display()))?;
+                // The repair is durable before the handle reports `skipped`:
+                // a power cut after the cut must not resurrect the torn bytes.
+                file.sync_all()
+                    .map_err(|e| format!("{}: {e}", path.display()))?;
             }
             Ok((events, skipped, loaded_bytes))
         })();
@@ -74,6 +78,11 @@ impl LogFile {
             self.file.seek(SeekFrom::End(0)).map_err(|e| e.to_string())?;
             self.file.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
             self.file.flush().map_err(|e| e.to_string())?;
+            // The fsync policy: the record is durable when `append` returns —
+            // synced to stable storage, not merely flushed to the page cache.
+            // What no gate can prove is what the platter does with synced
+            // bytes under power loss; that boundary is named, not claimed.
+            self.file.sync_all().map_err(|e| e.to_string())?;
             self.events.push(event);
             self.loaded_bytes += line.len() as u64;
             Ok(seq)

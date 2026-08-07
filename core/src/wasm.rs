@@ -15,43 +15,57 @@ use crate::canonical::{self, Json};
 
 #[wasm_bindgen]
 pub fn fold_events(log_str: &str) -> Result<String, String> {
-    let events = canonical::parse_log(log_str);
+    // The fold is a read the user sees: a corrupt complete line refuses by
+    // name (parse_log_strict, the durable path's law); only a torn tail is
+    // dropped (DOCS/FORMAT.md §1).
+    let events = canonical::parse_log_strict(log_str)?;
     let state = fold(&events);
     let json = state.to_json();
     Ok(canonical::serialize(&json))
 }
 
 /// Parse and re-serialize a log canonically — the store's I/O
-/// (merge spec: `serialize_log` / `parse_log` are the store's I/O). A torn
-/// trailing line is dropped per DOCS/FORMAT.md §1; the output is the bytes a
-/// file or a relay would carry.
-#[must_use]
+/// (merge spec: `serialize_log` / `parse_log_strict` are the store's I/O). A
+/// torn trailing line is dropped per DOCS/FORMAT.md §1; a corrupt complete
+/// line is a named refusal, so the load path never truncates damage
+/// silently. The output is the bytes a file or a relay would carry.
 #[wasm_bindgen]
-pub fn canonicalize_log(log_str: &str) -> String {
-    canonical::serialize_log(&canonical::parse_log(log_str))
+pub fn canonicalize_log(log_str: &str) -> Result<String, String> {
+    Ok(canonical::serialize_log(&canonical::parse_log_strict(log_str)?))
 }
 
 /// Merge two logs (canonical NDJSON in, merged canonical NDJSON out) — the
-/// offline convergence function, pure and deterministic.
-#[must_use]
+/// offline convergence function, pure and deterministic. A malformed input
+/// is a named refusal. The merged fold is grammar-checked before the bytes
+/// are returned: a merge that would fold to a document the commit path
+/// refuses is refused by name, zero bytes (FINDING B, lane 24).
 #[wasm_bindgen]
-pub fn merge_events(a: &str, b: &str) -> String {
-    let merged = crate::merge::merge(&canonical::parse_log(a), &canonical::parse_log(b));
-    canonical::serialize_log(&merged)
+pub fn merge_events(a: &str, b: &str) -> Result<String, String> {
+    let merged = crate::merge::merge(
+        &canonical::parse_log_strict(a)?,
+        &canonical::parse_log_strict(b)?,
+    );
+    if let Err(refusal) = crate::grammar::validate_state(&crate::fold::fold(&merged)) {
+        let mut map = BTreeMap::new();
+        map.insert("rule".to_owned(), Json::String(refusal.rule));
+        map.insert("path".to_owned(), Json::String(refusal.path));
+        return Err(canonical::serialize(&Json::Object(map)));
+    }
+    Ok(canonical::serialize_log(&merged))
 }
 
 /// The relay (openspec/changes/relay): cache log and client log in, merged
 /// canonical NDJSON out. The same merge law, on the wire — the relay
-/// fabricates nothing and reads no wall clock.
-#[must_use]
+/// fabricates nothing and reads no wall clock. A malformed input is a named
+/// refusal (`relay_malformed`), byte-neutral.
 #[wasm_bindgen]
-pub fn relay_sync(cache: &str, client: &str) -> String {
+pub fn relay_sync(cache: &str, client: &str) -> Result<String, String> {
     crate::relay::relay_sync(cache, client)
 }
 
 #[wasm_bindgen]
 pub fn coalesce_events(log_str: &str) -> Result<String, String> {
-    let events = canonical::parse_log(log_str);
+    let events = canonical::parse_log_strict(log_str)?;
     let ops = coalesce(&events);
     let json_array = Json::Array(ops.iter().map(|op| op.to_json_for_hashing()).collect());
     Ok(canonical::serialize(&json_array))
@@ -279,7 +293,7 @@ impl LogEngine {
 
 #[wasm_bindgen]
 pub fn analyze_events(log_str: &str) -> Result<String, String> {
-    let events = canonical::parse_log(log_str);
+    let events = canonical::parse_log_strict(log_str)?;
     let op_stats = Analysis::per_op_stats(&events);
     let intervals = Analysis::inter_op_intervals(&events);
     let breakdown = Analysis::per_writer_breakdown(&events);

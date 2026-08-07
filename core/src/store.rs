@@ -18,8 +18,11 @@ impl Store {
         Self::default()
     }
 
-    /// Load from canonical NDJSON. A torn trailing line is skipped per
-    /// `DOCS/FORMAT.md` §1 — `parse_log` reads up to the last valid line.
+    /// Load from canonical NDJSON. The tolerant reopen: a torn trailing line
+    /// is skipped per `DOCS/FORMAT.md` §1; a corrupt complete line stops the
+    /// read at the last valid event. The strict seam (the fold and the load
+    /// path) is `parse_log_strict` — this store is fed by the app's own
+    /// writes, canonical by construction.
     #[must_use]
     pub fn load(log: &str) -> Self {
         Self { events: parse_log(log) }

@@ -493,7 +493,12 @@ pub fn serialize_log(events: &[Event]) -> String {
 }
 
 /// Parse a log string (NDJSON) into a vector of Events.
-/// Skips any incomplete or invalid trailing line, returning the successfully parsed events.
+///
+/// The TOLERANT parse — the store's reopen path. A torn tail (a final line
+/// without a trailing newline that does not parse) is a crash artifact and is
+/// skipped; a corrupt complete line stops the read at the last valid event.
+/// The strict seam is `parse_log_strict` (the fold and the load path, where
+/// silent truncation would lose post-corruption history without a name).
 #[must_use]
 pub fn parse_log(s: &str) -> Vec<Event> {
     let mut events = Vec::new();
@@ -512,4 +517,43 @@ pub fn parse_log(s: &str) -> Vec<Event> {
         }
     }
     events
+}
+
+/// Strict log parse: the boundary contract of the fold seam, the same law as
+/// `durable::parse_records`. A final unterminated line is the durable store's
+/// torn tail (DOCS/FORMAT.md §1) and is skipped ONLY when it does not parse —
+/// a parseable final line is a complete record whose terminator was never
+/// written, and it is kept. A corrupt COMPLETE line refuses by name with a
+/// byte offset — silent mid-log truncation would lose post-corruption history
+/// without a name. The tolerant `parse_log` stays for the store's reopen
+/// path; the fold is a read the user sees.
+pub fn parse_log_strict(s: &str) -> Result<Vec<Event>, String> {
+    let mut events = Vec::new();
+    let bytes = s.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let nl = bytes[i..].iter().position(|b| *b == b'\n');
+        let (chunk, next) = match nl {
+            Some(pos) => (&bytes[i..i + pos], i + pos + 1),
+            None => (&bytes[i..], bytes.len()),
+        };
+        let trimmed = std::str::from_utf8(chunk)
+            .map_err(|e| format!("line at byte {i}: {e}"))?
+            .trim();
+        if !trimmed.is_empty() {
+            match parse(trimmed).and_then(|json| Event::from_json(&json)) {
+                Ok(event) => {
+                    events.push(event);
+                }
+                Err(_) if next >= bytes.len() && !s.ends_with('\n') => {
+                    // The final unterminated line did not parse — a torn tail,
+                    // the durable store's crash artifact. Skip it.
+                    break;
+                }
+                Err(e) => return Err(format!("line at byte {i}: {e}")),
+            }
+        }
+        i = next;
+    }
+    Ok(events)
 }

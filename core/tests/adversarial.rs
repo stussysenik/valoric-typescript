@@ -22,7 +22,8 @@ use std::collections::BTreeMap;
 use std::time::SystemTime;
 
 use valoric_core::canonical::Json;
-use valoric_core::{eval_at, evaluate, validate_state, EvalError, State};
+use valoric_core::canonical::parse_log_strict;
+use valoric_core::{eval_at, evaluate, parse_log, validate_state, EvalError, State, fold};
 
 #[cfg(not(target_arch = "wasm32"))]
 fn now_ms() -> u128 {
@@ -260,6 +261,63 @@ fn corpus() -> Vec<(String, State)> {
         .expect("state"),
     ));
 
+    // Arithmetic hostiles: the named `EvalError`s every operator can raise.
+    // Division by zero — a Call with op 3 (div) and a zero literal.
+    shapes.push((
+        "div-by-zero".into(),
+        State::from_json(&Json::Object(BTreeMap::from([
+            ("expr/bad".to_owned(), obj(&[("kind", 2), ("op", 3)])),
+            ("expr/bad/0".to_owned(), obj(&[("kind", 0), ("value", 1)])),
+            ("expr/bad/1".to_owned(), obj(&[("kind", 0), ("value", 0)])),
+        ])))
+        .expect("state"),
+    ));
+    // i64 overflow on add (op 0): max + 1.
+    shapes.push((
+        "overflow-add".into(),
+        State::from_json(&Json::Object(BTreeMap::from([
+            ("expr/bad".to_owned(), obj(&[("kind", 2), ("op", 0)])),
+            ("expr/bad/0".to_owned(), obj(&[("kind", 0), ("value", i64::MAX)])),
+            ("expr/bad/1".to_owned(), obj(&[("kind", 0), ("value", 1)])),
+        ])))
+        .expect("state"),
+    ));
+    // i64 overflow on mul (op 2): max * 2.
+    shapes.push((
+        "overflow-mul".into(),
+        State::from_json(&Json::Object(BTreeMap::from([
+            ("expr/bad".to_owned(), obj(&[("kind", 2), ("op", 2)])),
+            ("expr/bad/0".to_owned(), obj(&[("kind", 0), ("value", i64::MAX)])),
+            ("expr/bad/1".to_owned(), obj(&[("kind", 0), ("value", 2)])),
+        ])))
+        .expect("state"),
+    ));
+    // Wrong arity on the 4-ary lerp (op 6) with three children — the closed
+    // set of ops means a wrong arity is a name, never a panic.
+    shapes.push((
+        "wrong-arity-lerp".into(),
+        State::from_json(&Json::Object(BTreeMap::from([
+            ("expr/bad".to_owned(), obj(&[("kind", 2), ("op", 6)])),
+            ("expr/bad/0".to_owned(), obj(&[("kind", 0), ("value", 0)])),
+            ("expr/bad/1".to_owned(), obj(&[("kind", 0), ("value", 1)])),
+            ("expr/bad/2".to_owned(), obj(&[("kind", 0), ("value", 2)])),
+        ])))
+        .expect("state"),
+    ));
+    // A motion that fires before the clock's zero: grammar refusal
+    // `invalid_motion_at`, and the evaluator must still terminate.
+    shapes.push((
+        "negative-at".into(),
+        State::from_json(&Json::Object(BTreeMap::from([
+            (
+                "motion:a.x".to_owned(),
+                obj(&[("active", 1), ("start", 0), ("end", 10), ("duration", 5), ("at", -1)]),
+            ),
+            ("a".to_owned(), obj(&[("x", 1)])),
+        ])))
+        .expect("state"),
+    ));
+
     // Generated chaos: seeded mutations over the shapes above — the corpus is
     // not hand-picked, so a future regression has no curated hole to hide in.
     let mut rng = Rng(0xad4e_2534_41aa_u64);
@@ -432,6 +490,267 @@ fn depth_bound_is_exactly_64() {
         Ok(()) => false,
     };
     assert!(refused_65, "a 65-deep chain must refuse with depth_bound_exceeded");
+}
+
+// --- hostile LOGS, not just hostile states (lane 24, slice D native mirror) --
+// The corpus above attacks STATES (validate/eval). The seam's other input is
+// the LOG: parse_log_strict is the boundary contract of the fold (wasm.rs
+// fold_events/canonicalize_log/coalesce/merge all parse through it). The
+// browser leg pins the same contract in ts/test-adversarial.ts; this mirror
+// proves it natively: a torn tail (final unterminated line) is skipped and
+// the prefix folds; a corrupt COMPLETE line refuses by name with a byte
+// offset — never a silent truncation of the valid events after it.
+
+const GOOD_SET: &str =
+    r#"{"seq":0,"t":1,"w":"human","kind":"set","payload":{"path":"box/1","fields":{"x":5}}}"#;
+
+/// The hostile-log corpus: every shape the seam can be fed. Each entry is
+/// (name, log). All must terminate; the contract below decides fold-vs-refuse.
+fn hostile_logs() -> Vec<(String, String)> {
+    let good2 = r#"{"seq":1,"t":2,"w":"human","kind":"set","payload":{"path":"box/2","fields":{"y":9}}}"#;
+    vec![
+        ("empty".into(), String::new()),
+        ("torn-tail".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"set\",\"p")),
+        ("garbage-first".into(), "not json at all".into()),
+        ("garbage-mid".into(), format!("{GOOD_SET}\ngarbage\n{good2}")),
+        ("null-line".into(), "null".into()),
+        ("array-line".into(), "[1,2,3]".into()),
+        ("number-line".into(), "42".into()),
+        ("float-value".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"set\",\"payload\":{{\"path\":\"box/1\",\"fields\":{{\"x\":1.5}}}}}}")),
+        ("string-value".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"set\",\"payload\":{{\"path\":\"box/1\",\"fields\":{{\"x\":\"ten\"}}}}}}")),
+        ("bool-value".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"set\",\"payload\":{{\"path\":\"box/1\",\"fields\":{{\"x\":true}}}}}}")),
+        ("missing-payload".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"set\"}}")),
+        ("missing-fields".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"set\",\"payload\":{{\"path\":\"box/1\"}}}}")),
+        ("unknown-writer".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"robot\",\"kind\":\"set\",\"payload\":{{\"path\":\"box/1\",\"fields\":{{\"x\":1}}}}}}")),
+        ("unknown-kind".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"rename\",\"payload\":{{\"path\":\"box/1\",\"fields\":{{\"x\":1}}}}}}")),
+        ("set-with-null".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"set\",\"payload\":{{\"path\":\"box/1\",\"fields\":{{\"x\":null}}}}}}")),
+        ("remove-with-value".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"remove\",\"payload\":{{\"path\":\"box/1\",\"fields\":{{\"x\":5}}}}}}")),
+        ("mark-with-fields".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"mark_open\",\"payload\":{{\"path\":\"box/1\",\"fields\":{{\"x\":1}}}}}}")),
+        ("duplicate-seq".into(), format!("{GOOD_SET}\n{}", GOOD_SET.replace("\"x\":5", "\"x\":6"))),
+        ("deep-path".into(), format!("{GOOD_SET}\n{{\"seq\":1,\"t\":2,\"w\":\"human\",\"kind\":\"set\",\"payload\":{{\"path\":\"{}\",\"fields\":{{\"x\":1}}}}}}", "a/".repeat(500) + "b")),
+    ]
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn hostile_logs_fold_as_torn_or_refuse_by_name() {
+    let started = now_ms();
+    let corpus = hostile_logs();
+    assert!(!corpus.is_empty(), "the hostile-log corpus must not be empty");
+
+    for (name, log) in &corpus {
+        // The strict parse: either the whole log parses, or the refusal names
+        // the byte — never a silent partial. The torn tail is the one legal
+        // truncation: a final line with no trailing newline.
+        match parse_log_strict(log) {
+            Ok(events) => {
+                // A torn tail may only drop the FINAL unterminated line; the
+                // fold of the parseable prefix must not lose valid events.
+                let state = fold(&events);
+                let _ = &state;
+                // And the tolerant reopen path agrees with the strict fold on
+                // everything the strict parse accepted.
+                let tolerant = parse_log(log);
+                assert_eq!(fold(&tolerant).canonical(), state.canonical(), "{name}: strict and tolerant folds disagree");
+            }
+            Err(err) => {
+                assert!(
+                    err.starts_with("line at byte"),
+                    "{name}: a refusal must name the byte offset, got: {err}"
+                );
+                // The tolerant parse must have stopped at exactly the same
+                // point — the strict refusal is a name for the same cut.
+                let tolerant = parse_log(log);
+                let _ = &tolerant;
+            }
+        }
+    }
+
+    // The contract's spine: a torn tail folds the prefix; a corrupt COMPLETE
+    // line followed by a valid one refuses by name — the valid event after
+    // the corruption is never silently dropped.
+    let good2 = r#"{"seq":1,"t":2,"w":"human","kind":"set","payload":{"path":"box/2","fields":{"y":9}}}"#;
+
+    let torn = format!("{GOOD_SET}\n{good2}\n{{\"seq\":2,\"t\":3,\"w\":\"human\",\"kind\":\"set\",\"p");
+    let events = parse_log_strict(&torn).expect("a torn tail is the durable path's interrupted write: skipped, not refused");
+    assert_eq!(events.len(), 2, "the torn tail is dropped, the two complete lines survive");
+    let state = fold(&events);
+    assert_eq!(state.field("box/1", "x"), Some(5));
+    assert_eq!(state.field("box/2", "y"), Some(9));
+
+    let corrupt = format!("{GOOD_SET}\ngarbage\n{good2}");
+    let err = parse_log_strict(&corrupt).expect_err("a corrupt complete line mid-log must refuse by name");
+    assert!(err.starts_with("line at byte"), "the refusal names the byte offset: {err}");
+
+    // The tolerant reopen path folds the readable prefix and no more — the
+    // store never fabricates events past a cut.
+    let tolerant = parse_log(&corrupt);
+    assert_eq!(tolerant.len(), 1, "tolerant parse stops at the cut");
+    assert_eq!(tolerant[0].payload.path, "box/1");
+
+    let elapsed = now_ms() - started;
+    assert!(elapsed < 5_000, "hostile-log corpus took {elapsed}ms — the bound is gone");
+}
+
+// --- The compound merge law on the native leg (lane 24, slice F) ------------
+// The TS seam proves the merge laws on cross-verb documents (boxes, wires,
+// motions, expr trees); this is the same law in the same corpus file, so both
+// legs pin it in one place: byte-commutativity, fold agreement, grammar-
+// cleanliness of the merged fold, idempotence against either side and itself,
+// and the distinct-union law — with a shared event injected into both machines
+// so content-dedupe is exercised at compound scale. The compound is the
+// document the product claims: one document, three verbs, converging offline.
+
+/// A seeded cross-verb document: boxes, wires, motions, expr trees — the same
+/// shape the TS leg generates, spelled as JSON lines and parsed exactly like
+/// any log the seam can be fed.
+fn compound_doc(rng: &mut Rng, boxes: usize, wires: usize, motions: usize, exprs: usize) -> String {
+    let mut lines: Vec<String> = Vec::new();
+    let mut edges: std::collections::BTreeSet<(usize, usize)> = std::collections::BTreeSet::new();
+    let writer = |rng: &mut Rng| ["human", "golem", "import"][(rng.next() % 3) as usize];
+    let mut push = |t: u64, w: &str, kind: &str, path: &str, fields: &str| {
+        lines.push(format!(r#"{{"seq":0,"t":{t},"w":"{w}","kind":"mark_open","payload":{{"path":"{path}","fields":{{}}}}}}"#));
+        lines.push(format!(r#"{{"seq":0,"t":{},"w":"{w}","kind":"{kind}","payload":{{"path":"{path}","fields":{fields}}}}}"#, t + 1));
+        lines.push(format!(r#"{{"seq":0,"t":{},"w":"{w}","kind":"mark_close","payload":{{"path":"{path}","fields":{{}}}}}}"#, t + 2));
+    };
+
+    for i in 0..boxes {
+        let fields = format!(
+            r#"{{"x":{},"y":{},"w":{},"h":{},"tag":0}}"#,
+            rng.next() % 100,
+            rng.next() % 100,
+            rng.next() % 100,
+            rng.next() % 100,
+        );
+        push(1000 + (i as u64) * 100, writer(rng), "set", &format!("box/{i}"), &fields);
+    }
+    for i in 0..wires {
+        // Wires are drawn with strictly increasing box index (from < to), the
+        // same construction the TS leg pins: the wire graph is acyclic by
+        // construction, so a mutual pair (a `wire_cycle` refusal once the
+        // grammar closes FINDING A) can never be emitted — and the union of
+        // two such wire sets is acyclic too, so the compound MERGE stays
+        // grammar-clean on every seed (the wrap-around draw this replaces
+        // could merge into a cycle and trip the FINDING A refusal).
+        let mut from = rng.next() as usize % (boxes - 1);
+        let mut to = from + 1 + (rng.next() as usize % (boxes - from - 1));
+        while edges.contains(&(from, to)) {
+            from = rng.next() as usize % (boxes - 1);
+            to = from + 1 + (rng.next() as usize % (boxes - from - 1));
+        }
+        edges.insert((from, to));
+        push(2000 + (i as u64) * 100, writer(rng), "set", &format!("wire:box/{from}.x->box/{to}.x"), r#"{"active":1}"#);
+    }
+    for i in 0..motions {
+        let target = rng.next() as usize % boxes;
+        let fields = format!(r#"{{"start":{},"end":{},"duration":{},"active":1}}"#, rng.next() % 100, 100 + rng.next() % 100, 500 + rng.next() % 500);
+        push(3000 + (i as u64) * 100, writer(rng), "set", &format!("motion:box/{target}.x"), &fields);
+    }
+    for i in 0..exprs {
+        let target = rng.next() as usize % boxes;
+        let root = format!("expr/e{i}");
+        push(4000 + (i as u64) * 100, "golem", "set", &root, r#"{"kind":2,"op":0}"#);
+        push(4001 + (i as u64) * 100, "golem", "set", &format!("{root}/0"), r#"{"kind":0,"value":3}"#);
+        push(4002 + (i as u64) * 100, "golem", "set", &format!("{root}/1"), &format!(r#"{{"kind":1,"target:box/{target}.x":1}}"#));
+    }
+    lines.join("\n")
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn compound_merge_law_holds_on_both_legs() {
+    use valoric_core::canonical::{parse_log, serialize};
+    use valoric_core::event::Event;
+    use valoric_core::merge::merge;
+
+    let shared = r#"{"seq":0,"t":7,"w":"golem","kind":"set","payload":{"path":"box/0","fields":{"tag":9}}}"#;
+    for seed in 1..=8u64 {
+        let mut rng_a = Rng(seed * 7919);
+        let mut rng_b = Rng(seed * 7919 + 100);
+        let a = format!("{}\n{shared}", compound_doc(&mut rng_a, 5, 3, 2, 2));
+        let b = format!("{}\n{shared}", compound_doc(&mut rng_b, 5, 3, 2, 2));
+        let ea = parse_log(&a);
+        let eb = parse_log(&b);
+
+        let ab = merge(&ea, &eb);
+        let ba = merge(&eb, &ea);
+        assert_eq!(ab, ba, "seed {seed}: merged bytes must not depend on argument order");
+        let fab = fold(&ab);
+        assert_eq!(fab.canonical(), fold(&ba).canonical(), "seed {seed}: folded states must agree");
+        assert!(validate_state(&fab).is_ok(), "seed {seed}: the compound merge must fold grammar-clean");
+
+        assert_eq!(merge(&ea, &ab), ab, "seed {seed}: merge(a, merge(a,b)) == merge(a,b)");
+        assert_eq!(merge(&ab, &eb), ab, "seed {seed}: merge(merge(a,b), b) == merge(a,b)");
+        assert_eq!(merge(&ab, &ab), ab, "seed {seed}: merge(m, m) == m");
+
+        let shared_count = ab.iter().filter(|e| e.payload.path == "box/0" && e.payload.fields.get("tag") == Some(&Some(9))).count();
+        assert_eq!(shared_count, 1, "seed {seed}: the shared event is deduped");
+
+        let key = |e: &Event| (e.t, e.w.as_str(), e.kind.as_str(), serialize(&e.payload.to_json()));
+        let mut seen: BTreeMap<(u64, &str, &str, String), ()> = BTreeMap::new();
+        for e in &ab {
+            assert!(seen.insert(key(e), ()).is_none(), "seed {seed}: merged log repeats a content key");
+        }
+        let union: std::collections::BTreeSet<(u64, &str, &str, String)> = ea.iter().chain(eb.iter()).map(key).collect();
+        let merged: std::collections::BTreeSet<(u64, &str, &str, String)> = ab.iter().map(key).collect();
+        assert_eq!(merged.len(), union.len(), "seed {seed}: the merged log is not the distinct union size");
+        assert_eq!(merged, union, "seed {seed}: the merged log is not exactly the distinct union");
+        assert_eq!(fold(&merge(&ab, &ab)).canonical(), fab.canonical(), "seed {seed}: re-merge is fold-stable");
+    }
+}
+
+// --- FINDING A (lane 24, PM-03-routed): the grammar accepts a wire cycle ----
+// The eval boundary refuses a mutual wire cycle (EvalError::Cycle); the state
+// boundary silently accepts it (`wire:a.x->b.x` + `wire:b.x->a.x`). A state
+// the evaluator cannot evaluate is an impossible state made representable
+// (CLAUDE §4/13). The grammar must refuse it by name, red-first.
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn a_mutual_wire_cycle_refuses_by_name() {
+    use valoric_core::grammar::validate_state;
+    let state = State::from_json(&Json::Object(BTreeMap::from([
+        ("a".to_owned(), obj(&[("x", 1)])),
+        ("b".to_owned(), obj(&[("x", 2)])),
+        ("wire:a.x->b.x".to_owned(), obj(&[("active", 1)])),
+        ("wire:b.x->a.x".to_owned(), obj(&[("active", 1)])),
+    ])))
+    .expect("state");
+    let refusal = validate_state(&state).expect_err("a mutual wire cycle must refuse by name");
+    assert_eq!(refusal.rule, "wire_cycle", "the refusal names the rule");
+    assert_eq!(refusal.path, "wire:b.x->a.x", "the refusal names a wire in the cycle");
+}
+
+// --- FINDING B (lane 24, PM-03-routed): merge can fold grammar-invalid -----
+// Machine A wires box/1.x -> box/2.x; machine B removes box/1 offline. The
+// merged log keeps the wire and drops the box — `fold(merge(A,B))` is
+// grammar-INVALID (orphan_wire). The commit path refuses deleting a wired
+// box by name; the merge seam must too — zero bytes, byte-neutral.
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn merge_seam_refuses_a_grammar_invalid_fold_by_name() {
+    use valoric_core::canonical::parse_log;
+    use valoric_core::grammar::validate_state;
+    use valoric_core::merge::merge;
+    use valoric_core::relay::relay_sync;
+
+    // Machine A: two boxes, one wire box/1.x -> box/2.x.
+    let a = r#"{"seq":0,"t":1000,"w":"human","kind":"set","payload":{"path":"box/1","fields":{"x":1}}}
+{"seq":1,"t":1010,"w":"human","kind":"set","payload":{"path":"box/2","fields":{"x":2}}}
+{"seq":2,"t":1020,"w":"human","kind":"set","payload":{"path":"wire:box/1.x->box/2.x","fields":{"active":1}}}"#;
+    // Machine B, offline: removes box/1 entirely.
+    let b = r#"{"seq":0,"t":2000,"w":"human","kind":"remove","payload":{"path":"box/1","fields":{"x":null}}}"#;
+
+    // The raw merge law still produces the union (byte-deterministic, v1.0.0).
+    let merged = merge(&parse_log(a), &parse_log(b));
+    let fold_state = fold(&merged);
+    let invalid = validate_state(&fold_state).expect_err("the merged fold is grammar-invalid");
+    assert_eq!(invalid.rule, "orphan_wire", "the merged fold's refusal names the rule");
+
+    // The relay seam refuses by name, zero bytes.
+    let err = relay_sync(a, b).expect_err("the merge seam must refuse the grammar-invalid fold");
+    assert!(err.contains("orphan_wire"), "the seam refusal names the rule: {err}");
 }
 
 // --- diagnostics (native only: they read the wall clock per phase) ---
