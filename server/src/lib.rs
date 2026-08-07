@@ -21,7 +21,7 @@ use axum::http::{header, HeaderMap, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{any, Router};
 
-use valoric_core::{merge, parse_log, serialize_log};
+use valoric_core::{parse_log_strict, serialize_log};
 
 /// The bind law (mined): loopback only. Public hosting is a blocking user
 /// gate; this pure function is the one place the decision could leak into
@@ -98,17 +98,27 @@ fn sync(store: &RelayStore, project: &str, body: &[u8], origin: Option<String>) 
         Ok(s) => s,
         Err(_) => return Outcome::with_origin(400, "relay_malformed: body is not UTF-8", origin),
     };
-    // The parse law: the body must re-serialize to itself. parse_log stops at
-    // the first malformed line, so a torn tail, a mid-file line, or a
-    // non-canonical spelling yields a mismatch and a byte-neutral refusal.
-    let received = parse_log(body);
+    // The parse law: the body must re-serialize to itself under the strict
+    // parse — a torn tail is skipped, a corrupt complete line refuses by
+    // name with its position, and a non-canonical spelling yields a
+    // mismatch. Every refusal is 400 relay_malformed and byte-neutral.
+    let received = match parse_log_strict(body) {
+        Ok(events) => events,
+        Err(err) => return Outcome::with_origin(400, format!("relay_malformed: {err}"), origin),
+    };
     if serialize_log(&received) != body {
         return Outcome::with_origin(400, "relay_malformed: body is not canonical v0.1.0 NDJSON", origin);
     }
-    let merged = merge(&store.load(project), &received);
-    if let Err(e) = store.replace(project, &merged) {
-        return Outcome::with_origin(500, format!("relay_store: {e}"), origin);
-    }
+    let merged = match store.sync(project, &received) {
+        Ok(merged) => merged,
+        Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
+            // FINDING B server seam: a merged fold the grammar refuses is a
+            // client-data 400 named `merge_refused` (the core seam answers the
+            // same name), byte-neutral — never a 500 the client cannot fix.
+            return Outcome::with_origin(400, e.to_string(), origin);
+        }
+        Err(e) => return Outcome::with_origin(500, format!("relay_store: {e}"), origin),
+    };
     Outcome::ndjson(serialize_log(&merged), origin)
 }
 
