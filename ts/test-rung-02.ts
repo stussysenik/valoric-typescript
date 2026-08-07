@@ -197,3 +197,24 @@ test('rung-02: the emitted binding functions drive the mounted runtime', async (
   assert.equal(readExpr(DOC.display), 0, 'undo through the emitted binding restores the pre-click value');
   runtime.free();
 });
+
+test('rung-02: a corrupt complete log line at boot refuses by name — boot never throws, zero bytes change (T23)', async () => {
+  await initWasm();
+  const canonical = canonicalizeLog(buildCounterLog());
+  const corrupt = canonical + '\n{"seq":99,"t":99,"w":"human" BROKEN\n';
+  const io = memoryPersistIo(corrupt);
+
+  let result: Awaited<ReturnType<typeof Rung02Runtime.boot>> | null = null;
+  let threw: unknown = null;
+  try {
+    result = await Rung02Runtime.boot(io, ticker());
+  } catch (err) {
+    threw = err;
+  }
+  assert.equal(threw, null, 'boot must not throw on a corrupt complete line');
+  assert.ok(result !== null);
+  assert.deepEqual(result.refusal, { rule: 'corrupt_log_line', path: '' } as Refusal, 'the parse class refuses by the FORMAT §1 name');
+  assert.deepEqual(result.runtime.read(), {}, 'the runtime boots on an empty log — the corrupt document is never folded');
+  assert.equal(await io.read(), corrupt, 'the corrupt bytes are never touched, never truncated, never overwritten');
+  result.runtime.free();
+});

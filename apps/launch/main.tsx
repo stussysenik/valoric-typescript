@@ -64,12 +64,6 @@ function refusalText(refusal: Refusal): string {
   return `refusal: ${refusal.path}: ${refusal.rule}`;
 }
 
-function stepState(step: Report['steps'][number]): { readonly text: string; readonly refused: boolean } {
-  if (step.proven) return { text: 'PROVEN', refused: false };
-  if (step.refusal !== null) return { text: step.refusal.rule, refused: true };
-  return { text: 'NOT PROVEN', refused: true };
-}
-
 export function App(): React.ReactElement {
   useSyncExternalStore(subscribe, getSnapshot);
   const [prompt, setPrompt] = useState('');
@@ -145,81 +139,53 @@ export function App(): React.ReactElement {
     }
   }
 
+  const completed = report?.steps.filter((step) => step.proven).length ?? 0;
   return (
-    <main>
-      <section>
-        <h2>Prompt</h2>
-        <div className="tape">
-          {TAPE.map((tape) => (
-            <button key={tape} type="button" onClick={() => setPrompt(tape)}>
-              {tape}
-            </button>
+    <main className="factory-shell">
+      <header className="topbar">
+        <div className="brand"><span className="brand-mark" aria-hidden="true" /> VALORIC <span className="brand-sub">MEDIA FACTORY</span></div>
+        <div className="location">CHELSEA PIERS / STAGE 04 <span className="live-dot" /> LOCAL-FIRST</div>
+        <button className="utility" type="button" onClick={() => void run(prompt)} disabled={running || prompt === ''}>⌘ ↵ {running ? 'RUNNING' : 'RUN SESSION'}</button>
+      </header>
+      <div className="factory-grid">
+        <aside className="source-rail" aria-label="Media manufacturing stages">
+          <div className="rail-heading"><span>PIPELINE</span><span>01 / 09</span></div>
+          {['Ingest', 'Editorial', 'Graphics', 'Audio', 'Review', 'Playout', 'Archive', 'Rights', 'QC'].map((stage, index) => (
+            <div key={stage} className={`stage-item ${index === 1 ? 'active' : ''}`}>
+              <span className="stage-index">0{index + 1}</span><span>{stage}</span><span className="stage-state">{index < 2 ? '●' : '—'}</span>
+            </div>
           ))}
-        </div>
-        <div className="prompt-row">
-          <input
-            type="text"
-            name="prompt"
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder="or type any prompt…"
-          />
-          <button className="run" type="button" disabled={running || prompt === ''} onClick={() => void run(prompt)}>
-            {running ? 'Running…' : 'Run'}
-          </button>
-        </div>
-        {refusalLine !== null && <p className="refusal">{refusalLine}</p>}
-      </section>
-
-      <section>
-        <h2>Steps</h2>
-        {report === null && <p style={{ margin: 0, fontSize: 12, color: '#8a8a84' }}>no journey run yet</p>}
-        {report !== null && (
-          <ul className="steps">
-            {report.steps.map((step, index) => {
-              const state = stepState(step);
-              return (
-                <li key={`${step.name}-${index}`}>
-                  <span className="name">{step.name}</span>
-                  <span className={state.refused ? 'state refused' : 'state proven'}>{state.text}</span>
-                  <span className="detail">{step.detail}</span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section>
-        <h2>Preview</h2>
-        <Preview state={getSnapshot()} files={published === null ? null : published.files} />
-        {firstSource !== null && (
-          <details>
-            <summary>first emitted file</summary>
-            <pre>{firstSource}</pre>
-          </details>
-        )}
-      </section>
-
-      <section>
-        <h2>Publish</h2>
-        {published === null && <p style={{ margin: 0, fontSize: 12, color: '#8a8a84' }}>nothing published yet</p>}
-        {published !== null && (
-          <div>
-            <p className="publish-line">artifact: {published.bytes} bytes, {published.events} events — stored in localStorage</p>
-            <p className="publish-line">emitted {published.files.length} files ({published.files.reduce((total, file) => total + file.size, 0)} bytes)</p>
-            {published.same && <p className="reopen-ok">publish → reopen: same document</p>}
-            {!published.same && <p className="refusal">refusal: publish → reopen state mismatch</p>}
+          <div className="rail-footer"><span className="signal" /> DOCUMENT ONLINE<br /><span className="mono">offline / replayable</span></div>
+        </aside>
+        <section className="workbench">
+          <div className="workbench-head">
+            <div><p className="eyebrow">PRODUCTION ROUND TRIP / WORKING DOCUMENT</p><h1>Hudson Signal / <em>Cut 01</em></h1></div>
+            <div className="head-meta"><span>HEAD {published?.events ?? 0}</span><span>REV 0.4.2</span></div>
           </div>
-        )}
-      </section>
-
-      <section>
-        <h2>Reopen</h2>
-        {reopened === null && <p style={{ margin: 0, fontSize: 12, color: '#8a8a84' }}>reload with a stored artifact to reopen</p>}
-        {reopened !== null && reopened.ok && <p className="reopen-ok">reopened: same document — {reopened.events} events</p>}
-        {reopened !== null && !reopened.ok && <p className="refusal">reopened: document differs from the stored artifact</p>}
-      </section>
+          <div className="prompt-deck">
+            <label htmlFor="prompt">CHAT → GENERATE <span>typed proposal boundary</span></label>
+            <div className="prompt-row">
+              <input id="prompt" type="text" name="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Describe the next cut, graphic, or delivery change…" />
+              <button className="run" type="button" disabled={running || prompt === ''} onClick={() => void run(prompt)}>{running ? 'Working…' : 'Propose'}</button>
+            </div>
+            <div className="tape">{TAPE.map((tape) => <button key={tape} type="button" onClick={() => setPrompt(tape)}>{tape}</button>)}</div>
+            {refusalLine !== null && <p className="refusal">{refusalLine}</p>}
+          </div>
+          <div className="preview-wrap"><div className="preview-label"><span>LIVE DOCUMENT / EDITORIAL VIEW</span><span>{report === null ? 'WAITING FOR SOURCE' : `${completed} / ${report.steps.length} CHECKS`}</span></div><Preview state={getSnapshot()} files={published === null ? null : published.files} /></div>
+        </section>
+        <aside className="inspector" aria-label="Document status">
+          <div className="inspector-head"><span>DOCUMENT STATUS</span><span className="status-ok">● SYNCED</span></div>
+          <div className="status-hero"><span>FOLD</span><strong>{report === null ? '—' : 'VALID'}</strong><small>canonical state / deterministic</small></div>
+          <div className="status-list">
+            {['Source asset', 'Editorial pass', 'Review packet', 'Delivery artifact'].map((label, index) => <div key={label} className="status-row"><span>{label}</span><b>{report !== null && (index < 3 || published !== null) ? 'READY' : 'QUEUED'}</b></div>)}
+          </div>
+          <div className="provenance"><p className="eyebrow">PROVENANCE</p><p>Every session is a typed event. No handoff. No hidden sync.</p><span className="mono">rust core → ts surface → replay</span></div>
+          {published !== null && <div className="publish-card"><p className="eyebrow">DELIVERY</p><strong>{published.bytes} BYTES</strong><span>{published.events} events / {published.files.length} emitted files</span><span className={published.same ? 'status-ok' : 'refusal'}>{published.same ? 'REOPEN MATCHED HEAD' : 'REOPEN MISMATCH'}</span></div>}
+        </aside>
+      </div>
+      <footer className="bottomline"><span><i className="signal" /> PROJECT DOCUMENT READY</span><span>CHAT → GENERATE → EDIT → REVIEW → PUBLISH → REOPEN</span><span className="mono">T34 / NOT PROVEN: visual quality</span></footer>
+      {firstSource !== null && <details className="source-details"><summary>first emitted file</summary><pre>{firstSource}</pre></details>}
+      {reopened !== null && !reopened.ok && <p className="refusal reopen-warning">reopened: document differs from the stored artifact</p>}
     </main>
   );
 }

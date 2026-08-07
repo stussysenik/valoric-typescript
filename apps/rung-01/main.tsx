@@ -20,10 +20,10 @@ export function App(): React.ReactElement {
       const log = buildLandingLog();
       const artifact = createPublishArtifact({
         projectId: 'rung-01',
-        runtimeVersion: '0.1.0',
         target: 'web',
         log,
         assets: { 'style.css': new Uint8Array() },
+        preview: foldEvents(log),
       });
       const nodes = Object.keys(foldEvents(log)).length;
       if (!active) return;

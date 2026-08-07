@@ -19,6 +19,7 @@ import { validateState, type State } from './index.ts';
 import { runJourney, type JourneyInput, type JourneyReport } from './launch.ts';
 import { memoryPersistIo } from './persist.ts';
 import { unpackPublishArtifact } from './publish.ts';
+import { LaunchRuntime } from '../apps/launch/runtime.ts';
 
 const COUNTER = 'a counter with one button that adds one';
 const STEPS = ['acquire', 'fold', 'preview', 'edit', 'propose', 'accept', 'publish', 'reopen'] as const;
@@ -131,4 +132,42 @@ test('launch: the store leg survives save and two runs of one input are byte-ide
 
   assert.equal(canonicalizeLog(first.log), first.log, 'the report log is canonical');
   assert.equal(JSON.stringify(first), JSON.stringify(second), 'same input + fresh stores -> identical reports');
+});
+
+test('launch: a refused import appends zero bytes — the version header is never journaled for a refused source', async () => {
+  await initWasm();
+  const store = memoryPersistIo();
+  const report = await runJourney({
+    projectId: 'j5',
+    source: { kind: 'source', registryId: 'no-such-registry', text: '<main></main>', rootPath: 'x/root' },
+    target: 'react',
+    store,
+    clock: ticker(),
+  });
+
+  assert.deepEqual(report.steps[0]!.refusal, { rule: 'unregistered_source', path: 'x/root' } as Refusal, 'acquire names the unregistered source');
+  assert.equal(report.log, '', 'a refused import journals no byte — the version header stays out of the log');
+  assert.equal(report.artifact, null, 'no artifact is produced');
+  assert.equal(await store.read(), '', 'the store stays empty');
+});
+
+test('launch: a corrupt complete log line at boot refuses by name — boot never throws, zero bytes change (T23)', async () => {
+  await initWasm();
+  const canonical = canonicalizeLog(await runJourney(counterJourney()).then((r) => r.log));
+  const corrupt = canonical + '\n{"seq":99,"t":99,"w":"human" BROKEN\n';
+  const io = memoryPersistIo(corrupt);
+
+  let result: Awaited<ReturnType<typeof LaunchRuntime.boot>> | null = null;
+  let threw: unknown = null;
+  try {
+    result = await LaunchRuntime.boot(io, () => Date.now());
+  } catch (err) {
+    threw = err;
+  }
+  assert.equal(threw, null, 'boot must not throw on a corrupt complete line');
+  assert.ok(result !== null);
+  assert.deepEqual(result.refusal, { rule: 'corrupt_log_line', path: '' } as Refusal, 'the parse class refuses by the FORMAT §1 name, not the unreachable boot_corrupt_log');
+  assert.deepEqual(result.runtime.read(), {}, 'the runtime boots on an empty log — the corrupt document is never folded');
+  assert.equal(await io.read(), corrupt, 'the corrupt bytes are never touched, never truncated, never overwritten');
+  result.runtime.free();
 });

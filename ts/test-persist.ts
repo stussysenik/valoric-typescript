@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { initWasm, LogEngine, HistoryEngine, foldEvents } from './canvas/binding.ts';
+import { initWasm, LogEngine, HistoryEngine, foldEvents, RefusalError } from './canvas/binding.ts';
 import {
   memoryPersistIo,
   localStoragePersistIo,
@@ -133,4 +133,24 @@ test('persistence: pickPersistIo degrades to memory where neither Tauri nor web 
   await initWasm();
   const io = await pickPersistIo();
   assert.equal(await io.read(), '', 'no localStorage in node — the honest last resort');
+});
+
+test('persistence: a corrupt complete line refuses by name at the load boundary; a torn tail loads the prefix', async () => {
+  await initWasm();
+  const good = new LogEngine();
+  good.append(1000, 'human', 'set', 'box/1', { x: 1 });
+  const goodBytes = good.events();
+  good.free();
+
+  const corruptLine = JSON.stringify({ seq: 0, t: 10, w: 'human', kind: 'set', payload: { path: 'box/2', fields: { y: null } } });
+  const corrupt = memoryPersistIo(`${goodBytes}${corruptLine}\n`);
+  await assert.rejects(
+    loadDocument(corrupt),
+    (err: unknown) => err instanceof RefusalError && err.refusal.rule.length > 0,
+    'a corrupt complete line is a named refusal, never a silent truncation',
+  );
+
+  const torn = memoryPersistIo(`${goodBytes}${corruptLine.slice(0, 20)}`);
+  const doc = await loadDocument(torn);
+  assert.equal(doc, goodBytes, 'a torn tail is a crash artifact: skipped, the readable prefix loads byte-identically');
 });

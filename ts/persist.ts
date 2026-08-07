@@ -76,7 +76,10 @@ export async function pickPersistIo(key: string = DOC_KEY): Promise<PersistIo> {
 
 /** Load the document: raw bytes → canonical NDJSON. A missing document and
  * a failed read are the same thing — a first run. A torn trailing line is
- * dropped by the core, not by this seam. */
+ * dropped by the core, not by this seam. A corrupt COMPLETE line is a named
+ * RefusalError (DOCS/FORMAT.md §1, the strict parse law) — the document
+ * exists but is damaged, so this is never a first run and never a silent
+ * truncation; the caller renders the refusal (T23). */
 export async function loadDocument(io: PersistIo): Promise<string> {
   let raw: string;
   try {
@@ -85,7 +88,12 @@ export async function loadDocument(io: PersistIo): Promise<string> {
     return '';
   }
   if (raw === '') return '';
-  return canonicalizeLog(raw);
+  try {
+    return canonicalizeLog(raw);
+  } catch (err) {
+    const rule = err instanceof Error ? err.message : 'corrupt_log_line';
+    throw new RefusalError({ rule, path: '' });
+  }
 }
 
 /** Save the document: events → canonical bytes → the store. The bytes are

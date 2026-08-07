@@ -14,6 +14,7 @@ import {
   evalAt,
   hashOp,
   validateOpAgainstState,
+  RefusalError,
   type Op,
   type Refusal,
   type State,
@@ -75,10 +76,18 @@ export class LaunchRuntime {
 
   /** Boot from the store the journey wrote: load → replay → rebuild the DAG.
    * A refused replay is named and the valid prefix still boots (T23); a log
-   * that does not parse at all is boot_corrupt_log — either way, zero bytes
-   * are written and the boot never throws. */
+   * that does not parse at all is refused `corrupt_log_line` at the load
+   * boundary — either way, zero bytes are written and the boot never throws. */
   public static async boot(io: PersistIo, now: () => number): Promise<{ readonly runtime: LaunchRuntime; readonly refusal: Refusal | null }> {
-    const doc = await loadDocument(io);
+    let doc: string;
+    try {
+      doc = await loadDocument(io);
+    } catch (err) {
+      const refusal = err instanceof RefusalError ? err.refusal : { rule: 'corrupt_log_line', path: '' };
+      const engine = new LogEngine();
+      const hist = new HistoryEngine();
+      return { runtime: new LaunchRuntime(engine, hist, io, now), refusal };
+    }
     const engine = new LogEngine();
     const hist = new HistoryEngine();
     let refusal: Refusal | null = null;

@@ -58,6 +58,13 @@ function journalGesture(log: LogEngine, t: number, writer: Writer, op: Op): void
   log.append(t, writer, 'mark_close', 'doc', {});
 }
 
+/** The project version every journey journals once, inside its first gesture
+ * (rung-10 spec §1). Version is document data — the pack reads these fields
+ * from the folded document; no caller ever spells `runtimeVersion`. The path
+ * is the same one the rung-10 app journals (apps/rung-10/document.ts). */
+const VERSION_PATH = 'meta/version';
+const PROJECT_VERSION: Readonly<Record<string, number>> = { major: 0, minor: 1, patch: 0 };
+
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.byteLength !== b.byteLength) return false;
   for (let i = 0; i < a.byteLength; i++) {
@@ -93,18 +100,26 @@ export async function runJourney(input: JourneyInput): Promise<JourneyReport> {
   if (input.source.kind === 'prompt') {
     try {
       const proposed = await propose(input.source.text, {});
-      journalGesture(engine, input.clock(), 'golem', proposed);
-      detail = `golem ${proposed.id}, ${Object.keys(proposed.fwd).length} paths`;
+      const versioned = { ...proposed, fwd: { ...proposed.fwd, [VERSION_PATH]: PROJECT_VERSION } };
+      journalGesture(engine, input.clock(), 'golem', versioned);
+      detail = `golem ${proposed.id}, ${Object.keys(proposed.fwd).length} paths, versioned`;
     } catch {
       refusal = { rule: 'golem_no_tape', path: 'prompt' };
       detail = 'no tape entry for the prompt';
     }
   } else {
+    // The import leg journals the registry's events first; a total refusal
+    // appends zero bytes. An accepted import then gets the project version
+    // header as its own typed gesture — the imported project carries its
+    // version like the generated one does (rung-10 spec §1).
     const plan = importSource(sink, input.source.registryId, input.source.text, input.source.rootPath);
     if (plan.events.length === 0 && plan.refusals.length > 0) {
       refusal = { rule: plan.refusals[0]!.reason, path: plan.refusals[0]!.path };
       detail = `${plan.refusals[0]!.reason} for ${plan.refusals[0]!.construct}`;
     } else {
+      engine.append(input.clock(), 'import', 'mark_open', 'doc', {});
+      engine.append(input.clock(), 'import', 'set', VERSION_PATH, PROJECT_VERSION);
+      engine.append(input.clock(), 'import', 'mark_close', 'doc', {});
       detail = `${plan.events.length} events, ${plan.refusals.length} refusals`;
     }
   }
@@ -204,7 +219,10 @@ export async function runJourney(input: JourneyInput): Promise<JourneyReport> {
     refusal = { rule: 'nothing_to_publish', path: 'log' };
     detail = 'the final log holds no events';
   } else {
-    const packet = { projectId: input.projectId, runtimeVersion: '0.1.0', target: input.target, log, assets: {} };
+    // Version is document data: the pack reads it from the folded log; the
+    // journey never spells runtimeVersion. The preview is the state the
+    // surface shows — the pack gates fold-equality against it (rung-10 §3).
+    const packet = { projectId: input.projectId, target: input.target, log, assets: {}, preview: foldEvents(log) };
     const first = createPublishArtifact(packet);
     const second = createPublishArtifact(packet);
     if (!bytesEqual(first, second)) {

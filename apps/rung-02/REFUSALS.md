@@ -17,7 +17,7 @@ the complete set this rung recognizes; nothing else is refused by name.
 | Wire already active (fwd == inv, undo would re-apply) | `duplicate_wire` (graph law, unchanged) |
 | Any motion/clock construct in the document | `rung02_static` — motion is rung 03 |
 | Unregistered emit target | `unregistered_source` (registry law) |
-| A corrupt log at boot | the named grammar refusal of the first refusing op; the valid prefix boots (T23) |
+| A corrupt log at boot | a corrupt complete line refuses `corrupt_log_line` at the load boundary — boot never throws, zero bytes; a replay that cannot fold is the named grammar refusal of the first refusing op; the valid prefix boots (T23) |
 | A display read the document cannot evaluate (wire cycle, missing node) | the core's named eval error; the readback returns null, never a throw |
 
 ## What this rung is

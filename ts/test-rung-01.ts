@@ -18,10 +18,12 @@ test('rung01: the pointed landing page folds grammar-valid with integer geometry
   const state = foldEvents(buildLandingLog());
   assert.equal(validateState(state), null);
   assert.deepEqual(Object.keys(state).toSorted(), [
+    'meta/version',
     'rung01',
     'rung01/1',
     'rung01/2',
   ]);
+  assert.deepEqual(state['meta/version'], { major: 0, minor: 1, patch: 0 }, 'the document carries its version as data');
   const root = state['rung01']!;
   assert.deepEqual([root.x, root.y, root.w, root.h], [0, 0, 640, 360]);
   const section = state['rung01/1']!;
@@ -62,15 +64,16 @@ test('rung01: publish reopens to the same document events, byte-identically', as
   const log = buildLandingLog();
   const input = {
     projectId: 'rung-01',
-    runtimeVersion: '0.1.0',
     target: 'web',
     log,
     assets: { 'style.css': new Uint8Array() },
+    preview: foldEvents(log),
   } as const;
   const artifact = createPublishArtifact(input);
   assert.deepEqual(artifact, createPublishArtifact(input));
   const reopened = unpackPublishArtifact(artifact);
   assert.equal(reopened.manifest.projectId, 'rung-01');
+  assert.equal(reopened.manifest.runtimeVersion, '0.1.0', 'the manifest version is read from the document');
   assert.deepEqual(reopened.log.split('\n').filter(Boolean), log.split('\n').filter(Boolean));
   assert.deepEqual(foldEvents(reopened.log), foldEvents(log));
 });

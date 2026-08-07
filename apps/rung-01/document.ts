@@ -29,7 +29,9 @@ export function refuseOpaque(path: string): RungRefusal | null {
 }
 
 /** The landing-page document as canonical log events: main, section, div —
- * every node one gesture, every coordinate an integer. */
+ * every node one gesture, every coordinate an integer. The document opens
+ * with its project version header (meta/version node, rung-10 spec §1) — the
+ * pack reads the version from the folded document, never from a caller. */
 export function buildLandingLog(): string {
   const engine = new LogEngine();
   let t = 0;
@@ -43,6 +45,7 @@ export function buildLandingLog(): string {
     append('mark_close', path, {});
   };
 
+  gesture('meta/version', { major: 0, minor: 1, patch: 0 });
   gesture(LANDING.root, { tag: 4, x: 0, y: 0, w: 640, h: 360 });
   gesture(LANDING.section, { tag: 3, x: 24, y: 24, w: 280, h: 120 });
   gesture(LANDING.div, { tag: 0, x: 340, y: 24, w: 240, h: 120 });

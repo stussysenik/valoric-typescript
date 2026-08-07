@@ -12,7 +12,7 @@
 //! mounted runtime's folded snapshot — the browser store is `useSyncExternalStore`
 //! on that snapshot, never a second model.
 
-import { LogEngine, HistoryEngine, foldEvents, evalAt, hashOp, validateOpAgainstState, type Op, type Refusal, type State } from '../../ts/canvas/binding.ts';
+import { LogEngine, HistoryEngine, foldEvents, evalAt, hashOp, validateOpAgainstState, RefusalError, type Op, type Refusal, type State } from '../../ts/canvas/binding.ts';
 import { renderWires } from '../../ts/wiring/index.ts';
 import { loadDocument, saveDocument, replayLog, rebuildDag, type PersistIo } from '../../ts/persist.ts';
 import { DOC, buildCounterLog } from './document.ts';
@@ -53,9 +53,20 @@ export class Rung02Runtime {
 
   /** Boot from the store: load → replay → rebuild the DAG. A blank store
    * builds the counter-card document first. A refused replay is named and the
-   * valid prefix still boots (T23 — the boot is never killed). */
+   * valid prefix still boots (T23 — the boot is never killed). A corrupt
+   * COMPLETE line refuses by name at the load boundary (FORMAT §1) — the
+   * boot never throws, the corrupt bytes are never touched, and the runtime
+   * boots on an empty log. */
   public static async boot(io: PersistIo, now: () => number): Promise<{ readonly runtime: Rung02Runtime; readonly refusal: Refusal | null }> {
-    let doc = await loadDocument(io);
+    let doc: string;
+    try {
+      doc = await loadDocument(io);
+    } catch (err) {
+      const refusal = err instanceof RefusalError ? err.refusal : { rule: 'corrupt_log_line', path: '' };
+      const engine = new LogEngine();
+      const hist = new HistoryEngine();
+      return { runtime: new Rung02Runtime(engine, hist, io, now), refusal };
+    }
     if (doc === '') {
       doc = buildCounterLog();
       await saveDocument(io, doc);

@@ -21,7 +21,9 @@ refused by name.
 | A corrupt stored artifact at reopen — a manifest that overruns the bytes | `publish_truncated` |
 | A corrupt stored artifact at reopen — manifest that is not a manifest | `publish_invalid_manifest` |
 | A corrupt stored artifact at reopen — trailing bytes past the last asset | `publish_unexpected_bytes` |
-| A corrupt stored log at boot | the named refusal of the first refusing op; the valid prefix boots, the log is byte-neutral (T23); a log that does not parse at all is `boot_corrupt_log` |
+| A stored artifact whose log is not pinned by its manifest fingerprint (a pre-rung-10 artifact, or a drifted one) | `publish_fingerprint_mismatch` (rung-10 pin law) |
+| A project whose document carries no version when the pack runs | `publish_version_not_document_data` (rung-10; the journey journals `meta/version`, so the demo refuses only for a foreign document) |
+| A corrupt stored log at boot | the named refusal of the first refusing op; the valid prefix boots, the log is byte-neutral (T23); a corrupt complete line refuses `corrupt_log_line` at the load boundary — zero bytes, boot never throws |
 | A click in the preview on a node with no active wire from it | `rung02_unwired_click` (wire-verb law, unchanged) |
 | A click on a wired node whose document carries no click expression | `launch_no_click_expr` |
 | A click the core refuses to evaluate | `launch_click_eval` — the readback names it, never a throw |
