@@ -13,6 +13,15 @@ const TAGS = new Map([
 
 const STYLE_KEYS = new Set(['x', 'y', 'w', 'h', 'left', 'top', 'width', 'height']);
 
+/** CSS spellings the react emitter writes; the importer maps them back to
+ * the document's fields (the markup reader's GEOMETRY_ALIAS law). */
+const GEOMETRY_ALIAS: Readonly<Record<string, string>> = {
+  left: 'x',
+  top: 'y',
+  width: 'w',
+  height: 'h',
+};
+
 function isElement(node: ReactNode): node is ReactElementNode {
   return typeof node === 'object' && node !== null && !Array.isArray(node) && 'type' in node;
 }
@@ -40,7 +49,7 @@ function pushStyle(fields: Record<string, number>, style: ReactStyle | undefined
       refusals.push({ path, construct: `style.${key}`, reason: 'style field must be a finite number' });
       continue;
     }
-    fields[key] = Math.trunc(value);
+    fields[GEOMETRY_ALIAS[key] ?? key] = Math.trunc(value);
   }
 }
 

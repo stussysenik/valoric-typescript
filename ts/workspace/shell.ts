@@ -4,9 +4,10 @@
 //! Each page has its own toolbar, panel set, and dominant region (canvas with device frame).
 //! Side panels collapse via labeled toolbar toggles and have half-height states.
 
-import { initWasm, type State, type Op, type Refusal, LogEngine, HistoryEngine, coalesceEvents, validateOpAgainstState, RefusalError } from '../canvas/binding.ts';
+import { initWasm, type State, type Op, type Refusal, LogEngine, HistoryEngine, coalesceEvents, foldEvents, validateOpAgainstState, RefusalError } from '../canvas/binding.ts';
 import { journalOp } from '../journal.ts';
 import { pickPersistIo, loadDocument, saveDocument, replayLog, rebuildDag, type PersistIo } from '../persist.ts';
+import { adoptMerged } from './adopt.ts';
 import { renderScene, hitBox, nextBoxPath, getAnimTracks } from '../canvas/render.ts';
 import { drawScene } from '../canvas/painter.ts';
 import { Gesture } from '../canvas/gesture.ts';
@@ -17,35 +18,20 @@ import { createHistoryDock, type HistoryDock, type HistoryView } from './history
 import { createPublishArtifact } from '../publish.ts';
 import { settleLastOperation } from '../settle.ts';
 import { syncProject, describeMerge, fetchCall, RelayError } from '../relay.ts';
-import { commandIntent, commandsForPage, type CommandAction } from './commands.ts';
+import { registryForPage, resolveCommand, type CommandId, type CommandRow } from './commands.ts';
 import { connectOp, disconnectOp, renderWires, type Wire } from '../wiring/index.ts';
 import { graphNodes } from './graph.ts';
 import { createMotionPath, parseMotion, renderMotion, updateMotionOp, removeMotionOp, CURVE_CODE, MOTION_CURVES, type MotionCurve } from '../motion/index.ts';
+import { timelineTokens, rulerEnd, rulerTicks, clampTimelineHeight } from './timeline.ts';
+import { CLOCK_PATH, advanceClock, clockFields, shouldTick } from './play.ts';
+import { dup, transition, type PageKind, type WorkspaceState } from './statechart.ts';
 
 // =============================================================================
 // Types
 // =============================================================================
 
-export type PageKind = 'design' | 'logic' | 'motion';
-
-export interface WorkspaceState {
-  page: PageKind;
-  sel: string | null;
-  left: number;
-  right: number;
-  lopen: boolean[];
-  ropen: boolean[];
-  lhalf: boolean[];
-  rhalf: boolean[];
-  frame: string;
-  words: boolean;
-  peek: boolean;
-  playing: boolean;
-  tl: number;
-  rules: boolean;
-  aspect: boolean;
-  history: boolean;
-}
+// PageKind and WorkspaceState live in statechart.ts — the machine owns the
+// state's shape; the shell only reads it and folds events through it.
 
 // =============================================================================
 // Constants
@@ -79,7 +65,6 @@ const tokens = {
   rail: { default: 56, iconOnly: 40 },
   toolbar: { design: 40, logic: 40, motion: 40 },
   dock: { min: 200, max: 360, default: 240 },
-  timeline: { min: 96, max: 320 },
   panelTitleRow: 24,
   gutter: 24,
   unit: 8,
@@ -166,31 +151,10 @@ function initState(): WorkspaceState {
     words: true,
     peek: true,
     playing: false,
-    tl: tokens.timeline.min,
+    tl: timelineTokens.min,
     rules: true,
     aspect: false,
     history: false,
-  };
-}
-
-function dup(s: WorkspaceState): WorkspaceState {
-  return {
-    page: s.page,
-    sel: s.sel,
-    left: s.left,
-    right: s.right,
-    lopen: [...s.lopen],
-    ropen: [...s.ropen],
-    lhalf: [...s.lhalf],
-    rhalf: [...s.rhalf],
-    frame: s.frame,
-    words: s.words,
-    peek: s.peek,
-    playing: s.playing,
-    tl: s.tl,
-    rules: s.rules,
-    aspect: s.aspect,
-    history: s.history,
   };
 }
 
@@ -307,8 +271,9 @@ function toolbarForPage(page: PageKind): HTMLElement {
     devSel.appendChild(opt);
   }
   on(devSel, 'change', () => {
-    ws = dup(ws);
-    ws.frame = devSel.value;
+    const next = transition(ws, { kind: 'frame', frame: devSel.value });
+    if (next === null) return;
+    ws = next;
     buildPages();
   });
   dev.appendChild(devSel);
@@ -336,8 +301,9 @@ function toolbarForPage(page: PageKind): HTMLElement {
     const preview = btn('ctl cmd see', 'Preview', glyph('Preview'));
     preview.setAttribute('aria-pressed', String(ws.peek));
     on(preview, 'click', () => {
-      ws = dup(ws);
-      ws.peek = !ws.peek;
+      const next = transition(ws, { kind: 'toggle', name: 'peek' });
+      if (next === null) return;
+      ws = next;
       render();
     });
     left.appendChild(preview);
@@ -379,8 +345,9 @@ function toolbarForPage(page: PageKind): HTMLElement {
   const rulers = btn('ctl cmd', 'Rulers', glyph('Rulers'));
   rulers.setAttribute('aria-pressed', String(ws.rules));
   on(rulers, 'click', () => {
-    ws = dup(ws);
-    ws.rules = !ws.rules;
+    const next = transition(ws, { kind: 'toggle', name: 'rules' });
+    if (next === null) return;
+    ws = next;
     render();
   });
   right.appendChild(rulers);
@@ -389,8 +356,9 @@ function toolbarForPage(page: PageKind): HTMLElement {
   const golem = btn('ctl cmd', 'Golem', glyph('Golem'));
   golem.setAttribute('aria-pressed', String(ws.aspect));
   on(golem, 'click', () => {
-    ws = dup(ws);
-    ws.aspect = !ws.aspect;
+    const next = transition(ws, { kind: 'toggle', name: 'aspect' });
+    if (next === null) return;
+    ws = next;
     buildPages();
     render();
   });
@@ -400,8 +368,9 @@ function toolbarForPage(page: PageKind): HTMLElement {
   const historyBtn = btn('ctl cmd', 'History', glyph('History'));
   historyBtn.setAttribute('aria-pressed', String(ws.history));
   on(historyBtn, 'click', () => {
-    ws = dup(ws);
-    ws.history = !ws.history;
+    const next = transition(ws, { kind: 'toggle', name: 'history' });
+    if (next === null) return;
+    ws = next;
     if (!ws.history) historyInspecting = null;
     buildPages();
     render();
@@ -498,22 +467,16 @@ function halved(page: PageKind, right: boolean): boolean {
 }
 
 function show(page: PageKind, right: boolean, visible: boolean): void {
-  const idx = pages.indexOf(page);
-  if (right) {
-    ws.ropen[idx] = visible;
-  } else {
-    ws.lopen[idx] = visible;
-  }
+  const next = transition(ws, { kind: 'panel', page, side: right ? 1 : 0, to: visible ? 'open' : 'closed' });
+  if (next === null) return;
+  ws = next;
   render();
 }
 
 function halve(page: PageKind, right: boolean, halfHeight: boolean): void {
-  const idx = pages.indexOf(page);
-  if (right) {
-    ws.rhalf[idx] = halfHeight;
-  } else {
-    ws.lhalf[idx] = halfHeight;
-  }
+  const next = transition(ws, { kind: 'panel', page, side: right ? 1 : 0, to: halfHeight ? 'half' : 'open' });
+  if (next === null) return;
+  ws = next;
   render();
 }
 
@@ -852,6 +815,34 @@ function renderCanvas(page: PageKind): void {
 function buildTimeline(): HTMLElement {
   const tl = el('div', 'timeline');
   
+  // The resize grip: the dock's height law is one clamp — a drag to zero
+  // floors at `min`, a drag past the window stops at `max`, always on the
+  // lattice. The height moves live; the state commits on release (dup path).
+  const grip = el('div', 'tl-resize-handle');
+  grip.setAttribute('aria-label', 'Resize timeline');
+  grip.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    const startY = e.clientY;
+    const startTl = ws.tl;
+    let dragHeight = startTl;
+    const move = (ev: PointerEvent) => {
+      dragHeight = clampTimelineHeight(startTl + startY - ev.clientY, timelineTokens.min, timelineTokens.max, timelineTokens.unit);
+      tl.style.height = `${dragHeight}px`;
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      ws = dup(ws);
+      ws.tl = dragHeight;
+      tl.style.height = `${dragHeight}px`;
+      persist();
+      render();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  });
+  tl.appendChild(grip);
+  
   const header = el('div', 'tl-header');
   const label = el('span', 'tl-label');
   label.textContent = 'Track';
@@ -952,22 +943,21 @@ function renderTimeline(state: State): void {
     timelinePlayhead.style.left = `${clock * PX_PER_MS}px`;
   }
   
-  // Render ruler ticks
+  // Render ruler ticks — one derivation: rulerEnd/rulerTicks in timeline.ts,
+  // the same ticks the unit gate asserts, never a second ruler.
   const ticksEl = timelineRuler.querySelector('.tl-ticks');
   if (ticksEl) {
     ticksEl.innerHTML = '';
-    const maxDuration = Math.max(5000, ...tracks.map(t => t.duration));
-    const step = 100;
-    for (let t = 0; t <= maxDuration; t += step) {
-      const isMajor = t % 500 === 0;
-      const tick = el('div', `tl-tick ${isMajor ? 'major' : ''}`);
-      tick.style.left = `${t * 0.2}px`;
-      if (isMajor) {
+    const maxDuration = rulerEnd(tracks.map((track) => track.duration));
+    for (const tick of rulerTicks(maxDuration)) {
+      const tickEl = el('div', `tl-tick ${tick.major ? 'major' : ''}`);
+      tickEl.style.left = `${tick.at * 0.2}px`;
+      if (tick.major) {
         const label = el('span', 'tl-tick-label');
-        label.textContent = `${t}ms`;
-        tick.appendChild(label);
+        label.textContent = `${tick.at}ms`;
+        tickEl.appendChild(label);
       }
-      ticksEl.appendChild(tick);
+      ticksEl.appendChild(tickEl);
     }
   }
   
@@ -1167,8 +1157,9 @@ function fitFrames(): void {
 // =============================================================================
 
 function go(page: PageKind): void {
-  ws = dup(ws);
-  ws.page = page;
+  const next = transition(ws, { kind: 'page', page });
+  if (next === null) return;
+  ws = next;
   // A pending connect intention is page-local UI state; a page switch must
   // not carry it into another surface.
   connectSource = null;
@@ -1182,8 +1173,9 @@ function go(page: PageKind): void {
 
 
 function togglePlay(): void {
-  ws = dup(ws);
-  ws.playing = !ws.playing;
+  const next = transition(ws, { kind: 'toggle', name: 'playing' });
+  if (next === null) return;
+  ws = next;
   if (ws.playing) {
     startPlayback();
   } else {
@@ -1207,31 +1199,30 @@ function insertBox(): void {
 // Playback
 // =============================================================================
 
-/** The clock's journaled fields. The grammar requires `kind: 3` on the node
- * (validate_clock); a tick on a clock-less document must create the node
- * valid, not write a value the grammar refuses on every later commit. */
-function clockFields(state: State, value: number): Record<string, number> {
-  return state['expr/clock']?.['kind'] === 3 ? { value } : { value, kind: 3 };
-}
-
 function startPlayback(): void {
   if (isPlaying || !log || !hist) return;
   isPlaying = true;
   
-  log.append(Date.now(), 'human', 'mark_open', 'expr/clock', {});
+  log.append(Date.now(), 'human', 'mark_open', CLOCK_PATH, {});
   lastFrameTime = performance.now();
   
   function loop(now: number): void {
     if (!isPlaying) return;
+    // Time advances only while the Motion page is live and playing — the
+    // frame gate is one derivation (play.ts), never a second definition.
+    if (!shouldTick(ws.page, ws.playing)) {
+      stopPlayback();
+      return;
+    }
     
     const delta = now - lastFrameTime;
     lastFrameTime = now;
     
     const latestState = hist!.state();
-    const prevClock = latestState['expr/clock']?.['value'] ?? 0;
-    const newClock = Math.round(prevClock + delta);
+    const prevClock = latestState[CLOCK_PATH]?.['value'] ?? 0;
+    const newClock = advanceClock(prevClock, delta);
     
-    log!.append(Date.now(), 'human', 'set', 'expr/clock', clockFields(latestState, newClock));
+    log!.append(Date.now(), 'human', 'set', CLOCK_PATH, clockFields(latestState, newClock));
     renderCanvas(ws.page);
     renderTimeline(hist!.state());
     
@@ -1251,7 +1242,7 @@ function stopPlayback(): void {
   }
   
   if (log) {
-    log.append(Date.now(), 'human', 'mark_close', 'expr/clock', {});
+    log.append(Date.now(), 'human', 'mark_close', CLOCK_PATH, {});
   }
 
   if (log && hist) settleLastOperation(log, hist);
@@ -1384,8 +1375,8 @@ function toggleCommandPalette(): void {
 
   document.body.appendChild(commandPalette);
 
-  // Get all commands for the current page
-  const commands = getPageCommands(ws.page);
+  // Get all commands for the current page — the registry's rows, one table
+  const commands: readonly CommandRow[] = registryForPage(ws.page);
 
   function renderResults(query: string = ''): void {
     results.innerHTML = '';
@@ -1395,9 +1386,9 @@ function toggleCommandPalette(): void {
       for (const cmd of commands) {
         const row = el('button', 'command-row') as HTMLButtonElement;
         row.type = 'button';
-        row.textContent = cmd;
+        row.textContent = cmd.label;
         on(row, 'click', () => {
-          executeCommand(cmd);
+          executeCommand(cmd.id);
           toggleCommandPalette();
         });
         results.appendChild(row);
@@ -1405,15 +1396,15 @@ function toggleCommandPalette(): void {
     } else {
       // Filter and fuzzy match
       const matches = commands.filter(cmd => 
-        cmd.toLowerCase().includes(query.toLowerCase())
+        cmd.label.toLowerCase().includes(query.toLowerCase())
       );
       
       for (const cmd of matches) {
         const row = el('button', 'command-row') as HTMLButtonElement;
         row.type = 'button';
-        row.textContent = cmd;
+        row.textContent = cmd.label;
         on(row, 'click', () => {
-          executeCommand(cmd);
+          executeCommand(cmd.id);
           toggleCommandPalette();
         });
         results.appendChild(row);
@@ -1443,20 +1434,20 @@ function toggleCommandPalette(): void {
   setTimeout(() => document.addEventListener('click', closeOnOutside), 0);
 }
 
-function getPageCommands(page: PageKind): string[] {
-  return [...commandsForPage(page)];
-}
-
-function executeCommand(cmd: string): void {
-  const intent = commandIntent(ws.page, cmd);
-  if (intent === null) return;
-  if (intent.kind === 'page') {
-    go(intent.page);
+function executeCommand(id: CommandId): void {
+  const row = resolveCommand(ws.page, id);
+  if (row === null) return;
+  if (row.id.startsWith('page.')) {
+    go(row.id.slice('page.'.length) as PageKind);
     return;
   }
-   const actions: Record<CommandAction, () => void> = {
-    Insert: insertBox,
-    Reset: () => {
+  if (row.id.startsWith('panel.')) {
+    show(ws.page, row.id.endsWith('.inspector'), !shown(ws.page, row.id.endsWith('.inspector')));
+    return;
+  }
+  const actions: Record<string, () => void> = {
+    insert: insertBox,
+    reset: () => {
       if (!hist || !log) return;
       log.free();
       hist.free();
@@ -1465,42 +1456,31 @@ function executeCommand(cmd: string): void {
       persist();
       render();
     },
-    Preview: () => {
-      ws = dup(ws);
-      ws.peek = !ws.peek;
+    preview: () => {
+      const next = transition(ws, { kind: 'toggle', name: 'peek' });
+      if (next === null) return;
+      ws = next;
       buildPages();
       render();
     },
-    Play: togglePlay,
-    'Zoom In': fitFrames,
-    'Zoom Out': fitFrames,
-    Fit: fitFrames,
-    Layers: () => show(ws.page, false, !shown(ws.page, false)),
-    Palette: () => show(ws.page, false, !shown(ws.page, false)),
-    Inspector: () => show(ws.page, true, !shown(ws.page, true)),
-    Rulers: () => {
-      ws = dup(ws);
-      ws.rules = !ws.rules;
+    play: togglePlay,
+    'zoom.in': fitFrames,
+    'zoom.out': fitFrames,
+    fit: fitFrames,
+    rulers: () => {
+      const next = transition(ws, { kind: 'toggle', name: 'rules' });
+      if (next === null) return;
+      ws = next;
       render();
     },
-    Publish: () => {
+    publish: () => {
       const publish = panelElements.get(ws.page)?.toolbar.querySelector<HTMLButtonElement>('[aria-label="Publish"]');
       if (publish) togglePublishPopover(publish);
     },
-    Undo: () => {
-      const op = hist?.undo();
-      if (op && log) journalOp(log, 'human', op);
-      persist();
-      render();
-    },
-    Redo: () => {
-      const op = hist?.redo();
-      if (op && log) journalOp(log, 'human', op);
-      persist();
-      render();
-    },
+    undo: undoJournaled,
+    redo: redoJournaled,
   };
-  actions[intent.name]();
+  actions[row.id]?.();
 }
 
 // =============================================================================
@@ -1508,27 +1488,34 @@ function executeCommand(cmd: string): void {
 // =============================================================================
 
 function onKeyDown(event: KeyboardEvent): void {
-  // Command palette shortcut (⌘K)
   const mod = event.metaKey || event.ctrlKey;
-  if (mod && event.key.toLowerCase() === 'k') {
+  // Default bindings as data: ⌘1/⌘2/⌘3 pages, ⌘K palette, ⌘Z/⇧⌘Z undo/redo —
+  // every chord dispatches through the one registry seam (executeCommand).
+  const chords: Record<string, CommandId | 'palette'> = {
+    'cmd+1': 'page.design',
+    'cmd+2': 'page.logic',
+    'cmd+3': 'page.motion',
+    'cmd+k': 'palette',
+    'cmd+z': 'undo',
+    'cmd+shift+z': 'redo',
+  };
+  const key = event.key.toLowerCase();
+  const chord = `${mod ? 'cmd+' : ''}${event.shiftKey && mod ? 'shift+' : ''}${key}`;
+  const id = chords[chord];
+  if (id !== undefined) {
     event.preventDefault();
-    toggleCommandPalette();
+    if (id === 'palette') {
+      toggleCommandPalette();
+    } else {
+      executeCommand(id);
+    }
     return;
   }
 
-  if (event.key === ' ' && (document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'SELECT')) {
+  if (event.key === ' ' && ws.page === 'motion' && (document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'SELECT')) {
     event.preventDefault();
     togglePlay();
     return;
-  }
-  
-  if (mod && event.key.toLowerCase() === 'z') {
-    event.preventDefault();
-    if (event.shiftKey) {
-      redoJournaled();
-    } else {
-      undoJournaled();
-    }
   }
 }
 
@@ -1606,21 +1593,30 @@ function togglePublishPopover(host: HTMLElement): void {
   download.textContent = 'Download artifact';
   on(download, 'click', () => {
     if (!currentProject || !log) return;
-    const artifact = createPublishArtifact({
-      projectId: currentProject.id,
-      runtimeVersion: '0.1.0',
-      target: 'web',
-      log: log.events(),
-      assets: {},
-    });
-    const bytes = new ArrayBuffer(artifact.byteLength);
-    new Uint8Array(bytes).set(artifact);
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${currentProject.name.replace(/[^a-z0-9_-]+/gi, '-').toLowerCase() || 'valoric-project'}.vpk`;
-    link.click();
-    URL.revokeObjectURL(url);
+    try {
+      // Version is document data: the pack reads it from the folded log
+      // (rung-10 spec §1); a document that carries no version refuses by
+      // name, and the surface shows the refusal instead of crashing.
+      const events = log.events();
+      const artifact = createPublishArtifact({
+        projectId: currentProject.id,
+        target: 'web',
+        log: events,
+        assets: {},
+        preview: foldEvents(events),
+      });
+      const bytes = new ArrayBuffer(artifact.byteLength);
+      new Uint8Array(bytes).set(artifact);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${currentProject.name.replace(/[^a-z0-9_-]+/gi, '-').toLowerCase() || 'valoric-project'}.vpk`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      download.textContent = err instanceof Error ? `Refused: ${err.message}` : 'Refused';
+      setTimeout(() => { download.textContent = 'Download artifact'; }, 4000);
+    }
   });
   publishPopover.appendChild(download);
 
@@ -1833,10 +1829,17 @@ function openProject(id: string): void {
 async function mountDocument(project: Project): Promise<void> {
   bootRefusal = null;
   io = await pickPersistIo(store.docKey(project.id));
-  const doc = await loadDocument(io);
-  if (doc && log && hist) {
-    replayLog(doc, log);
-    bootRefusal = rebuildDag(log, hist);
+  try {
+    const doc = await loadDocument(io);
+    if (doc && log && hist) {
+      replayLog(doc, log);
+      bootRefusal = rebuildDag(log, hist);
+    }
+  } catch (err) {
+    // A corrupt complete line refuses by name at the load boundary (FORMAT
+    // §1): the face survives, the log is untouched, the refusal renders (T23).
+    if (err instanceof RefusalError) bootRefusal = err.refusal;
+    else throw err;
   }
 }
 
@@ -2256,8 +2259,8 @@ function runScanTest(): void {
     }
     console.log('  PASS: History toggle present on every page toolbar');
     if (!ws.history) {
-      ws = dup(ws);
-      ws.history = true;
+      const next = transition(ws, { kind: 'history', on: true });
+      if (next !== null) ws = next;
       buildPages();
       render();
     }
@@ -2284,8 +2287,8 @@ function runScanTest(): void {
     const historyRows = historyDockEl.querySelectorAll<HTMLElement>('.history-row').length;
     console.log(`  ${historyRows > 0 ? 'PASS' : 'INFO'}: history shows ${historyRows} commit row(s)`);
     if (ws.history) {
-      ws = dup(ws);
-      ws.history = false;
+      const next = transition(ws, { kind: 'history', on: false });
+      if (next !== null) ws = next;
       buildPages();
       render();
     }
@@ -2330,8 +2333,12 @@ function showSyncNotice(text: string): void {
 }
 
 /** The Sync action (relay 3.2): push the canonical log, adopt the merged
- * response through the existing reopen path, never import. A named refusal
- * (relay_unreachable / relay_refused) lands in the sync line and changes no
+ * response through the existing reopen path, never import. The merged bytes
+ * pass the grammar gate BEFORE any read of them: adoption runs first, the
+ * conflict readout second — a lying relay's torn line reaches the seam's
+ * named refusal (`corrupt_log_line`), never an unnamed parse throw from
+ * `describeMerge` ('sync failed'). A named refusal (relay_unreachable /
+ * relay_refused / corrupt_log_line) lands in the sync line and changes no
  * byte of the local store. */
 async function syncWithRelay(ctl: HTMLButtonElement): Promise<void> {
   if (!log || !io || !currentProject) return;
@@ -2339,24 +2346,29 @@ async function syncWithRelay(ctl: HTMLButtonElement): Promise<void> {
   const local = log.events();
   try {
     const merged = await syncProject(fetchCall(), currentProject.id, local);
-    const readout = describeMerge(local, merged);
-    if (readout.remoteCount > 0) {
-      await saveDocument(io, merged);
+    // Adoption law (rung-07 spec §4, T23): the merged bytes pass the grammar
+    // gate BEFORE any local byte changes — a refusal names the rule in the
+    // sync line and the store never sees the refused bytes. describeMerge
+    // runs only on bytes the gate already admitted (replayLog parsed every
+    // line), so its readout can never throw an unnamed parse error.
+    const outcome = await adoptMerged(io, merged);
+    if ('refusal' in outcome) {
+      syncLine = `sync refused ${outcome.refusal.rule}: ${outcome.refusal.path}`;
+    } else {
+      const readout = describeMerge(local, merged);
       log.free();
       hist?.free();
-      log = new LogEngine();
-      hist = new HistoryEngine();
-      replayLog(merged, log);
-      rebuildDag(log, hist);
+      log = outcome.adoption.engine;
+      hist = outcome.adoption.hist;
       (window as any).log = log;
       (window as any).hist = hist;
-      syncLine = `synced · ${readout.remoteCount} merged from relay`;
-      showSyncNotice(`${readout.remoteCount} merged from relay · ${readout.writers.join(', ')}`);
-    } else {
-      syncLine = 'synced';
+      syncLine = readout.remoteCount > 0 ? `synced · ${readout.remoteCount} merged from relay` : 'synced';
+      if (readout.remoteCount > 0) {
+        showSyncNotice(`${readout.remoteCount} merged from relay · ${readout.writers.join(', ')}`);
+      }
     }
   } catch (err) {
-    syncLine = err instanceof RelayError ? err.refusal : 'sync failed';
+    syncLine = err instanceof RelayError ? err.refusal : err instanceof Error ? `sync failed: ${err.message}` : 'sync failed';
   }
   ctl.disabled = false;
   render();

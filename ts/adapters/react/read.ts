@@ -114,7 +114,9 @@ function skipSubtree(r: Reader, _name: string): void {
   if (r.src[r.pos] === '>') r.pos += 1;
 }
 
-/** `style={{ k: v, ... }}` — r.pos at the inner `{`. Integer-typed fields only. */
+/** `style={{ k: v, ... }}` — r.pos at the inner `{`. Integer-typed fields only;
+ * `position: 'relative'` (the emitter's own layout constant, presentation not
+ * document material) is skipped like scaffolding, never refused. */
 function parseStyleObject(r: Reader, path: string, fields: Record<string, number>): void {
   r.pos += 1;
   for (;;) {
@@ -138,6 +140,27 @@ function parseStyleObject(r: Reader, path: string, fields: Record<string, number
       continue;
     }
     r.pos += 1;
+    skipWs(r);
+    // The emitter's own layout constant (`position: 'relative'`, pinned by
+    // ts/test.ts) is presentation, not document material — skipped exactly,
+    // never refused. Any other non-numeric style field still refuses below.
+    if (key === 'position') {
+      const ch = r.src[r.pos];
+      if (ch === "'" || ch === '"') {
+        const end = r.src.indexOf(ch, r.pos + 1);
+        const literal = r.src.slice(r.pos + 1, end === -1 ? r.src.length : end);
+        r.pos = end === -1 ? r.src.length : end + 1;
+        if (literal === 'relative') {
+          skipWs(r);
+          if (r.src[r.pos] === ',') r.pos += 1;
+          continue;
+        }
+        refuse(r, path, `style.${key}`, 'style field must be a number');
+        skipTo(r, ',');
+        if (r.src[r.pos] === ',') r.pos += 1;
+        continue;
+      }
+    }
     const value = readNumber(r);
     if (value === null) {
       refuse(r, path, `style.${key}`, 'style field must be a number');
@@ -188,6 +211,15 @@ function parseAttrs(
       else refuse(r, path, 'style', 'style must be an object literal');
       skipWs(r);
       if (r.src[r.pos] === '}') r.pos += 1;
+    } else if (key === 'data-path' || key === 'data-wire' || key === 'data-motion') {
+      // The emitter's own identity markers — document identity, not document
+      // material. Skipped like scaffolding; any other attribute still refuses.
+      if (q === '"' || q === "'") {
+        const end = r.src.indexOf(q, r.pos + 1);
+        r.pos = end === -1 ? r.src.length : end + 1;
+      } else {
+        refuse(r, path, `attr:${key}`, 'attribute is not representable');
+      }
     } else if (q === '{') {
       refuse(r, path, `prop:${key}`, 'expression prop is not representable');
       skipExpression(r);

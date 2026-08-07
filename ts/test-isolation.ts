@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { HistoryEngine, coalesceEvents } from './index.ts';
+import { HistoryEngine, coalesceEvents, validateState } from './index.ts';
 import { renderScene } from './canvas/render.ts';
 import { CanvasView } from './canvas/view.ts';
 import { renderWires } from './wiring/index.ts';
@@ -141,76 +141,96 @@ test('Isolation: Motion edits do not affect static state', () => {
   hist.free();
 });
 
-test('Isolation: Deleting a box removes it from all verbs', () => {
+test('Isolation: Deleting a wired box refuses by name; the legal sequence removes it from all verbs', () => {
+  // The old spelling — a `set` carrying nulls — is malformed per FORMAT §5.1
+  // and the strict seam refuses it by name; deletion is its own kind, `remove`,
+  // and the grammar gate (FORMAT §5.4) refuses deleting a box its wire still
+  // points at. The test now encodes the law, not the old silent cut.
   const hist = new HistoryEngine();
-  
-  // Create box with wire and motion
+
   const boxEvents = [
     JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
     JSON.stringify({ seq: 1, t: 1010, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { tag: 0, x: 0, y: 0, w: 100, h: 50 } } }),
     JSON.stringify({ seq: 2, t: 1020, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
   ].join('\n') + '\n';
-  
   hist.commit('create box', coalesceEvents(boxEvents)[0]!);
-  
-  // The typed grammar refuses a dangling wire (orphan_wire), so the wire
-  // target must exist before the connection is committed.
+
   const targetEvents = [
     JSON.stringify({ seq: 3, t: 1500, w: 'human', kind: 'mark_open', payload: { path: 'box/2', fields: {} } }),
     JSON.stringify({ seq: 4, t: 1510, w: 'human', kind: 'set', payload: { path: 'box/2', fields: { x: 200, y: 200, w: 100, h: 50 } } }),
     JSON.stringify({ seq: 5, t: 1520, w: 'human', kind: 'mark_close', payload: { path: 'box/2', fields: {} } }),
   ].join('\n') + '\n';
   hist.commit('create target box', coalesceEvents(targetEvents)[0]!);
-  
+
   const wireEvents = [
     JSON.stringify({ seq: 6, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
     JSON.stringify({ seq: 7, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box/1.x->box/2.x', fields: { active: 1 } } }),
     JSON.stringify({ seq: 8, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
   ].join('\n') + '\n';
-  
   hist.commit('create wire', coalesceEvents(wireEvents)[0]!);
-  
+
   const motionEvents = [
     JSON.stringify({ seq: 9, t: 3000, w: 'human', kind: 'mark_open', payload: { path: 'motion:box/1.x', fields: {} } }),
     JSON.stringify({ seq: 10, t: 3010, w: 'human', kind: 'set', payload: { path: 'motion:box/1.x', fields: { start: 0, end: 100, duration: 500, active: 1 } } }),
     JSON.stringify({ seq: 11, t: 3020, w: 'human', kind: 'mark_close', payload: { path: 'motion:box/1.x', fields: {} } }),
   ].join('\n') + '\n';
-  
   hist.commit('create motion', coalesceEvents(motionEvents)[0]!);
-  
+
   const state1 = hist.state();
-  
-  // Verify all exist
   assert.ok(state1['box/1']);
   assert.ok(state1['wire:box/1.x->box/2.x']);
   assert.ok(state1['motion:box/1.x']);
-  
-  // Delete the box by setting all fields to null
+
+  // Deleting the wired box while the wire is live must refuse by name and
+  // move neither the state nor the undo stack (byte-neutral, FORMAT §5.4).
   const deleteEvents = [
     JSON.stringify({ seq: 12, t: 4000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
-    JSON.stringify({ seq: 13, t: 4010, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { tag: null, x: null, y: null, w: null, h: null } } }),
+    JSON.stringify({ seq: 13, t: 4010, w: 'human', kind: 'remove', payload: { path: 'box/1', fields: { tag: null, x: null, y: null, w: null, h: null } } }),
     JSON.stringify({ seq: 14, t: 4020, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
   ].join('\n') + '\n';
-  
-  hist.commit('delete box', coalesceEvents(deleteEvents)[0]!);
-  
+  const undoBeforeRefusal = hist.branch().length;
+  assert.throws(
+    () => hist.commit('delete box', coalesceEvents(deleteEvents)[0]!),
+    /orphan_wire/,
+    'deleting a box its wire still points at must refuse by name',
+  );
+  assert.deepEqual(hist.state(), state1, 'the refusal must not move the state');
+  assert.equal(hist.branch().length, undoBeforeRefusal, 'a refused delete must not grow the undo stack');
+
+  // The legal sequence: remove the dependents first, then the box — each as
+  // its own `remove` gesture with null fields (FORMAT §5.1 spelling).
+  const delMotion = [
+    JSON.stringify({ seq: 15, t: 5000, w: 'human', kind: 'mark_open', payload: { path: 'motion:box/1.x', fields: {} } }),
+    JSON.stringify({ seq: 16, t: 5010, w: 'human', kind: 'remove', payload: { path: 'motion:box/1.x', fields: { start: null, end: null, duration: null, active: null } } }),
+    JSON.stringify({ seq: 17, t: 5020, w: 'human', kind: 'mark_close', payload: { path: 'motion:box/1.x', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('delete motion', coalesceEvents(delMotion)[0]!);
+
+  const delWire = [
+    JSON.stringify({ seq: 18, t: 6000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
+    JSON.stringify({ seq: 19, t: 6010, w: 'human', kind: 'remove', payload: { path: 'wire:box/1.x->box/2.x', fields: { active: null } } }),
+    JSON.stringify({ seq: 20, t: 6020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('delete wire', coalesceEvents(delWire)[0]!);
+
+  const delBox = [
+    JSON.stringify({ seq: 21, t: 7000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
+    JSON.stringify({ seq: 22, t: 7010, w: 'human', kind: 'remove', payload: { path: 'box/1', fields: { tag: null, x: null, y: null, w: null, h: null } } }),
+    JSON.stringify({ seq: 23, t: 7020, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('delete box', coalesceEvents(delBox)[0]!);
+
   const state2 = hist.state();
-  
-  // Box should have no meaningful fields (all set to null)
-  // Note: The fold doesn't remove entries, but the fields should be empty or null
-  // For now, just verify wire and motion still exist
-  assert.ok(state2['wire:box/1.x->box/2.x']);
-  assert.ok(state2['motion:box/1.x']);
-  
-  // This test verifies that wire and motion are independent of canvas
-  
-  // Wiring and motion should still show their entries
-  const wires = renderWires(state2);
-  assert.equal(wires.length, 1);
-  
-  const motions = renderMotion(state2);
-  assert.equal(motions.length, 1);
-  
+
+  // The box is gone from the document, and with it its wire and motion.
+  assert.equal(state2['box/1'], undefined, 'the box is gone');
+  assert.equal(state2['wire:box/1.x->box/2.x'], undefined, 'the wire is gone');
+  assert.equal(state2['motion:box/1.x'], undefined, 'the motion is gone');
+  assert.deepEqual(state2['box/2'], { x: 200, y: 200, w: 100, h: 50 }, 'the other box is untouched');
+  assert.equal(renderWires(state2).length, 0, 'no wire renders');
+  assert.equal(renderMotion(state2).length, 0, 'no motion renders');
+  assert.equal(validateState(state2), null, 'the deleted document is grammar-clean');
+
   hist.free();
 });
 
@@ -344,4 +364,123 @@ test('Isolation: Verb-specific metadata does not leak', () => {
   assert.equal((state['box/1'] as any)['tag'], 0);
   
   hist.free();
+});
+
+// --- Isolation: refusals, undo, and namespace leaks (lane 24, slice C) -----
+
+test('Isolation: a grammar refusal is byte-neutral — engine state and undo stack do not move', () => {
+  const hist = new HistoryEngine();
+
+  // A wire to a missing endpoint: the typed grammar refuses it by name, and
+  // the engine must be exactly as it was — no state, no undo stack.
+  const wireEvents = [
+    JSON.stringify({ seq: 0, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:a.x->b.x', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:a.x->b.x', fields: { active: 1 } } }),
+    JSON.stringify({ seq: 2, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:a.x->b.x', fields: {} } }),
+  ].join('\n') + '\n';
+  const [op] = coalesceEvents(wireEvents);
+  const dangling = {
+    ...op!,
+    fwd: { 'wire:a.x->b.x': { active: 1 } },
+    inv: { 'wire:a.x->b.x': { active: null } },
+  };
+  assert.throws(() => hist.commit('dangling wire', dangling), /orphan_wire/, 'a wire to a missing endpoint must refuse by name');
+  assert.deepEqual(hist.state(), {}, 'the engine state must not move');
+  assert.equal(hist.canUndo(), false, 'the undo stack must not move');
+  hist.free();
+});
+
+test('Isolation: undoing a position edit leaves the wire and motion wired to it intact', () => {
+  const hist = new HistoryEngine();
+
+  const boxEvents = [
+    JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1010, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { x: 10, y: 20, w: 100, h: 50 } } }),
+    JSON.stringify({ seq: 2, t: 1020, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
+    JSON.stringify({ seq: 3, t: 1500, w: 'human', kind: 'mark_open', payload: { path: 'box/2', fields: {} } }),
+    JSON.stringify({ seq: 4, t: 1510, w: 'human', kind: 'set', payload: { path: 'box/2', fields: { x: 200, y: 200, w: 100, h: 50 } } }),
+    JSON.stringify({ seq: 5, t: 1520, w: 'human', kind: 'mark_close', payload: { path: 'box/2', fields: {} } }),
+  ].join('\n') + '\n';
+  for (const op of coalesceEvents(boxEvents)) {
+    hist.commit('create box', op);
+  }
+
+  const wireEvents = [
+    JSON.stringify({ seq: 6, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
+    JSON.stringify({ seq: 7, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box/1.x->box/2.x', fields: { active: 1 } } }),
+    JSON.stringify({ seq: 8, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('create wire', coalesceEvents(wireEvents)[0]!);
+
+  const motionEvents = [
+    JSON.stringify({ seq: 9, t: 3000, w: 'human', kind: 'mark_open', payload: { path: 'motion:box/1.x', fields: {} } }),
+    JSON.stringify({ seq: 10, t: 3010, w: 'human', kind: 'set', payload: { path: 'motion:box/1.x', fields: { start: 0, end: 300, duration: 1000, active: 1 } } }),
+    JSON.stringify({ seq: 11, t: 3020, w: 'human', kind: 'mark_close', payload: { path: 'motion:box/1.x', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('create motion', coalesceEvents(motionEvents)[0]!);
+
+  // Position edit on box/1: x 10 -> 99. The verb builds the op from the doc's
+  // current values, so the inverse restores the true previous value (a bare
+  // coalesce of an isolated gesture cannot know it — op.rs computes the
+  // inverse relative to its own running state).
+  hist.commit('move box', {
+    id: 'move-box',
+    name: 'set:box/1.x',
+    fwd: { 'box/1': { x: 99 } },
+    inv: { 'box/1': { x: 10 } },
+    from: 0,
+    to: 0,
+  });
+  assert.equal(hist.state()['box/1']!.x, 99);
+
+  hist.undo();
+  assert.equal(hist.state()['box/1']!.x, 10, 'undo restores the old position');
+  assert.equal(renderWires(hist.state()).length, 1, 'the wire survives undo');
+  assert.equal(renderMotion(hist.state()).length, 1, 'the motion survives undo');
+
+  hist.redo();
+  assert.equal(hist.state()['box/1']!.x, 99, 'redo restores the new position');
+  assert.equal(renderWires(hist.state()).length, 1, 'the wire survives redo');
+  assert.equal(renderMotion(hist.state()).length, 1, 'the motion survives redo');
+  hist.free();
+});
+
+test('Isolation: verb nodes never leak into another verb\'s renderer', () => {
+  const state = {
+    'box/1': { x: 10, y: 20, w: 100, h: 50 },
+    'box/2': { x: 200, y: 200, w: 100, h: 50 },
+    'wire:box/1.x->box/2.x': { active: 1 },
+    'motion:box/1.x': { active: 1, start: 0, end: 300, duration: 1000 },
+    'expr/root': { kind: 0, value: 7 },
+  };
+
+  const scene = renderScene(state);
+  assert.equal(scene.boxes.length, 2, 'only the two boxes are drawn');
+  for (const box of scene.boxes) {
+    assert.ok(!box.path.includes(':'), `the canvas drew a verb node: ${box.path}`);
+  }
+
+  const wires = renderWires(state);
+  assert.equal(wires.length, 1, 'only the active wire renders');
+  assert.ok(wires[0]!.from.startsWith('box/') && wires[0]!.to.startsWith('box/'), 'wiring renders only box endpoints');
+
+  const motions = renderMotion(state);
+  assert.equal(motions.length, 1, 'only the live motion renders');
+  assert.ok(motions[0]!.path.startsWith('motion:'), 'motion renders only motion nodes');
+});
+
+test('Isolation: the three-verb document is grammar-clean; a hostile wire refuses by name', () => {
+  const clean = {
+    'box/1': { x: 10, y: 20, w: 100, h: 50 },
+    'box/2': { x: 200, y: 200, w: 100, h: 50 },
+    'wire:box/1.x->box/2.x': { active: 1 },
+    'motion:box/1.x': { active: 1, start: 0, end: 300, duration: 1000, at: 0, curve: 0 },
+    'expr/root': { kind: 0, value: 7 },
+  };
+  assert.equal(validateState(clean), null, 'the three-verb document is grammar-clean');
+
+  const hostile = { ...clean, 'wire:box/1.x->box/9.x': { active: 1 } };
+  const refusal = validateState(hostile);
+  assert.ok(refusal !== null, 'a dangling wire must refuse');
+  assert.match(refusal!.rule, /orphan_wire/, `named refusal expected, got ${refusal!.rule}`);
 });

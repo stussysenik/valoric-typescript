@@ -17,7 +17,7 @@ import {
 } from './canvas/binding.ts';
 import { validateState, type State } from './index.ts';
 import { runJourney, type JourneyInput, type JourneyReport } from './launch.ts';
-import { memoryPersistIo } from './persist.ts';
+import { memoryPersistIo, type PersistIo } from './persist.ts';
 import { unpackPublishArtifact } from './publish.ts';
 import { LaunchRuntime } from '../apps/launch/runtime.ts';
 

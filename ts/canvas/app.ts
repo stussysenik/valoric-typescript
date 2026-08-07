@@ -9,6 +9,7 @@ import {
   HistoryEngine,
   LogEngine,
   RefusalError,
+  canonicalizeLog,
   coalesceEvents,
   foldEvents,
   initWasm,
@@ -709,7 +710,7 @@ async function sendChatMessage(): Promise<void> {
     // Update canvas
     render();
     
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof RefusalError) {
       log.append(Date.now(), 'golem', 'set', `refusal:${err.refusal.rule}:${err.refusal.path}`, {});
       activeRefusal = { rule: err.refusal.rule, path: err.refusal.path };
@@ -728,7 +729,7 @@ async function sendChatMessage(): Promise<void> {
         id: generateId(),
         role: 'assistant',
         content: '',
-        error: `Error: ${err.message || String(err)}`,
+        error: `Error: ${err instanceof Error ? err.message : String(err)}`,
         timestamp: new Date(),
       });
     }
@@ -826,14 +827,28 @@ function loadFromContent(content: string) {
   
   log = new LogEngine();
   hist = new HistoryEngine();
-  
-  const lines = content.trim().split('\n');
+
+  // The store's parse law (DOCS/FORMAT.md §1, persist.ts loadDocument): a
+  // corrupt COMPLETE line is a named refusal — the document exists but is
+  // damaged, so this is never a silent truncation; only a torn trailing
+  // line is dropped, by the core, never by this seam. The old per-line
+  // empty catch swallowed both: a hand-edited document lost its offending
+  // line with no name and no trace (lane 25 P1, T23).
+  let canonical: string;
+  try {
+    canonical = canonicalizeLog(content);
+  } catch (err) {
+    const rule = typeof err === 'string' && err !== '' ? err : 'corrupt_log_line';
+    activeRefusal = { rule, path: '' };
+    render();
+    return;
+  }
+
+  const lines = canonical.trim().split('\n');
   for (const line of lines) {
     if (!line) continue;
-    try {
-      const ev = JSON.parse(line);
-      log.append(ev.t, ev.w, ev.kind, ev.payload.path, ev.payload.fields);
-    } catch {}
+    const ev = JSON.parse(line);
+    log.append(ev.t, ev.w, ev.kind, ev.payload.path, ev.payload.fields);
   }
   
   const ops = coalesceEvents(log.events());

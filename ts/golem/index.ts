@@ -31,8 +31,16 @@ export const FROZEN_PROMPTS = [
 ];
 
 // Predefined mock states for the 20 frozen prompts (used when no API key is present)
+//
+// Every entry carries the project version as document data (`meta/version`
+// node, rung-10 spec §1) — the same three integer fields the pack reads; a
+// tape entry without a version is a project whose document has no version,
+// and the pack refuses it by name. The two adversarial entries stay invalid
+// on their own construct (orphan expr / empty path) — that is what the golem
+// rejection leg measures; the version node is not the refusal.
 export const MOCK_TAPE: Record<string, State> = {
   "a counter with one button that adds one": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "count": { "x": 0 },
     "expr/clock": { "kind": 3 },
     "expr/call/add": { "kind": 2, "op": 0 },
@@ -40,66 +48,85 @@ export const MOCK_TAPE: Record<string, State> = {
     "expr/call/add/1": { "kind": 1, "target:count.x": 1 }
   },
   "a page for a ramen shop with the name, the hours, and three dishes with prices": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "hours": 9 },
     "dish/1": { "tag": 1, "price": 12 },
     "dish/2": { "tag": 1, "price": 14 },
     "dish/3": { "tag": 1, "price": 15 }
   },
   "a comic book shop page with a header, four featured titles, and the address": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "titles_count": 4 }
   },
   "a bookstore page with a staff picks section of five books and opening hours": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "books": 5 }
   },
   "a photographer portfolio with a title, a short bio, and a grid of six photos": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "photos": 6 }
   },
   "a coffee shop page with the menu and a button that switches to the hours": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "active_tab": 0 }
   },
   "a barber shop page with the prices for four cuts and a phone number": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "cuts": 4 }
   },
   "a bike repair shop page with three service tiers and what each one costs": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "tiers": 3 }
   },
   "a dog grooming page with a list of services and a booking phone number": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "services": 5 }
   },
   "a tutoring page with rates for three subjects and a short intro": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "subjects": 3 }
   },
   "a band page with the tour dates and a link to the record": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "tour_dates": 5 }
   },
   "a food truck page with today's menu and where it is parked": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "menu_items": 3 }
   },
   "a yoga studio page with the class schedule and a drop-in price": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "classes": 4 }
   },
   "a tattoo studio page with the artists, their styles, and the deposit": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "artists": 3 }
   },
   "a plant shop page with six plants in a grid and their prices": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "plants": 6 }
   },
   // To simulate an honest non-zero rejection rate, let's make 2 of the mock prompts invalid.
   // Prompt 16 todo list: will have an orphan expression path to cause a refusal
   "a todo list where I type a task, press add, and see how many are left": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "expr/node/0": { "kind": 0, "value": 1 } // Orphan (no parent expr/node Call)
   },
   // Prompt 17 simple calculator: will have an empty path to cause a refusal
   "a simple calculator with buttons for plus and minus and a clear button": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "": { "x": 1 } // empty path refusal
   },
   "a portfolio page for a writer with a list of publications and a contact email": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "publications": 3 }
   },
   "a movie collection page showing three movies, their ratings, and a search input": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "movies": 3 }
   },
   "a weather dashboard page showing the current temperature and a button to refresh": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "temp": 22 }
   }
 };

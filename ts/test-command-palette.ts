@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { commandIntent, commandsForPage } from './workspace/commands.ts';
+import { resolveCommand, registryForPage } from './workspace/commands.ts';
 
 test('command palette exposes only commands for the active page', () => {
-  assert.ok(commandsForPage('design').includes('Insert'));
-  assert.ok(commandsForPage('logic').includes('Reset'));
-  assert.ok(commandsForPage('motion').includes('Play'));
-  assert.equal(commandIntent('design', 'Play'), null);
+  assert.ok(registryForPage('design').some((c) => c.id === 'insert'));
+  assert.ok(registryForPage('logic').some((c) => c.id === 'reset'));
+  assert.ok(registryForPage('motion').some((c) => c.id === 'play'));
+  assert.equal(resolveCommand('design', 'play'), null);
 });
 
-test('command palette resolves page and action intents', () => {
-  assert.deepEqual(commandIntent('design', 'Logic'), { kind: 'page', page: 'logic' });
-  assert.deepEqual(commandIntent('motion', 'Play'), { kind: 'action', name: 'Play' });
-  assert.deepEqual(commandIntent('logic', 'Palette'), { kind: 'action', name: 'Palette' });
+test('command palette resolves by id and by title through the one seam', () => {
+  assert.deepEqual(resolveCommand('design', 'page.logic'), { id: 'page.logic', label: 'Logic' });
+  assert.deepEqual(resolveCommand('motion', 'play'), { id: 'play', label: 'Play' });
+  assert.deepEqual(resolveCommand('logic', 'Palette'), { id: 'panel.palette', label: 'Palette' });
 });

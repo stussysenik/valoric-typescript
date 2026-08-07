@@ -1,31 +1,16 @@
 //! tasks.md §6 — the face. Rendering the scene into a canvas 2D context.
 //! Pure projection + drawing; the shell holds no document state.
+//! Every paint value resolves through the token seam (ts/design/tokens.ts,
+//! design-system 3.1) — no literal color or size reaches a paint call.
 
 import type { Scene, DrawableBox } from './render.ts';
+import { css, font, gridLine, SPACING, STROKE } from '../design/tokens.ts';
 
 export interface Selection {
   readonly path: string;
 }
 
-export interface Palette {
-  readonly grid: string;
-  readonly box: string;
-  readonly boxLine: string;
-  readonly selected: string;
-  readonly label: string;
-  readonly hint: string;
-}
-
-export const PALETTE: Palette = {
-  grid: 'rgba(255,255,255,0.045)',
-  box: '#1E1F26',
-  boxLine: '#3A3C47',
-  selected: '#4D8DFF',
-  label: '#A6A9B4',
-  hint: '#5A5D68',
-};
-
-const GRID_STEP = 16;
+const GRID_STEP = SPACING.s16;
 
 /** One render pass: clear, grid, boxes, selection, label. Pure drawing, no state kept. */
 export function drawScene(
@@ -44,8 +29,8 @@ export function drawScene(
   }
 
   if (scene.boxes.length === 0) {
-    ctx.fillStyle = PALETTE.hint;
-    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = css('textFaint');
+    ctx.font = font('label');
     ctx.textAlign = 'center';
     ctx.fillText('drag on the canvas to place a box', width / 2, height / 2);
     ctx.textAlign = 'left';
@@ -53,8 +38,8 @@ export function drawScene(
 }
 
 function drawGrid(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-  ctx.strokeStyle = PALETTE.grid;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = gridLine;
+  ctx.lineWidth = STROKE.hairline;
   ctx.beginPath();
   for (let x = 0.5; x <= width; x += GRID_STEP) {
     ctx.moveTo(x, 0);
@@ -68,14 +53,14 @@ function drawGrid(ctx: CanvasRenderingContext2D, width: number, height: number):
 }
 
 function drawBox(ctx: CanvasRenderingContext2D, box: DrawableBox, selected: boolean): void {
-  ctx.fillStyle = PALETTE.box;
+  ctx.fillStyle = css('surface2');
   ctx.fillRect(box.x, box.y, box.w, box.h);
 
-  ctx.strokeStyle = selected ? PALETTE.selected : PALETTE.boxLine;
-  ctx.lineWidth = selected ? 2 : 1;
+  ctx.strokeStyle = selected ? css('accent') : css('borderStrong');
+  ctx.lineWidth = selected ? STROKE.selected : STROKE.hairline;
   ctx.strokeRect(box.x, box.y, box.w, box.h);
 
-  ctx.fillStyle = PALETTE.label;
-  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = css('textDim');
+  ctx.font = font('caption');
   ctx.fillText(`${box.path}  ${box.w}×${box.h}`, box.x + 4, box.y + 12);
 }
