@@ -4,7 +4,7 @@
 //! Each page has its own toolbar, panel set, and dominant region (canvas with device frame).
 //! Side panels collapse via labeled toolbar toggles and have half-height states.
 
-import { initWasm, type State, type Op, LogEngine, HistoryEngine, coalesceEvents, validateOpAgainstState, RefusalError } from '../canvas/binding.ts';
+import { initWasm, type State, type Op, type Refusal, LogEngine, HistoryEngine, coalesceEvents, validateOpAgainstState, RefusalError } from '../canvas/binding.ts';
 import { journalOp } from '../journal.ts';
 import { pickPersistIo, loadDocument, saveDocument, replayLog, rebuildDag, type PersistIo } from '../persist.ts';
 import { renderScene, hitBox, nextBoxPath, getAnimTracks } from '../canvas/render.ts';
@@ -16,6 +16,7 @@ import { createAspectDock, type AspectDock, type AspectView } from './aspect.ts'
 import { createHistoryDock, type HistoryDock, type HistoryView } from './history.ts';
 import { createPublishArtifact } from '../publish.ts';
 import { settleLastOperation } from '../settle.ts';
+import { syncProject, describeMerge, fetchCall, RelayError } from '../relay.ts';
 import { commandIntent, commandsForPage, type CommandAction } from './commands.ts';
 import { connectOp, disconnectOp, renderWires, type Wire } from '../wiring/index.ts';
 import { graphNodes } from './graph.ts';
@@ -106,6 +107,12 @@ let historyDock: HistoryDock | null = null;
 let historyView: HistoryView = { kind: 'empty' };
 let historyInspecting: string | null = null;
 let projectPopover: HTMLElement | null = null;
+
+// The relay seam (openspec/changes/relay): transport is lazy — the first
+// Sync creates the fetch call; the span restates per render.
+let syncLine = 'not synced';
+let bootRefusal: Refusal | null = null;
+let syncNoticeTimer: ReturnType<typeof setTimeout> | null = null;
 
 // DOM elements
 let workspaceEl: HTMLElement;
@@ -212,6 +219,7 @@ function glyph(name: string): string {
     Reset: '<path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2v3h-3"/>',
     Golem: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5v6"/><path d="M5 8h6"/>',
     Projects: '<rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M2.5 6.5h11"/><rect x="5.5" y="3" width="5" height="3"/>',
+    Sync: '<circle cx="8" cy="8" r="5.5"/><path d="M4.5 8a3.5 3.5 0 1 1 1 2.5"/><path d="M5 11v-2h2"/>',
   }[name] || '';
 
   if (!body) return '';
@@ -406,6 +414,24 @@ function toolbarForPage(page: PageKind): HTMLElement {
   const live = el('span', 'live');
   live.textContent = '0 events · 0 ops';
   right.appendChild(live);
+  
+  // The boot refusal — a document the grammar refuses is named here, and
+  // never thrown: the face survives and shows the valid prefix (persist 4.2).
+  const bootRefusalEl = el('span', 'boot-refusal');
+  bootRefusalEl.textContent = bootRefusal ? `replay refused ${bootRefusal.rule}: ${bootRefusal.path}` : '';
+  right.appendChild(bootRefusalEl);
+  
+  // The relay sync line — "not synced" until the first successful sync,
+  // then "synced · N merged from relay" (relay 3.2). Restated by render().
+  const sync = el('span', 'sync-line');
+  sync.textContent = syncLine;
+  right.appendChild(sync);
+  
+  // Sync — one action on every page toolbar (relay 3.2). Publish stays the
+  // trailing control (workspace 6.1), so Sync stands beside the live readout.
+  const syncBtn = btn('ctl cmd', 'Sync', glyph('Sync'));
+  on(syncBtn, 'click', () => void syncWithRelay(syncBtn));
+  right.appendChild(syncBtn);
   
    const publish = btn('ctl cmd pub', 'Publish', glyph('Publish'));
    on(publish, 'click', () => togglePublishPopover(publish));
@@ -898,14 +924,14 @@ function buildTimeline(): HTMLElement {
 }
 
 function updatePlayheadFromPointer(e: PointerEvent): void {
-  if (!timelineRuler || !log) return;
+  if (!timelineRuler || !log || !hist) return;
   
   const rect = timelineRuler.getBoundingClientRect();
   const x = e.clientX - rect.left;
   const scale = 0.2;
   const time = Math.max(0, Math.round(x / scale));
   
-  log.append(Date.now(), 'human', 'set', 'expr/clock', { value: time });
+  log.append(Date.now(), 'human', 'set', 'expr/clock', clockFields(hist.state(), time));
   render();
 }
 
@@ -1181,6 +1207,13 @@ function insertBox(): void {
 // Playback
 // =============================================================================
 
+/** The clock's journaled fields. The grammar requires `kind: 3` on the node
+ * (validate_clock); a tick on a clock-less document must create the node
+ * valid, not write a value the grammar refuses on every later commit. */
+function clockFields(state: State, value: number): Record<string, number> {
+  return state['expr/clock']?.['kind'] === 3 ? { value } : { value, kind: 3 };
+}
+
 function startPlayback(): void {
   if (isPlaying || !log || !hist) return;
   isPlaying = true;
@@ -1198,7 +1231,7 @@ function startPlayback(): void {
     const prevClock = latestState['expr/clock']?.['value'] ?? 0;
     const newClock = Math.round(prevClock + delta);
     
-    log!.append(Date.now(), 'human', 'set', 'expr/clock', { value: newClock });
+    log!.append(Date.now(), 'human', 'set', 'expr/clock', clockFields(latestState, newClock));
     renderCanvas(ws.page);
     renderTimeline(hist!.state());
     
@@ -1798,11 +1831,12 @@ function openProject(id: string): void {
 
 /** Load a project's log through its own key and rebuild the DAG. */
 async function mountDocument(project: Project): Promise<void> {
+  bootRefusal = null;
   io = await pickPersistIo(store.docKey(project.id));
   const doc = await loadDocument(io);
   if (doc && log && hist) {
     replayLog(doc, log);
-    rebuildDag(log, hist);
+    bootRefusal = rebuildDag(log, hist);
   }
 }
 
@@ -2058,6 +2092,18 @@ function render(): void {
     if (live && log) {
       live.textContent = `${log.len()} events · ${coalesceEvents(log.events()).length} ops`;
     }
+    // The boot refusal is one fact, restated on every page — a page switch
+    // must not drop the named refusal a refused document carries.
+    const bootRefusalSpan = entry.toolbar.querySelector<HTMLElement>('.boot-refusal');
+    if (bootRefusalSpan) {
+      bootRefusalSpan.textContent = bootRefusal ? `replay refused ${bootRefusal.rule}: ${bootRefusal.path}` : '';
+    }
+    // The relay sync line is one fact, restated on every page — a page switch
+    // must not drop the last sync's verdict (relay 3.2).
+    const syncLineEl = entry.toolbar.querySelector<HTMLElement>('.sync-line');
+    if (syncLineEl) {
+      syncLineEl.textContent = syncLine;
+    }
   }
   
   // Update toolbar toggles
@@ -2267,6 +2313,53 @@ function persist(): void {
   if (log && io) {
     void saveDocument(io, log.events());
   }
+}
+
+/** A transient notice naming the merge the last sync adopted (relay 3.2).
+ * One at a time; auto-dismisses; the notice never prompts. */
+function showSyncNotice(text: string): void {
+  if (syncNoticeTimer !== null) {
+    clearTimeout(syncNoticeTimer);
+    syncNoticeTimer = null;
+  }
+  document.querySelector('.sync-notice')?.remove();
+  const notice = el('div', 'sync-notice');
+  notice.textContent = text;
+  workspaceEl.appendChild(notice);
+  syncNoticeTimer = setTimeout(() => notice.remove(), 4000);
+}
+
+/** The Sync action (relay 3.2): push the canonical log, adopt the merged
+ * response through the existing reopen path, never import. A named refusal
+ * (relay_unreachable / relay_refused) lands in the sync line and changes no
+ * byte of the local store. */
+async function syncWithRelay(ctl: HTMLButtonElement): Promise<void> {
+  if (!log || !io || !currentProject) return;
+  ctl.disabled = true;
+  const local = log.events();
+  try {
+    const merged = await syncProject(fetchCall(), currentProject.id, local);
+    const readout = describeMerge(local, merged);
+    if (readout.remoteCount > 0) {
+      await saveDocument(io, merged);
+      log.free();
+      hist?.free();
+      log = new LogEngine();
+      hist = new HistoryEngine();
+      replayLog(merged, log);
+      rebuildDag(log, hist);
+      (window as any).log = log;
+      (window as any).hist = hist;
+      syncLine = `synced · ${readout.remoteCount} merged from relay`;
+      showSyncNotice(`${readout.remoteCount} merged from relay · ${readout.writers.join(', ')}`);
+    } else {
+      syncLine = 'synced';
+    }
+  } catch (err) {
+    syncLine = err instanceof RelayError ? err.refusal : 'sync failed';
+  }
+  ctl.disabled = false;
+  render();
 }
 
 async function mountShell(): Promise<void> {

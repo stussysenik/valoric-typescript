@@ -21,6 +21,10 @@ Conversation history is assumed lost. Disk is the only memory (`CLAUDE.md` §8).
    and updates the checklist, `tasks/state.json`, `tasks/session.log`, and
    `tasks/SESSION.json`. It never commits, promotes decisions, or approves the face.
 
+For parallel launch work, read `DOCS/LAUNCH-FACTORY.md` and provision a packet from
+`tasks/protocol.ts` before claiming files. A packet is ready only when its dependencies
+are complete; its report must separate `PROVEN` from `NOT PROVEN`.
+
 That is the whole loop. Everything below is context for when it is not obvious.
 
 ## The release chain — every change is already specified

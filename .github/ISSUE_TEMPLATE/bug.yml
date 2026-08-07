@@ -1,0 +1,43 @@
+name: Bug
+description: A repro-first defect. Red before green — the failing repro comes with the report.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Valoric bug reports are repro-first (CLAUDE.md §5): a failing repro,
+        then the smallest fix, the same repro green. No repro means `NOT PROVEN`.
+  - type: textarea
+    id: repro
+    attributes:
+      label: Repro
+      description: The smallest script, gesture, or fixture that fails. Paste it.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual
+      description: What should happen, what happens instead.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Layer
+      description: Core (Rust/WASM), surface (TS), relay, server, or gate (verify.sh).
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Obligations
+      options:
+        - label: The repro fails before the fix (red first, recorded here)
+        - label: I read the NOT PROVEN list of the last gate run and this bug is not already printed there
+  - type: input
+    id: openspec
+    attributes:
+      label: OpenSpec change (if any)
+      description: Path under openspec/changes/.

@@ -4,7 +4,7 @@
 //! a document store, not a file store. Three bindings of one shape:
 //! memory (tests), localStorage (web), Tauri invoke (desktop).
 
-import { canonicalizeLog, coalesceEvents, type LogEngine, type HistoryEngine, type Kind, type Writer } from './canvas/binding.ts';
+import { canonicalizeLog, coalesceEvents, RefusalError, type LogEngine, type HistoryEngine, type Kind, type Refusal, type Writer } from './canvas/binding.ts';
 
 /**
  * The document store: the raw log text ('' when no document exists yet) in
@@ -115,11 +115,20 @@ export function replayLog(doc: string, engine: LogEngine): void {
  * renders and undoes: the face reads the DAG, never the raw log. The loaded
  * log is canonical, so every coalesced op is valid by construction — a
  * proposal's events were written as one gesture, so the op that coalesces
- * from it validates as a whole tree, never as a partial one.
+ * from it validates as a whole tree, never as a partial one. A log the
+ * grammar refuses is refused by name: the valid prefix still enters the DAG,
+ * the refusing op is the last one committed, and the log itself is never
+ * touched — a refusal is a name, a path, and zero bytes.
  */
-export function rebuildDag(engine: LogEngine, hist: HistoryEngine): void {
+export function rebuildDag(engine: LogEngine, hist: HistoryEngine): Refusal | null {
   const ops = coalesceEvents(engine.events());
   for (const op of ops) {
-    hist.commit(op.name, op);
+    try {
+      hist.commit(op.name, op);
+    } catch (err) {
+      if (err instanceof RefusalError) return err.refusal;
+      throw err;
+    }
   }
+  return null;
 }

@@ -105,6 +105,30 @@ test('persistence: a reopened document renders — the rebuilt DAG equals fold o
   engine.free();
 });
 
+test('persistence: a log the grammar refuses boots with a named refusal, never a throw', async () => {
+  await initWasm();
+  const log = new LogEngine();
+  log.append(1000, 'human', 'mark_open', 'box/1', {});
+  log.append(1010, 'human', 'set', 'box/1', { x: 10, y: 20 });
+  log.append(1020, 'human', 'mark_close', 'box/1', {});
+  log.append(2000, 'human', 'mark_open', 'expr/clock', {});
+  log.append(2010, 'human', 'set', 'expr/clock', { value: 9 });
+  log.append(2020, 'human', 'mark_close', 'expr/clock', {});
+  const doc = log.events();
+  log.free();
+
+  const engine = new LogEngine();
+  replayLog(doc, engine);
+  const hist = new HistoryEngine();
+  const refusal = rebuildDag(engine, hist);
+
+  assert.deepEqual(refusal, { rule: 'missing_kind', path: 'expr/clock' }, 'the refusal is named, not thrown');
+  assert.deepEqual(hist.state(), { 'box/1': { x: 10, y: 20 } }, 'the valid prefix before the refusal still enters the DAG');
+  assert.equal(engine.events(), doc, 'the log is byte-neutral under a refused replay');
+  hist.free();
+  engine.free();
+});
+
 test('persistence: pickPersistIo degrades to memory where neither Tauri nor web storage exists', async () => {
   await initWasm();
   const io = await pickPersistIo();

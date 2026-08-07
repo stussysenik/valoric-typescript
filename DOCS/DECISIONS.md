@@ -400,3 +400,99 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **Why reads only:** "inspect prior heads" is a read (product-horizon spec,
   infinite history); restoring a prior head would be a new op on the log, which
   is a different feature and stays unspecified.
+
+### T20 — relay open questions ruled: full-log, axum, manual sync, no attribution
+- **Date:** 2026-08-07
+- **Status:** `agreed by user ruling` — the four open questions in
+  openspec/changes/relay/proposal.md were answered by the user in-session
+  (2026-08-07); the build proceeds on these answers.
+- **Decision:** (1) **Full-log exchange** — the client sends its whole log and
+  the server answers its whole merged log; no diff protocol, no cursor (seq is
+  renumbered by every merge, so a cursor would have to be content-based).
+  (2) **axum** for the HTTP surface — one `POST /sync/<project>` endpoint; the
+  standard stack lands safely (T4) and adds one well-audited dependency.
+  (3) **Manual sync trigger only** — a Sync command in the status strip; the
+  editor never waits on the network and offline stays the default path.
+  (4) **No device attribution** — `w` stays `human | golem | import`; the
+  conflict UI names byte counts and LWW outcomes, never device names.
+- **Why full-log:** merge is commutative and idempotent, so the response can
+  never be stale and a re-sync can never diverge; a diff protocol saves
+  bandwidth at the cost of a content-addressed cursor design.
+- **Why axum over a hand-rolled std listener:** a hand-rolled HTTP/1.1
+  surface is more code and more risk for zero benefit at this scale; axum's
+  routing + body handling is the smallest correct transport. The pure
+  `handle`-style function still exists so tests exercise bytes without a port.
+- **Why manual:** a background auto-sync would put network waits in the boot
+  path; sync is an explicit user act, like save in an offline-first editor.
+- **Why no attribution:** the frozen v0.1.0 format has no device identity;
+  attribution is a client-side side map or nothing, and can be added later
+  without touching the format.
+
+### T21 — one session, one hard cap: 150k tokens
+- **Date:** 2026-08-07
+- **Status:** `proposed` — ordered by the user as a hard rule for every session in this project.
+- **Decision:** no session in this repo may cross 150k tokens of cumulative context/effort. A session that sees the budget approaching stops, records state (`SESSION.md`, `SESSION.json`, `tasks/session.log`, `tasks/state.json`), and hands off — it does not push to completion. This is the same discipline as the task budget (CLAUDE.md §6, GEMINI.md §1): a session that overreaches burns the user's usage; stopping early and splitting is always cheaper than finishing one oversized session. The rule applies to every agent (A–Z) and every tool (Gemini, Codex, Opencode, Claude) that works this tree.
+
+### T22 — svelte/vue entries emit: one deterministic single-file component per node path
+- **Date:** 2026-08-07
+- **Status:** `proposed` — implemented and verified; promotion to `agreed` is the user's act.
+- **Decision:** the `svelte` and `vue` registry entries are implemented emitters (product-horizon "Svelte/Vue importers behind the registered entry points"). `emitSvelteFiles`/`emitVueFiles` (ts/adapters/{svelte,vue}/emit.ts) emit one deterministic single-file component (`.svelte`/`.vue`) per node path from the folded state, children imported relative to the emitting file, geometry as inline px style strings — the state's `x/y/w/h` (or `left/top/width/height`) fields map to `left/top/width/height` CSS. The import side is the parallel dialect reader (ts/adapters/markup/read.ts): svelte spells `{#...}` blocks/`on:` directives/single braces, vue spells `v-`/`:`/`@` directives/double braces/a transparent `<template>`; refusals are named by construct (`element:`, `component:`, `directive:`, `expression`, `block`, `text`, `style.`, `attr.`). The round trip is honest and proven (ts/test-svelte-vue.ts, 7 tests + verify.sh leg): a brownfield fixture imports with zero refusals, folds grammar-valid, emits deterministically; a representable leaf's emitted markup re-imports through the registry importer to the same document events; an emitted tree names its component references instead of dropping them. The implemented-emitter pin grew to react/flutter/svelte/vue (ts/test-registry.ts).
+- **Why single-file per node:** the contract is per-path determinism "as react and flutter"; one component per node path with relative imports is the svelte/vue idiom and keeps each emitted file independently re-importable.
+- **Why the leaf-only round trip:** an emitted tree references its children as components (`<Node0 />`), which the dialect reader refuses by name — so the full-tree re-import is impossible by construction, and the gate says so instead of papering over it.
+
+### T23 — a replay refusal is named and the face survives it
+- **Date:** 2026-08-07
+- **Status:** `proposed` — implemented and browser-verified; promotion to `agreed` is the user's act.
+- **Decision:** a document whose log the grammar refuses boots with the valid prefix committed and the refusal named on every page toolbar (`replay refused <rule>: <path>`); it never throws, and the log is byte-neutral. `rebuildDag` (ts/persist.ts) returns the refusal instead of letting `HistoryEngine::commit` throw; the shell renders it and keeps the face alive. Found by a live Launch walk: the face's own Play transport and playhead-drag journaled `expr/clock {value}` without the `kind: 3` the grammar requires (`validate_clock` → `missing_kind`), so the first committed clock op refused, the events stayed in the log, and every later boot died with an uncaught `RefusalError` — a corrupt-but-persisted document the face itself wrote. The writer half: the transport's clock writes now carry `kind: 3` whenever the node lacks it (`clockFields`, shell.ts), so a tick on a clock-less document creates a valid clock. Proven red-first (ts/test-persist.ts: a kind-less clock log boots with a named refusal, valid prefix in the DAG, log byte-neutral), then in the served browser: the corrupt doc boots alive with `replay refused missing_kind: expr/clock`; a fresh doc journals `{"kind":3,"value":…}` on the first tick, commits valid, and reloads clean.
+- **Why named refusal over repair:** the log is the authority (T12); silently healing a refused log is hidden mutation. The name, the valid prefix, and the untouched log are the honest contract — the user decides what to do with a refused document.
+- **Why kind in the writer:** the grammar already demanded it (v0.9.0 clock law); the transports simply never wrote it. Golem templates did. One missing field was the whole defect chain.
+
+### T24 — closed set, amended: auxiliary surfaces pick their stack by contract
+- **Date:** 2026-08-07
+- **Status:** `proposed` — the user's order of intent (session 2026-08-07); promotion to `agreed` is the user's act.
+- **Decision:** T1's closed set is amended, not loosened. The document core — grammar, algebra, fold, event log, server edge — stays TypeScript (strict) + Rust, and nothing else. The surfaces *around* the product (game clients, Unreal-side rendering pipelines, commerce backends, marketing sites, studio tooling) are free to use any stack, but only across a named contract: they may read emitted artifacts and speak the documented sync protocol; they never define the document. A surface that must add a node type, a rule, or a refusal reason to the core has lost the boundary and is rejected until the core says it can.
+- **Why by contract:** every added language is still a second definition of the document and a second place for it to drift (T1's why holds unchanged). The amendment buys the studio width without letting auxiliary work rename the moat — one model, gate discipline, offline log. This is the reconciliation of "the document stays one" with "the studio builds wide": wide happens outside the boundary, cheap and fast; the boundary itself stays narrow and gated.
+- **Why not a looser set:** the ambition (24/7 design studio, commerce with Unreal-class rendering, mobile games) is exactly the pressure that drifts cores — each surface asks for "one small change in the document." The contract form names the refusal point in advance so those asks are answered with the boundary, not with a schema edit.
+
+### T25 — Effect.ts as the installed effect system, TS surface only
+- **Date:** 2026-08-07
+- **Status:** `proposed` — recommendation; promotion to `agreed` is the user's act.
+- **Decision:** the inspiration list (Haxe, Nim, OCaml, Scala, ScyllaDB/SQLite, Elixir, Gleam) is vocabulary, not new compilers. Where those languages encode: ML-grade exhaustiveness (OCaml/Haxe — already the refusal culture of the grammar), explicit errors with no hidden state (Gleam — already Constructive Modeling), effect systems and structured concurrency (Scala/ZIO, Elixir/OTP) — the installed TS-native form is Effect.ts, and it is a candidate only for the TypeScript surface layer (transports, shell, adapters, session orchestration), never the Rust core. Adoption is gated: a proposed seam must show the pure function it replaces, a red-first test, and a `pnpm check`-clean diff; Effect is not added speculatively. Fault tolerance is still bought with the append-only log and pure replay (T1's note unchanged) — Effect does not become a second supervisor.
+- **Why the surface and not the core:** the Rust core's whole value is one deterministic implementation; an effect system inside it would add a second execution model where the log already answers failure. The TS layer is where concurrency, retries, and cancellation actually live, and where Effect's compile-checked plumbing pays.
+- **Why gated:** the repo's runtime dependency posture is near-zero on purpose (package.json ships only Tauri plugins). Every Effect module added is borrowed discipline; it must earn its place per seam, not arrive as a framework blanket.
+
+### T26 — the factory's database seam: PocketBase; the document never touches it
+- **Date:** 2026-08-07
+- **Status:** `proposed` — recommendation; promotion to `agreed` is the user's act.
+- **Decision:** three stores, one choice. (1) The document's memory stays the append-only log — Rust on disk (Tauri fs) and IndexedDB (Dexie.js) in browser; the relay store stays the Rust ledger (T20). (2) The factory's business database — accounts, project metadata, the corpus of accepted/refused proposals, eval records, agent sessions, tier/billing — is **PocketBase** (single binary: SQLite + auth + realtime + files, self-hosted), an auxiliary surface under T24. Not Python (second runtime, no gain), not a hosted multi-tenant DB (pulls hosting and config into the launch slice). Heavy corpus compute, when needed, lives in Rust/TS workers; the store stays SQLite. (3) Vercel hosts the publish lane and the day-pass demo face — the front door, never the foundation.
+- **Why PocketBase:** the "medium butcher shop" test — one binary replaces framework + DB + auth + storage; schema is files; realtime is free; self-hosted keeps the factory offline-friendly and the data in the owner's hands. Fast because it is boring.
+- **Why the separation is the law, not an opinion:** the document is the product; a business database that ever becomes canonical for the document is a second definition of it. The seam is named so the boundary holds when the factory grows.
+
+### T27 — the self-healing law: the log never heals itself; everything else does by replay, proposal, or platform
+- **Date:** 2026-08-07
+- **Status:** `proposed` — recommendation; promotion to `agreed` is the user's act.
+- **Decision:** fault tolerance is bought with the append-only log and pure replay (T1 note), extended into five healing layers. L0: the log never heals itself — no hidden mutation (T12), the refusal name is the diagnosis. L1: projections (canvas, code view, emitted output, viewports) heal by replay — flush a register and recompute from memory; repair is a recompute and is free. L2: the face survives refusal (T23, built). L3: convergence heals divergence — full-log exchange (T20), LWW, losing writes stay journaled; a stale replica heals by pulling the whole log. L4: agentic repair — the farm proposes repairs as typed events, accepted/refused by the same system; healing is a proposal, never a mutation. L5: platform uptime — Erlang-style supervision applies to the farm's runtime (agent workers, transports), never the document; boring platforms (PocketBase backups, Vercel redeploys, valoricd health checks) carry the rest.
+- **Uptime doctrine (SRE translated):** the error budget, not 100% uptime — "100% to the client" means determinism of output, not infinite availability; red gates spend the budget, the ladder earns it back. Monitoring has three outputs: alerts (human acts now, rare), tickets (the farm triages), logging (nobody reads; the product is a log, so this is free). On-call is the farm's; a human is paged only past the budget. Playbooks are the named-refusal list (~3x MTTR improvement, SRE-measured). Postmortems are typed documents with logs, blame-free, action items journaled. MTTR is replay.
+- **Why the layers and not a supervisor:** an OTP supervisor restarts a process; it does not restore a document. The document's memory is healed by replay (L1–L3) and by proposal (L4); only the farm's *runtime* gets process supervision (L5). The distinction keeps the document canonical and the healing honest — nothing ever fixes the log except a journaled, refused-or-accepted proposal.
+
+### T28 — repo topology: three independent repos, sync by contract, never submodules
+- **Date:** 2026-08-07
+- **Status:** `proposed` — recommendation; promotion to `agreed` is the user's act.
+- **Decision:** `valoric-typescript` is the ship and the only repo the factory works in full-time. `~/Desktop/valoric` (Haxe) remains the kernel authority and demo forest — read-only from the ship by law. `~/Desktop/clojure-valoric` remains the lab — visited only for a named R&D question (Lean verification venue, constraint-solver prototype); proven ideas land in the ship as Rust/TS and nothing flows back. **No git submodules between them, ever** — the three trees share a direction, not truth; submodule mechanics are a merge ritual that creates a second definition (T1's drift machine). Sync is by contract (T24/T25), never by git plumbing. An umbrella repo, if ever wanted, holds three independent dirs with no pointers — optics, not architecture.
+- **Resource allocation (user):** time goes to judgment windows (morning/evening), decisions (fuel, patient, pricing), and the face. Not to parallel codebase maintenance.
+- **Supermemory:** the product includes the corpus venue — log as memory, document DAG as the network graph, cross-project accepted/refused corpus with just-in-time semantic retrieval (Anthropic context-engineering doctrine applied to the factory). Lives in the factory DB seam (T26), far side of the ladder.
+
+### T29 — MCP-everything doctrine + the gated agent stack (Zod yes, LangGraph at rung 08)
+- **Date:** 2026-08-07
+- **Status:** `proposed` — recommendation; promotion to `agreed` is the user's act.
+- **Decision:** every venue ships as an MCP server: `valoric-mcp` (the document: read/propose/refuse/replay events, drive the three verbs — agents touch the log, not a canvas), `corpus-mcp` (supermemory retrieval over accepted/refused history), `factory-mcp` (consultations, Braintrust, capacity), `gates-mcp` (status, evals, public ledger). Any agent (Claude, Codex, Cursor, Windsurf) plugs in over one standard protocol; the deep tool — the log — is the surface none of them can expose.
+- **Zod: adopted now** at every TS boundary (MCP tool schemas, import payloads, eval outputs) — the constructive-modeling parse boundary in library form; strict-TS native, closed-set clean.
+- **LangChain/LangGraph: rung-gated, not adopted now.** The document log is the graph (built); XState is the process (mandated). LangGraph-js enters only if rung 08's red test (agent builds an app from a prompt) proves the raw log+FSM+Effect-seam discipline insufficient for multi-agent orchestration — then under T25's gate: replaces a pure function, red-first, pnpm check-clean. Nothing from "and all of that" enters before a rung needs it.
+- **Provenance: native, not installed** — the append-only log already is the provenance; every proposal carries its history; the corpus remembers; gates print what they proved.
+- **Why MCP and not a custom protocol:** agents already speak MCP; a custom API would be a second protocol and a second definition of the same surface. Speak the standard, expose the document.
+
+### T30 — the projection doctrine: the document is data; every format is a projection
+- **Date:** 2026-08-07
+- **Status:** `proposed` — recommendation; promotion to `agreed` is the user's act.
+- **Decision:** the document is one kind of thing — typed, replayable, deterministic data — and every external format is a projection across a named contract, never the storage. Refusals, so they are not re-argued: **MDX as storage** (embedded JSX is code the log cannot see — T7's refusal in a trench coat; MDX is at most an emit target and an import patient whose unmappable JSX is refused by name); **YAML in the log or wire** (config format, not data format; would break RFC 8785 byte-determinism; allowed only where a boring tool demands it — CI, Vercel); **gRPC/proto** (a second schema language describing the same events is a second definition of the document — T1; the wire stays NDJSON over HTTP, T20); **Pydantic** (Python twin of the Zod boundary, second runtime for a validator the set already has, T29); **LangChain/LangGraph before rung 08** (T29 gate stands). The obligation rides on any future text-in-IR decision: old bytes must fold to the same state (T10/T12).
+- **Why:** "the document is data; formats are projections" is the same law as T24 applied to file formats instead of stacks — every format is a surface, and a surface that becomes canonical is a second definition of the document.

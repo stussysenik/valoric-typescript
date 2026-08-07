@@ -40,6 +40,15 @@ pub fn merge_events(a: &str, b: &str) -> String {
     canonical::serialize_log(&merged)
 }
 
+/// The relay (openspec/changes/relay): cache log and client log in, merged
+/// canonical NDJSON out. The same merge law, on the wire — the relay
+/// fabricates nothing and reads no wall clock.
+#[must_use]
+#[wasm_bindgen]
+pub fn relay_sync(cache: &str, client: &str) -> String {
+    crate::relay::relay_sync(cache, client)
+}
+
 #[wasm_bindgen]
 pub fn coalesce_events(log_str: &str) -> Result<String, String> {
     let events = canonical::parse_log(log_str);

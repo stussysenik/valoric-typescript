@@ -1,2 +1,4 @@
 packages:
   - ts/*
+allowBuilds:
+  esbuild: true

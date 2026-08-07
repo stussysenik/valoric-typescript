@@ -10,11 +10,11 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
-  "phase": "product-horizon 2026-08-07: Wave E motion slice closed — motion timeline editing (agent D, task 51): the TS seam (ts/motion/index.ts) is the typed boundary — parseMotion refuses tokens outside the closed sets (curve 0..=3, at >= 0, duration > 0), evaluateMotion mirrors core motion_value (FX 4096 fixed point, pinned quarter-point literals), createMotionOp/updateMotionOp/removeMotionOp journal as one gesture via journalOp, gated before append, undoable across the DAG, replayable from a reload; the canvas preview reads the same typed motion the core evaluates (parity pinned against evalAt; the v0.3.0 absence gate keeps the eased read inlined in render.ts). Browser E2E on :4173: create -> edit duration/curve -> undo -> trigger -5 refused invalid_motion_at in the status line, zero bytes -> reload replays byte-exactly; console clean. Then Wave F first slice closed — adapter registries (agent B). ts/adapters/registry.ts is the closed index of every target and provider language: react and flutter are implemented entries; svelte, vue, and next are registered emitters, python a registered provider, haxe a registered research interchange — each with a fixture and a contract. validate_state is a WASM binding with a strict TS wrapper validateState, so a fixture is proven to fold to a grammar-valid state. ts/test-registry.ts (6 tests, a verify.sh leg): pinned closed id set, contract/fixture completeness, fixtures fold validateState-clean, implemented emitters byte-deterministic, importSource refuses the unregistered by name (unregistered_source, zero events), the core spells no target id (word-boundary grep, 13 needles, core/src + core/tests). Also closed in the same window: adversarial corpus + sandbox seam (task 54, both legs with calibrated budgets), structural sharing (ledger §3.3, Rc copy-on-write, T18), IR + Universal checkpoints (factory), second-target decision (Flutter). Remaining product-horizon: the Launch checkpoint is the user's verdict; the workbench face closed 2026-08-07 (agent K) — history was the missing sixth surface (undo/redo were palette/keyboard-only; the spec required 'the history panel can inspect prior heads') and now exists as a right dock with Undo as its one dominant action, prior-head inspection through a pure `History::branch`/`state_at` read seam (both legs, core/tests/history.rs 6 tests, ts/test.ts 25 tests, browser E2E: inspect -> undo journals a remove -> redo -> reload holds). The user's screenshot review of the face remains a parked REVIEW sitting.",
+  "phase": "launch horizon 2026-08-07: launch-loop packet closed \u2014 ts/launch.ts runJourney walks acquire -> fold -> preview -> edit -> propose -> accept/refuse -> publish -> reopen as one typed packet; every step proves or refuses by name, a refused step appends zero bytes and the journey continues; the clock is supplied, never read (deterministic under node with the golem tape + memory store). Gate: ts/test-launch.ts 5/5 (prompt leg w:'golem', source leg w:'import', edit leg w:'human' + undoable, refuse leg byte-neutral + named, publish/reopen byte-deterministic + fold-equal + store round trip). Demo: apps/launch/ builds with esbuild via the JS API (browser-leg redirects for node:path/posix and core/pkg -> pkg-web), serves on :4184, browser probe recorded as session evidence (8/8 steps PROVEN, data-path preview, publish -> reopen green line, ramen prompt refuses no_node_to_edit by name, console clean). verify.sh gained the launch-loop leg with a PROVED line; the superseded NOT PROVEN line was replaced by three narrower gaps (visual verdict, latency, live-model leg). Full ./verify.sh PASS exit 0.",
   "next": [
-    "The user's live verdict on the served face (:4173) — then archive completed openspec changes when the user authorizes it.",
-    "A server/relay round trip and the automatic conflict UI (merge is a pure function; the relay is a later change).",
-    "Svelte/Vue importers behind the registered entry points (a markup reader was drafted and removed in-session; the registry contract for each is the obligation a future emitter/importer must meet — still NOT PROVEN)."
+    "The user's live verdict on the served face (:4173) and the rung apps \u2014 rung-01 (python3 -m http.server 4181 --directory apps/rung-01/dist), rung-02 (:4182), rung-03 (:4183), and the launch-loop demo (python3 -m http.server 4184 --directory apps/launch/dist). Then archive completed openspec changes when the user authorizes it.",
+    "Rung 04, the FIRST PATIENT: the user names a real medium codebase (<=50k LOC, ~400 files, own or public) \u2014 WEEK-01 says Tue Aug 11; the proposal is written, the import lane exists, implementation waits on the patient (openspec/changes/rung-04).",
+    "Rung 05, the data-backed list: the resource seam (ts/resource.ts) is built and typed; the rung app (offline-default fetch, loading/error states, refusal named) is specified, not yet built \u2014 the next ladder rung after the patient decision."
   ],
   "parked": [
     {
@@ -35,7 +35,11 @@
     },
     {
       "sitting": "REVIEW",
-      "item": "Workspace shell (ts/workspace/shell.ts + shell.css) now browser-verified end-to-end (boot, drag at exact integer device coords, localStorage persistence, reopen + undo/redo, canvas pixel probe), but the visual verdict — frame fit, shelf, rail, pages — is the user's. Desktop session via the Tauri seam (default_log_path/save_log/load_log) has not run end-to-end."
+      "item": "Workspace shell (ts/workspace/shell.ts + shell.css) now browser-verified end-to-end (boot, drag at exact integer device coords, localStorage persistence, reopen + undo/redo, canvas pixel probe), but the visual verdict \u2014 frame fit, shelf, rail, pages \u2014 is the user's. Desktop session via the Tauri seam (default_log_path/save_log/load_log) has not run end-to-end."
+    },
+    {
+      "sitting": "DECIDE",
+      "item": "The three open questions in openspec/changes/relay/proposal.md: (1) one endpoint where push is pull vs the sibling's offer/ack/pack negotiation (one endpoint, 0.9); (2) whole-log uploads for v0 (accept, 0.85); (3) relay store atomicity tmp + rename, no fsync (accept, 0.8; power-loss atomicity printed NOT PROVEN).. RULED 2026-08-07 by the user: full-log exchange, axum, manual sync trigger, no device attribution (DOCS/DECISIONS.md T20, agreed by user ruling)."
     },
     {
       "sitting": "SCHOLAR",
@@ -49,31 +53,39 @@
   "gates": {
     "verify.sh": {
       "date": "2026-08-07",
-      "unit": "adapter registries (Wave F first slice, agent B): registry.ts closed target index + validateState binding + registry gate leg; verified on a tree that also carries the swarm's Wave E closes (motion timeline editing, adversarial corpus, structural sharing, IR/Universal checkpoints)",
+      "unit": "agent X: the Launch walk caught a real defect \u2014 the face's own Play transport journaled expr/clock without kind: 3, the grammar refused the first commit, and every later boot died uncaught. Fixed red-first: rebuildDag returns the named refusal instead of throwing (boot survives, log byte-neutral, T23 proposed); the transport's clock writes carry kind: 3 when absent (clockFields). Browser-proven both ways. Also completed the parallel relay session's shell.ts seam refactor mechanically and clean-rebuilt the stale core/pkg-web artifact; then agent P closed relay unit 4 end to end: browser E2E (two isolated devices vs a live valoricd, LWW conflict convergence, reload replay, CORS preflight defect found+fixed), FORMAT.md \u00a76, NOT PROVEN rewrites.",
       "exit": 0,
       "tests": [
-        "ts/test-registry.ts: 6/6 (pinned closed id set, contract/fixture completeness, fixtures fold validateState-clean, deterministic emit react+flutter, importSource unregistered_source refusal, core target blindness 13 needles)"
+        "ts/test-persist.ts: 8/8 (new: a kind-less clock log boots with the named refusal, valid prefix in the DAG, log byte-neutral)",
+        "Browser (chrome-devtools, :4173): corrupt doc boots ALIVE with 'replay refused missing_kind: expr/clock', 43 events byte-stable; fresh doc Play journals {\"kind\":3,\"value\":\u2026}, commits valid, reloads clean",
+        "All other legs green incl. relay (core law, server, seam) and golem 10.0% (2/20) unchanged",
+        "cargo test -p valoric-relay: 12 handle-level + 2 live (round_trip spawns valoricd over real HTTP)",
+        "cargo test -p valoric-core --test relay: both legs, pinned fingerprint",
+        "ts/test-relay.ts: 11/11 (pure law + Call seam + describeMerge readout)",
+        "server/tests/relay.rs: CORS preflight full allowance set pinned"
       ],
       "ran": [
-        "full ./verify.sh — exit 0: pnpm check, all TS legs incl. registry PROVED line, cargo clippy/test all green, wasm both legs, flutter emit + build bundle, surface served :4173, golem rejection 10.0% (2/20) unchanged"
+        "full ./verify.sh exit 0: pnpm check, all TS legs, clippy -D warnings, cargo test --workspace, wasm-pack node+web, flutter, surface served :4173",
+        "full ./verify.sh \u2014 exit 0, 60 PASS legs, 4 relay PROVED lines, golem rejection 10.0% (2/20)"
       ],
       "skipped": []
     },
     "factory": {
       "date": "2026-08-07",
-      "unit": "product-horizon: Finish the professional workbench face.",
+      "unit": "launch-loop: 3.1 The launch-loop leg is wired into `verify.sh` by the session with",
       "exit": 0,
       "tests": [],
       "ran": [
-        "./verify.sh"
+        "bash -lc 'grep -q \"launch loop\" verify.sh'"
       ]
     }
   },
   "not_proven": [
-    "Power-loss atomicity (no fsync policy) and multi-process appenders to one file.",
+    "Power-loss atomicity (no fsync policy) and multi-process appenders to one file \u2014 durable log and relay store, same honesty gap.",
     "Desktop persistence end-to-end: the Tauri seam is compiled and seam-tested, but no desktop session has run.",
-    "A server/relay round trip and an automatic conflict UI (merge is a pure function; the relay is a later change).",
-    "The face: REVIEW sitting — verified mechanically in a real browser, but the verdict is the user's."
+    "Relay: concurrent syncs (one connection at a time), TLS/auth/public binding (bind law is a user gate), auto-sync on settle (manual act, T20).",
+    "Rung browser verdicts: mounts were probed in a real browser and reported as session evidence (rung-01 probe.png in dist, click/journal/reload/undo E2E on :4182, play/drag E2E on :4183), but the visual verdict is the user's (Face Law).",
+    "The face: REVIEW sitting \u2014 verified mechanically in a real browser, but the verdict is the user's."
   ],
   "roadmap": "DOCS/ROADMAP.md"
 }

@@ -33,7 +33,9 @@ export function closeTask(markdown: string, task: FactoryTask): string {
 }
 
 export function declaredGate(markdown: string, task: FactoryTask): string {
-  const lines = markdown.split('\n').slice(task.line, task.line + 4);
+  // Spec labels wrap prose at ~70 chars; the gate's Verify line may sit up to
+  // ten lines below the task line (label + continuation + blank line).
+  const lines = markdown.split('\n').slice(task.line, task.line + 10);
   const verify = lines.find((line) => /^\s*-?\s*Verify:\s+`[^`]+`/.test(line));
   const command = verify?.match(/`([^`]+)`/)?.[1];
   if (command === undefined) throw new Error(`task has no nearby Verify command: ${task.label}`);

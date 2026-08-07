@@ -157,10 +157,34 @@
     unregistered by name (`unregistered_source`, zero events appended); the
     core spells no target id — word-boundary grep over 13 needles
     (react, flutter, svelte, vue, python, haxe, expo, lua, gsap, origami,
-    widget, jsx, nextjs) across `core/src` and `core/tests`. The svelte/vue
-    import reader (ts/adapters/markup/, tags.ts) is a parallel slice in flight
-    and will register through the same registry. T16-adjacent: `next` is
-    pinned as `nextjs` because `Iterator::next` is Rust std, not the framework.
+    widget, jsx, nextjs) across `core/src` and `core/tests`. T16-adjacent:
+    `next` is pinned as `nextjs` because `Iterator::next` is Rust std, not
+    the framework.
+- [x] Svelte/Vue importers behind the registered entry points.
+  - Acceptance: a .svelte and a .vue single-file component import as document
+    writes with named refusals; each emitted tree is deterministic and
+    re-imports to the same document events.
+  - Verify: `node --experimental-strip-types --test ts/test-svelte-vue.ts ts/test-registry.ts`
+  - Evidence: `ts/adapters/markup/` holds the shared dialect reader — the
+    closed markup vocabulary (svelte: `{#...}` blocks, `on:`-style
+    directives, single braces; vue: `v-`/`:`/`@` directives, double braces,
+    transparent `<template>`) — and the two importers behind `svelteImporter`
+    / `vueImporter` registry entries (import.ts-style plan/append, one
+    gesture via mark_open..mark_close, `w: "import"`). Refusals are named by
+    construct: `element:<tag>`, `component:<Name>`, `directive:<key>`,
+    `expression`, `block`, `text`, `style.<key>`, `attr:<key>` — nothing is
+    dropped and nothing is guessed. `ts/adapters/svelte/emit.ts` +
+    `ts/adapters/vue/emit.ts` emit one deterministic single-file component
+    per node path (geometry as inline px style, children as imports), so a
+    representable leaf re-imports through the same importer to the same
+    document events and an emitted tree's component references are refused by
+    name, never dropped. `ts/test-svelte-vue.ts` (7 tests, a verify.sh leg):
+    brownfield fixture imports with zero refusals, folds grammar-valid
+    (`validateState`), emits deterministically; the honest round trip
+    (leaf re-import == same events; emitted tree names its components);
+    `ts/test-registry.ts` grew to 9 tests (svelte/vue refusal sets pinned by
+    construct). The registry now routes both dialects through the same
+    `importSource` dispatch the react importer takes.
 
 ## Checkpoints
 

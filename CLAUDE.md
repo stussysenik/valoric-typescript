@@ -138,3 +138,36 @@ encoded below, so a fresh session inherits the habit instead of re-deriving it.
   unrepresentable, boundaries parse, obligations ride in types.
 - Velocity is the moat. A change that makes the next ten changes slower is negative
   value even if it demos tonight.
+
+## 12. Derivation — nothing is born from nothing
+
+Every creation derives from a source: a template, an import, a remix of an existing
+document, or a prior generation — never a blank slate with hope. The derivation chain
+(source → remix → result) is journaled in the log like any other fact: the history of
+an artifact includes where it came from, and the corpus remembers every fork. Remix is
+a first-class verb — rethink and reimagine are remixes with intent. Depth is inherited:
+a remix of a gated template starts at the template's depth, which is how generated
+output reaches substantial (thousand-LOC-class) artifacts by construction rather than
+by hope. When a generation is refused, the refusal names the layer (structure, content,
+design system, style, motion) and the source that failed it. The corpus is the weight
+update: every accept, refuse, and remix journals preference data that tunes the next
+generation. This is why the factory compounds — every creation is a point on a family
+tree, and the tree is memory.
+
+## 13. Robust by default — fragility is a refusal, never a target
+
+Every artifact the factory produces is robust by default: grammar-valid by
+construction, no unhandled states (positive space), deterministic publish,
+named refusals at every boundary, offline-first, replay-verified, and either
+gate-green or honestly `NOT PROVEN` — never silently fragile. Generated apps are
+depth-gated (component count, full generation ladder, zero unnamed refusals)
+before they are delivered. "Robust" is not a quality pass; it is the default
+state of anything that ships from this tree.
+
+## 14. The voice of this tree
+
+Every `.md` in this tree must hand its reader — human or agent — the house voice
+immediately: short declarative sentences, the falsifiable claim up top, the
+decision and the why together, `NOT PROVEN` where unproven, the law cited by
+name (T-number, §-number). A doc that does not immediately connote the voice,
+the stakes, and the next action is a defect, not a draft.

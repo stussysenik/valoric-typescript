@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>rung-03 — animated hero</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0e1015;
+        --panel: #1a1d24;
+        --panel-2: #232732;
+        --line: #2c3240;
+        --text: #d7dbe4;
+        --muted: #8b93a5;
+        --accent: #4f8cff;
+        --accent-dim: #2f5bb8;
+        --danger: #ff5c5c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      .rung03 {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        padding: 12px;
+        gap: 10px;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .brand {
+        color: var(--muted);
+        letter-spacing: 0.04em;
+        margin-right: auto;
+      }
+      .btn {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--text);
+        border-radius: 6px;
+        padding: 5px 14px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .btn:hover:not(:disabled) {
+        border-color: var(--accent);
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .clock-readout {
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 10px;
+        min-width: 96px;
+        text-align: right;
+      }
+      .stage {
+        flex: 1;
+        position: relative;
+        background: radial-gradient(1200px 600px at 50% 0%, #161a22 0%, var(--bg) 60%);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .hero {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+        box-shadow: 0 12px 40px rgb(79 140 255 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.22);
+        transition: none;
+      }
+      .timeline {
+        position: relative;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 14px 10px 8px;
+      }
+      .ruler {
+        position: relative;
+        height: 28px;
+        cursor: ew-resize;
+        touch-action: none;
+      }
+      .track-range {
+        position: absolute;
+        top: 6px;
+        height: 16px;
+        border-radius: 4px;
+        background: rgb(79 140 255 / 0.18);
+        border: 1px solid rgb(79 140 255 / 0.55);
+      }
+      .playhead {
+        position: absolute;
+        top: -4px;
+        bottom: -4px;
+        width: 2px;
+        background: var(--accent);
+        pointer-events: none;
+      }
+      .playhead::before {
+        content: '';
+        position: absolute;
+        top: -3px;
+        left: -4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .ticks {
+        position: relative;
+        height: 16px;
+      }
+      .tick {
+        position: absolute;
+        top: 0;
+        width: 1px;
+        height: 5px;
+        background: var(--line);
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .tick.major {
+        height: 9px;
+        width: auto;
+        background: none;
+        padding-left: 1px;
+        transform: translateX(-1px);
+      }
+      .boot-refusal {
+        margin: 40px auto;
+        max-width: 560px;
+        padding: 24px;
+        background: var(--panel);
+        border: 1px solid var(--danger);
+        border-radius: 8px;
+      }
+      .boot-refusal h1 {
+        font-size: 16px;
+        margin: 0 0 8px;
+      }
+      .boot-refusal p {
+        color: var(--muted);
+        margin: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/main.tsx"></script>
+  </body>
+</html>

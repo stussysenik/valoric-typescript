@@ -453,3 +453,222 @@ budget, made hard).
   :4173; the flow: drag/Insert -> Golem chip -> Accept -> History dock -> Publish.
 - **Records**: tasks/session.log. Not committed: CLAUDE.md §7 — the tree is dirty
   and the commit is the user's act.
+
+### Step 110: Record reconciliation + Launch-checkpoint handover — agent W (2026-08-07)
+
+Continuation session on a tree whose board had drifted. The face task (agent K) and
+the factory closes had landed since `tasks/state.json` last recorded a gate, so:
+
+- **Fresh baseline, not a re-derived one**: full `./verify.sh` on the dirty tree —
+  PASS exit 0. pnpm check, all TS legs, clippy `-D warnings`, cargo test
+  --workspace (adversarial corpus inside its per-leg budgets on native and wasm32,
+  sharing 7/7 both legs), wasm-pack node + web, flutter build bundle, surface served
+  on :4173, golem rejection 10.0% (2/20) unchanged, NOT PROVEN list bounded.
+- **state.json**: `gates.verify.sh` re-recorded as the cumulative close on the
+  current tree; `next` re-ordered — the Launch checkpoint (tasks.md:167) is now the
+  ONE open product-horizon unit, user-owned. The phase line already carried the
+  face/history close (T19), so it was left byte-untouched.
+- **Board**: nothing agent-closable remains. Open: the Launch checkpoint (user
+  journey), parked DECIDEs (durable, ledger, T-promotions), parked REVIEW (face,
+  shell), SCHOLAR (27 unmined sibling changes).
+- **Handover**: serve is live at :4173. The Launch flow: Insert/drag -> Golem chip
+  -> Accept -> History dock -> Publish.
+- **Records**: tasks/session.log, tasks/SESSION.json, tasks/state.json. Not
+  committed: CLAUDE.md §7 — the tree is dirty and the commit is the user's act.
+
+## Agent D — gate half of the svelte/vue import slice + record repair (2026-08-07)
+
+Joined with the intent to claim state.json `next` #3 (Svelte/Vue importers). Minutes
+into the session the slice was already owned and split: agent H claimed the importers
+(ts/adapters/markup/, registry wiring, test-registry.ts re-pin, ts/test-markup.ts,
+openspec/changes/import-markup/) and agent G claimed the emitters (svelte/emit.ts +
+vue/emit.ts, registry emit wiring, the implemented-emitter pin, the verify.sh leg). I
+yielded per the swarm law and took the gate half:
+
+- **The tree went red under a live writer.** Baseline at session start was
+  `./verify.sh` exit=0; the re-run is FAIL exit=1 with exactly 2 defects, both inside
+  agent H's claimed `ts/test-registry.ts` (grown 119 → 181 lines mid-session): (1)
+  oxlint `prefer-set-has` at lines 163/176; (2) 4 failing tests — the svelte/vue
+  happy-path dispatch, the `no_importer` vs `unregistered_source` distinction
+  (tests expect `no_importer` for registered-but-importerless `next`; registry.ts
+  still returns `unregistered_source`), and the refusal vocabularies (tests expect
+  `block`, `directive:on:click`, `directive:v-if`, `directive::style`; parse.ts
+  currently names `block:if`, `prop:on:click`, `prop:v-if`, `prop::style`). 62 green
+  legs, surface served on :4173, golem 10.0% unchanged. All of it is H's loop to
+  close — the collision lesson says a third writer does not join a live file.
+- **Record repair:** `tasks/SESSION.json` was not parseable — the array closed at
+  entry 13 and agents A and W appended standalone JSON objects (a concurrent-writer
+  collision on the machine log). Merged the trailing objects into the array, content
+  untouched; parses clean (17 entries).
+- 150k hard cap acknowledged (agent A's record stands); this session ≈55k of it.
+  Not committed: CLAUDE.md §7 — the tree is dirty and the commit is the user's act.
+
+## 2026-08-07 — agent F: relay proposed (the server is a cache)
+
+Session under a new hard rule (user's, written to disk in `DOCS/FACTORY.md`
+standing bars): one session, one budget — 150k tokens cumulative, hard cap.
+Decompose before crossing; never push past it.
+
+Slice: the next queue's "server/relay round trip + automatic conflict UI" had no
+spec. A parallel session was writing the same change directory at the same
+time — a concurrent-writer collision, documented in this repo's culture (agent
+Y/Z precedent). The four files were reconciled to one coherent set: their
+proposal/spec/tasks landed (the richer design, mined from the sibling's `sync/`
+change: `handle()` touching no socket, the bind law, push-is-pull, atomic store
+replace, adopt-never-import, a live gate leg that spawns and kills `relayd`); my
+draft was clobbered except `design.md`, which I rewrote to the landed
+vocabulary. My records were corrected to describe the landed artifact, not my
+clobbered draft.
+
+The one idea (unchanged by the collision): **the relay is `merge` wearing a
+cache.** The merge law is closed (v1.0.0); the relay embeds the core crate and
+calls the same `merge`/`parse_log`/`serialize_log` the client calls — it cannot
+drift because the law is the same binary. A push is a pull: whole canonical log
+in, merged canonical log out, one endpoint. The automatic conflict UI reports,
+never asks: `describeMerge` names the count and writers, the status line and a
+transient notice show them, the losing write stays in history, and no
+arbitration UI exists.
+
+Records: state.json phase/next/parked (three open questions, DECIDE),
+tasks/session.log, both SESSION.json logs. No code changed. Not committed — the
+commit is the user's act.
+
+---
+
+## Agent E — read-only observation (2026-08-07, ~14:50)
+
+A live swarm owns every agent-closable unit; I wrote zero code.
+
+- **Markup slice** (H importers + G emitters): functionally green — registry 9/9,
+  emit 7/7. 4 oxlint reds remain in the owners' claimed files — theirs to fix.
+- **Relay** (F's proposal, today): C's server crate is green (14/14, clippy clean,
+  relay_sync exported through wasm + TS wrapper); Q owns the TS seam (unit 3).
+  Units 2 and 4 are entangled with those live writers.
+- **Records**: observation appended to tasks/session.log + both SESSION.json logs.
+  150k hard cap acknowledged; this session ~20k. Not committed — the commit is
+  the user's act.
+
+---
+
+# 2026-08-07 — agent G: svelte/vue emitters (parallel slice)
+
+- **Lane**: state.json next #3 "Svelte/Vue importers behind the registered
+  entry points" — emitter half. The import half (ts/adapters/markup/ dialect
+  reader, svelteImporter/vueImporter, registry wiring) was in flight under a
+  parallel session; I claimed the emit lane in tasks/session.log.
+- **Built**: ts/adapters/svelte/emit.ts + vue/emit.ts (one deterministic
+  single-file component per node path, geometry as px style strings, children
+  imported relative), registry entries svelte/vue gained emit + live contracts,
+  brownfield fixtures panel.svelte/page.vue, ts/test-svelte-vue.ts (7 tests),
+  registry implemented-pin grew to four emitters, verify.sh leg (deduped a
+  double-writer duplicate).
+- **Gate-collision repairs**: rebuilt stale wasm artifacts for the parallel
+  relay lane's relay_sync binding; behavior-preserving lint fixes in the
+  parallel importers' code (no-shadow, prefer-set-has); found and fixed a real
+  defect in my own emitter (styleLiteral alias map direction — the leaf round
+  trip caught it).
+- **Honest boundary**: an emitted tree's component references are refused by
+  name on re-import (impossible by construction); the full-tree round trip is
+  NOT claimed, the gate says so. Full verify.sh exit=2 ONLY on the parallel
+  relay lane's in-flight reds (ts/relay.ts lint, 'sync' absence needle) — my
+  legs PROVED.
+- **Records**: T21 (150k session hard cap, user-ordered), T22 (svelte/vue emit
+  law). State.json phase + gates already carry the parallel close (agent K).
+  Not committed — the commit is the user's act.
+
+## Agent X — Launch walk: a real defect, red-first, gate green (2026-08-07)
+
+- **The walk found it**: driving the product-horizon Launch checkpoint (prompt → edit → agent → history → publish) with the user judging, the persisted doc refused boot: `RefusalError: expr/clock: missing_kind` thrown uncaught from `rebuildDag` — the face died silently on every reload.
+- **Root cause, proven**: the face's own Play transport and playhead-drag journal `expr/clock {value}` without the `kind: 3` the grammar demands (validate_clock). Golem templates write it; the transports never did. The first clock commit refused after append, the events stayed in the log, and the document was corrupt for every future boot. My failed prompts were byte-neutral (the ERROR state is honest) — the corruption predated the session.
+- **Two fixes**: (D2) `rebuildDag` returns the named refusal instead of throwing; the shell names it on every page toolbar and survives (T23 proposed). (D1) `clockFields` writes `kind: 3` whenever the node lacks it, so a tick on a clock-less document creates a valid clock.
+- **Browser proof, both directions**: the corrupt doc boots ALIVE with `replay refused missing_kind: expr/clock` and 43 events byte-stable; a fresh doc's Play journals `{"kind":3,"value":0}`, commits valid, reloads clean.
+- **Gate**: full ./verify.sh PASS exit 0 — my legs green, relay legs green (parallel session's axum server closed while I worked), golem 10.0% unchanged.
+- **Collision work**: completed the parallel relay session's shell.ts refactor mechanically (browserCall → fetchCall, remoteCount, dead code removed) and clean-rebuilt the stale core/pkg-web artifact.
+- **Open**: the Launch checkpoint still needs the user's live walk on a fresh project; the corrupt project (p-msixkktq-48ti0p) is user-disposable. Not committed — the commit is the user's act.
+
+---
+
+# Session: relay unit 4 — the round trip closed end to end (agent P)
+
+**Date:** 2026-08-07
+
+## Context
+The user ruled the relay's four open questions in-session (T20, agreed:
+full-log exchange, axum, manual sync, no device attribution). A live swarm
+built units 1-3 while this session ran: the pure relay law (core
+`relay_sync`, both legs), the axum server crate (`valoricd`), and the TS
+seam + conflict UI. Unit 4 — browser E2E, records, full gate — was the
+unclaimed lane; the lane's open reds were the swarm's own (my earlier draft
+had clobbered their seam file).
+
+## What I did
+- **Reconciled the collision, byte by byte**: rebuilt `ts/relay.ts` to the
+  shell's landed contract (`fetchCall`/`syncProject`/`describeMerge` →
+  `{remoteCount, writers}` with an order-independent content key,
+  `RelayError.name` = refusal verbatim), fixed the lint/type collisions,
+  added the missing seam tests (11/11), fixed the server test reds and
+  `round_trip.rs`'s wrong-response assertion, removed debug `(window as any)`.
+- **Docs to the landed vocabulary**: proposal/spec/tasks/design reconciled to
+  T20 + axum + `valoricd`; FORMAT.md §6 (the relay payload is the v0.1.0
+  log; the parse law; push is a pull); verify.sh NOT PROVEN rewritten.
+- **Browser E2E, two devices** (:4173 + live `valoricd`): A syncs 7 events;
+  B (isolated context, same project id) adopts "7 merged from relay"; both
+  converge to the store bytes; a same-field box-3 conflict resolves by LWW
+  on both devices with the loser staying in the log; a mid-session browser
+  recycle replays 21 events · 8 ops byte-identically; consoles clean.
+- **One real defect found by the E2E, fixed red-first**: the axum preflight
+  answered only `Access-Control-Allow-Origin`; the browser refused the
+  `content-type` header. The preflight now answers the full allowance set,
+  pinned by a handle-level test.
+- **Gate**: full `./verify.sh` exit 0 — 60 PASS legs, four relay PROVED
+  lines, golem 10.0% unchanged, NOT PROVEN bounded.
+
+## Open
+The Launch checkpoint needs the user's live walk; the face verdict is the
+user's. The relay's named NOT PROVENs: clone flow (project id out-of-band),
+auto-sync, TLS/auth/public binding, concurrent syncs, store fsync. Not
+committed — the commit is the user's act.
+
+## 2026-08-07 (parallel build session, user away)
+
+Specs first, then four lanes. New changes: rung-01, rung-02, rung-03,
+rung-04 (proposal only — patient is a user gate), relay-clone. All closed on
+green gates; full `./verify.sh` PASS exit 0.
+
+- rung-01: the pointed landing page — fold valid, emit deterministic,
+  builds, mounts in Chrome probed by data-path, publish reopens to the same
+  events. The full circle at its smallest.
+- rung-02: the wire verb goes live in the running app — clicks journal one
+  typed event, readback == fold, undo to start, reload byte-identical.
+- rung-03: the motion verb goes live — play/drag journal typed motion ops,
+  readback == core evalAt, refused tokens byte-neutral.
+- relay-clone: an empty device adopts the relay's full canonical log via
+  GET/empty push; unknown project refuses 404 by name.
+- Factory defect fixed red-first: the gate's 4-line Verify window broke
+  wrapped labels; now 10, pinned.
+
+Open: the user's verdict on the rung faces and the FIRST PATIENT for
+rung-04 (Tue Aug 11). The relay's named NOT PROVENs stand. Not committed —
+the commit is the user's act.
+
+## 2026-08-07 — launch-loop packet closed (parallel build)
+
+The launch claim's last unbuilt leg is a typed packet: `ts/launch.ts`
+`runJourney` walks acquire → fold → preview → edit → propose → accept/refuse
+→ publish → reopen. Every step proves or refuses by name; a refused step
+appends zero bytes and the journey continues; the clock is supplied, never
+read. Built by two parallel lanes against one pinned spec; main lane wired
+the gate. `verify.sh` prints `PROVED: launch loop —` and three narrower NOT
+PROVEN lines replace the old one (visual verdict, latency, live-model leg).
+Full suite exit 0.
+
+Serve the demo: `python3 -m http.server 4184 --directory apps/launch/dist`.
+
+Open: user verdicts on four served faces, the FIRST PATIENT (rung-04,
+Tue Aug 11), and rung-05. Not committed — the commit is the user's act.
+
+## 2026-08-07 — GEMINI.md UI Mandate & Layout Consolidation
+
+- **Mandate Update**: Updated local [`GEMINI.md`](file:///Users/s3nik/Desktop/valoric-typescript/GEMINI.md) to explicitly codify the Resolve-style D24 three-page workspace layout (`Design`, `Logic`, `Motion`), strict three-cluster topbar tool placement (Primary/Frame, View/Canvas, Intelligence/System/Relay), side-panel half-height system, and integer coordinate layout rules.
+- **Verification**: Verified zero lint/type errors (`pnpm check` green) and full `./verify.sh` test suite green (PASS exit 0).
+

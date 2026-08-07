@@ -64,6 +64,7 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   fi
   run 'TypeScript test (responsive constraints)' node --experimental-strip-types --test ts/test-responsive.ts || ts_ok=0
   run 'TypeScript test (factory records)' node --experimental-strip-types --test ts/test-factory.ts || ts_ok=0
+  run 'TypeScript test (launch factory protocol)' node --experimental-strip-types --test tasks/test-protocol.ts || ts_ok=0
   run 'TypeScript test (hot reload: mixed settled edits)' node --experimental-strip-types --test ts/test-hot-reload.ts || ts_ok=0
   if run 'TypeScript test (adversarial seam: bounded eval on the browser leg)' node --experimental-strip-types --test ts/test-adversarial.ts; then
     printf '  PROVED: bounded computation, browser leg — hostile graphs (deep chains, cycles, unknown tokens) terminate with a number or a named refusal within a wall-clock budget through the pkg-web binding (product-horizon)\n'
@@ -71,7 +72,42 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
     ts_ok=0
   fi
   if run 'TypeScript test (adapter registry: closed set + fixtures + blindness)' node --experimental-strip-types --test ts/test-registry.ts; then
-    printf '  PROVED: adapter registry — every target and provider language is a registry entry with a fixture and a contract; every fixture folds to a grammar-valid state; implemented emitters (react, flutter) are deterministic; import dispatch refuses the unregistered by name; the core spells no target id (product-horizon)\n'
+    printf '  PROVED: adapter registry — every target and provider language is a registry entry with a fixture and a contract; every fixture folds to a grammar-valid state; implemented emitters (react, flutter, svelte, vue) are deterministic; import dispatch refuses the unregistered by name; the core spells no target id (product-horizon)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'TypeScript test (svelte/vue: import + emit + round trip)' node --experimental-strip-types --test ts/test-svelte-vue.ts; then
+    printf '  PROVED: svelte/vue — a brownfield .svelte and .vue single-file component imports through the registry with zero refusals, folds to a grammar-valid state, and emits one deterministic file per node path; a representable leaf re-imports to the same document events; an emitted tree names its component references (product-horizon)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'Rung 01 build (emit + bundle)' bash apps/rung-01/build.sh && run 'TypeScript test (rung 01: pointed document round trip)' node --experimental-strip-types --test ts/test-rung-01.ts; then
+    printf '  PROVED: rung 01 — the pointed document folds grammar-valid, emits deterministically, the emitted app builds and serves, and the publish artifact reopens to the same document events (openspec/changes/rung-01)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'Rung 02 build (emit + bundle)' bash apps/rung-02/build.sh && run 'TypeScript test (rung 02: interactive round trip)' node --experimental-strip-types --test ts/test-rung-02.ts; then
+    printf '  PROVED: rung 02 — a click in the running emitted app journals one typed event on the same document, folded state agrees with the runtime readback, undo replays to start, reload replays byte-identically, an unwired click is refused by name (openspec/changes/rung-02)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'Rung 03 build (emit + bundle)' bash apps/rung-03/build.sh && run 'TypeScript test (rung 03: animated hero round trip)' node --experimental-strip-types --test ts/test-rung-03.ts; then
+    printf '  PROVED: rung 03 — a play or playhead drag in the running emitted app journals typed motion ops on the same document, the frame readback equals the core'\''s evalAt at the same clock, undo replays to the pre-drag timeline, reload replays byte-identically with a clean boot, and a refused token changes no byte (openspec/changes/rung-03)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'Launch loop build (journey demo)' bash apps/launch/build.sh && run 'TypeScript test (launch loop: the journey round trip)' node --experimental-strip-types --test ts/test-launch.ts; then
+    printf '  PROVED: launch loop — one typed packet walks acquire -> fold -> preview -> edit -> propose -> accept/refuse -> publish -> reopen: a prompt (golem tape) or a registry source journals w:"golem"/w:"import", the state folds grammar-valid, the preview emits deterministically, a human edit journals w:"human", a proposal is validated before append, a refused step is byte-neutral and named and the journey continues, publish is byte-deterministic, and the artifact reopens to the same state; the journey log survives the store it wrote (openspec/changes/launch-loop)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'TypeScript test (relay seam: relaySync over the wasm export)' node --experimental-strip-types --test ts/test-relay.ts; then
+    printf '  PROVED: relay seam — relaySync posts cache and client logs through the wasm export: the response contains no fabricated event, is canonical, equals the local merge byte for byte, is order-independent, re-syncs idempotently, and an empty push is a pull (openspec/changes/relay)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'TypeScript test (relay clone: an empty device names a project and adopts its full canonical log)' node --experimental-strip-types --test ts/test-relay-clone.ts; then
+    printf '  PROVED: relay clone — a device with an empty log names a project and adopts its full canonical log through the same reopen path a sync uses; an unknown project refuses by name with zero bytes; push-is-pull holds at the identity (openspec/changes/relay-clone)\n'
   else
     ts_ok=0
   fi
@@ -144,6 +180,21 @@ fi
 if run 'cargo test --test sharing (structural sharing)' cargo test --test sharing && [ "$fail" -eq 0 ]; then
   printf '  PROVED: structural sharing — an untouched node is the same allocation across apply_op/fold_from/clone (node_sharing == 2), only the touched node is cloned, 10k derivations share not copy, and the incremental fold is the law on both legs (ledger §3.3)\n'
 fi
+# relay (openspec/changes/relay tasks.md 1.2): the pure relay — the merge law on
+# the wire. Sync-order invariance, client-after-sync, idempotent re-sync, and the
+# no-fabrication multiset law, on both legs with a pinned cross-leg fingerprint.
+if run 'cargo test -p valoric-core --test relay (the pure relay)' cargo test -p valoric-core --test relay && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: relay — relay_sync(cache, client) merges two logs by the closed merge law with the existing spellings: the response contains no fabricated event, sync order is byte-irrelevant, a client-after-sync converges to the cache, re-sync is idempotent, and an empty push is a pull (openspec/changes/relay)\n'
+fi
+# relay unit 2 (openspec/changes/relay tasks.md 2.1-2.3, T20: axum): the server
+# crate. handle() touches no socket and is exercised directly; the live leg
+# spawns the real binary on an ephemeral loopback port and syncs two devices
+# over real HTTP — the bytes a client sees must be the bytes the law merges.
+if run 'cargo test -p valoric-relay (the relay server)' cargo test -p valoric-relay; then
+  printf '  PROVED: relay server — handle() merges by the core law (no fabricated events), refuses non-canonical bodies by name with zero bytes changed, replaces the store atomically (tmp+rename), the store file re-reads as a v0.1.0 ledger, origins and binds are loopback-gated, and a live two-device sync over real HTTP converges to the locally-computed merge(a,b) bytes (openspec/changes/relay)\n'
+else
+  fail=1
+fi
 run 'cargo build --target wasm32-unknown-unknown' \
   cargo build --package valoric-core --target wasm32-unknown-unknown
 
@@ -157,6 +208,7 @@ if command -v wasm-pack > /dev/null && command -v node > /dev/null; then
     printf '  PROVED: expr — evaluation is pure and byte-identical across native and wasm32 (a pinned hash, asserted by both legs)\n'
     printf '  PROVED: motion timeline law — the triggered, eased timeline samples to one fingerprint across native and wasm32, asserted by both legs (product-horizon)\n'
     printf '  PROVED: merge — the freeze fixture and the merge-law properties are byte-identical across native and wasm32 (pinned literals, asserted by both legs)\n'
+    printf '  PROVED: relay — the pure relay response is byte-identical across native and wasm32 (a pinned fingerprint, asserted by both legs) (openspec/changes/relay)\n'
   fi
 else
   notproven+=('WASM legs: wasm-pack or node absent — fold and expr cross-leg tests did NOT run')
@@ -235,9 +287,24 @@ notproven+=(
   '  and seam-tested, but no desktop session has run end-to-end — NOT PROVEN (user REVIEW)'
   'Merge: concurrent appenders to one file are NOT PROVEN — two processes writing the same'
   '  events.jsonl at once; one writer per file is exactly the offline-machine model (openspec/changes/merge)'
-  'Merge: a server/relay round trip is NOT PROVEN — convergence is a pure function; the relay is a later change'
-  'Merge: an automatic conflict UI is NOT PROVEN — conflicts resolve deterministically or not at all'
+  'Relay: power-loss atomicity on the relay store is NOT PROVEN — tmp+rename is atomic,'
+  '  but there is no fsync policy, the same honesty gap as the durable log (openspec/changes/relay)'
+  'Relay: concurrent syncs are NOT PROVEN — one connection at a time, one writer per file'
+  '  on the server, exactly the mined sibling model (openspec/changes/relay)'
+  'Relay: TLS, auth, accounts, and public binding are NOT PROVEN — loopback only, the bind'
+  '  law is a user gate (T20; openspec/changes/relay)'
+  'Relay: auto-sync on settle is NOT PROVEN — sync is a manual act (T20; openspec/changes/relay)'
   'The face: REVIEW sitting — not self-certifiable (CLAUDE.md §5)'
+  'Launch loop: the browser demo (apps/launch) was probed in a real browser and recorded'
+  '  as session evidence, but the visual verdict is the user'\''s (CLAUDE.md §5, Face Law)'
+  'Launch loop: latency is NOT PROVEN — the journey gate proves integrity (determinism,'
+  '  refusals, reopen equality), never time-to-preview or time-to-publish (spec §1)'
+  'Launch loop: the live model leg is NOT PROVEN inside the journey — the gate runs the'
+  '  frozen golem tape; a live API call inside runJourney is the golem seam'\''s territory,'
+  '  measured separately (openspec/changes/golem)'
+  'Signup and activation: no accounts platform exists (explicitly deferred, DOCS/LAUNCH-'
+  '  FACTORY.md) — the signup flow and activation counts are NOT PROVEN; the activation'
+  '  event (a user publishes a working artifact) is unmeasured'
 )
 
 printf '\n=== NOT PROVEN ===\n'

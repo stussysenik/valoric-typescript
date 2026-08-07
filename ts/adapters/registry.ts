@@ -9,6 +9,9 @@ import type { State } from '../index.ts';
 import type { Append, Importer, ProjectionEvent, ProjectionPlan } from './contract.ts';
 import { emitFlutterFiles } from './flutter/emit.ts';
 import { reactImporter, emitReactFiles } from './react/index.ts';
+import { svelteImporter, vueImporter } from './markup/index.ts';
+import { emitSvelteFiles } from './svelte/emit.ts';
+import { emitVueFiles } from './vue/emit.ts';
 
 /** One emitted source file: a target path and its body. */
 export interface TargetFile {
@@ -57,22 +60,26 @@ export const registry: readonly RegistryEntry[] = [
     id: 'svelte',
     kind: 'emitter',
     contract:
-      'when implemented, emits a .svelte component tree from the folded state with the same per-path determinism as react and flutter',
+      'imports a .svelte single-file component as document writes with named refusals and emits a .svelte component tree from the folded state with the same per-path determinism as react and flutter',
     fixture: [
       { path: 'svelte/panel', fields: { tag: 0, x: 0, y: 0, w: 240, h: 160 } },
       { path: 'svelte/panel/0', fields: { tag: 1, x: 8, y: 8, w: 96, h: 32 } },
     ],
+    emit: (state, rootPath) => emitSvelteFiles(state, rootPath),
+    importer: svelteImporter,
   },
   {
     id: 'vue',
     kind: 'emitter',
     contract:
-      'when implemented, emits a .vue single-file component from the folded state with the same per-path determinism as react and flutter',
+      'imports a .vue single-file component as document writes with named refusals and emits a .vue single-file component from the folded state with the same per-path determinism as react and flutter',
     fixture: [
       { path: 'vue/page', fields: { tag: 0, x: 0, y: 0, w: 320, h: 480 } },
       { path: 'vue/page/0', fields: { tag: 1, x: 12, y: 12, w: 120, h: 48 } },
       { path: 'vue/page/1', fields: { tag: 2, x: 12, y: 64, w: 120, h: 32 } },
     ],
+    emit: (state, rootPath) => emitVueFiles(state, rootPath),
+    importer: vueImporter,
   },
   {
     id: 'next',
@@ -113,13 +120,19 @@ export function entry(id: string): RegistryEntry | undefined {
 
 /**
  * The registry-level import dispatch: plan the source through the entry's
- * importer and append it through the same sink a human drag takes. An
- * unregistered source is a named refusal — nothing is appended.
+ * importer and append it through the same sink a human drag takes. The
+ * refusal is named by what is missing: a source with no registry entry is
+ * `unregistered_source`; a registered entry without an importer is
+ * `no_importer`. Nothing is appended either way.
  */
 export function importSource(append: Append, source: string, input: string, rootPath: string): ProjectionPlan {
-  const importer = entry(source)?.importer;
+  const found = entry(source);
+  const importer = found?.importer;
   if (importer === undefined) {
-    return { events: [], refusals: [{ path: rootPath, construct: source, reason: 'unregistered_source' }] };
+    return {
+      events: [],
+      refusals: [{ path: rootPath, construct: source, reason: found === undefined ? 'unregistered_source' : 'no_importer' }],
+    };
   }
   const planned = importer.plan(input);
   importer.append(append, planned, rootPath);

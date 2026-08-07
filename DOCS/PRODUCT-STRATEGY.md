@@ -201,3 +201,27 @@ agent proposal -> accept/refuse -> undo -> publish. The gate records:
    pulling hosted multi-tenancy into MVP?
 4. What is the first real brownfield import fixture, and which unsupported
    constructs must be refused visibly?
+
+## Studio operating context — the 24/7 design studio (dated 2026-08-07)
+
+This section records the operating context the product is built inside of; it does
+not change the product sentence or the falsifiable claims above.
+
+The studio's standing: a 24/7 design studio operating at the level of Pentagram and
+the top agencies — fast, typed, no handoff. Valoric is the studio's own instrument:
+one typed document edited by pointing, wiring, and motion, with a model proposing
+and the type system disposing.
+
+The studio's portfolio is three commitments, all outside the document core:
+1. **A new commerce of rendered sites** — unreal-engine-class web rendering
+   (WebGPU-first, per the roadmap) as a first-class published artifact, not a
+   tech demo.
+2. **Mobile games** — game clients are auxiliary surfaces with their own stacks
+   (T24); they consume Valoric's emitted artifacts and sync protocol across a
+   named contract and never define the document.
+3. **Agency-level delivery cadence** — the gate discipline (`verify.sh`, dated
+   decisions, red-first) is what makes 24/7 delivery safe; the moat is velocity.
+
+Boundary rule: any surface that must add a node type, a rule, or a refusal reason
+to the core has lost the boundary and is rejected until the core says it can
+(decision T24). The studio builds wide; the document stays one.

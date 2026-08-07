@@ -16,6 +16,7 @@ pub mod history;
 pub mod log;
 pub mod merge;
 pub mod op;
+pub mod relay;
 pub mod store;
 pub mod wasm;
 
@@ -31,4 +32,5 @@ pub use history::{Version, History};
 pub use log::Log;
 pub use merge::merge;
 pub use op::{Op, coalesce, apply_op, invert};
+pub use relay::relay_sync;
 pub use store::Store;

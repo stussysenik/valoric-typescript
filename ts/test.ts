@@ -531,8 +531,7 @@ test('One fold, three readers: wiring op is visible in canvas and motion readers
 });
 
 test('The absence gate: absence of bridge, sync, export-to, adapter, subscribe & panel cross-imports', () => {
-  const tsFiles = [
-    'ts/index.ts',
+  const panelFiles = [
     'ts/canvas/render.ts',
     'ts/canvas/view.ts',
     'ts/canvas/gesture.ts',
@@ -549,7 +548,7 @@ test('The absence gate: absence of bridge, sync, export-to, adapter, subscribe &
     'subscribe',
   ];
 
-  for (const file of tsFiles) {
+  for (const file of panelFiles) {
     const content = fs.readFileSync(file, 'utf-8');
     for (const needle of forbiddenNeedles) {
       assert.equal(
@@ -558,6 +557,21 @@ test('The absence gate: absence of bridge, sync, export-to, adapter, subscribe &
         `Forbidden absence needle '${needle}' found in ${file}`
       );
     }
+  }
+
+  // The seam file is the one sanctioned exception: the relay (openspec/changes/
+  // relay, the local-first seam named by spec) spells 'sync' exactly as the
+  // relaySync export and nothing else. A second sync spelling in the seam is
+  // the same absence violation as one in a panel.
+  const indexContent = fs.readFileSync('ts/index.ts', 'utf-8');
+  const syncLines = indexContent.split('\n').filter((line) => line.toLowerCase().includes('sync'));
+  assert.ok(syncLines.length > 0, 'the relaySync export is present');
+  for (const line of syncLines) {
+    const sanctioned = line.includes('relaySync') || line.includes('relay_sync');
+    assert.ok(sanctioned, `every 'sync' spelling in ts/index.ts must be the relaySync export, got: ${line}`);
+  }
+  for (const needle of ['bridge', 'export-to', 'adapter', 'subscribe']) {
+    assert.equal(indexContent.toLowerCase().includes(needle), false, `Forbidden absence needle '${needle}' found in ts/index.ts`);
   }
 
   // Cross-panel import isolation

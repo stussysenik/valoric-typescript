@@ -123,6 +123,15 @@ export function mergeEvents(aLog: string, bLog: string): string {
 }
 
 /**
+ * relaySync (openspec/changes/relay): cache log and client log in, merged
+ * canonical NDJSON out. The same merge law, on the wire — the relay
+ * fabricates nothing and reads no wall clock.
+ */
+export function relaySync(cacheLog: string, clientLog: string): string {
+  return wasm.relay_sync(cacheLog, clientLog);
+}
+
+/**
  * Coalesces a sequence of events (NDJSON log) into operations.
  */
 export function coalesceEvents(logStr: string): readonly Op[] {

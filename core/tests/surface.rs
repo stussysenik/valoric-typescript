@@ -4,7 +4,7 @@
 //! This lives outside `src/` on purpose: a grep test that greps its own needles is a
 //! test that always passes.
 
-const SOURCES: [(&str, &str); 12] = [
+const SOURCES: [(&str, &str); 13] = [
     ("lib.rs", include_str!("../src/lib.rs")),
     ("event.rs", include_str!("../src/event.rs")),
     ("log.rs", include_str!("../src/log.rs")),
@@ -17,6 +17,7 @@ const SOURCES: [(&str, &str); 12] = [
     ("durable.rs", include_str!("../src/durable.rs")),
     ("merge.rs", include_str!("../src/merge.rs")),
     ("store.rs", include_str!("../src/store.rs")),
+    ("relay.rs", include_str!("../src/relay.rs")),
 ];
 
 #[test]

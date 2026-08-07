@@ -177,3 +177,26 @@ Removal needs no special rule: `validate_op` applies the op to a candidate state
 children (`orphan_node`), removing a router's last screen empties it
 (`empty_router`), removing a wire's `active` field breaks it (`missing_active`).
 Removal is gated by the same grammar as every other edit.
+
+## 6. The relay payload (post-v1.0.0)
+
+The relay carries the v0.1.0 log itself — no wire type, no envelope, no second
+format (openspec/changes/relay). A sync is one HTTP request:
+
+- `POST /v0/sync/<project>` with the client's canonical NDJSON log as the
+  body (`content-type: application/x-ndjson`).
+- **The parse law:** a body is accepted only if it is byte-stable under
+  parse→re-serialize — `body == serialize_log(parse_log(body))`. A torn
+  tail, a mid-file malformed line, or a non-canonical spelling is refused
+  `400 relay_malformed` and changes no byte of the store. `parse_log` stops
+  at the first malformed line, so the re-serialized body is a strict prefix
+  of the original exactly when the original is not canonical.
+- **A push is a pull:** the 200 response is the merged canonical NDJSON log
+  (`serialize_log(merge(stored, received))`), so an empty push clones the
+  project and a re-sync of a converged pair changes zero bytes.
+- **The store is a ledger:** each project persists as one
+  `<store>/<project>.log` in this format, atomically replaced (tmp + rename)
+  — any reader of this format reads a relay's store with no sync code.
+- The relay never reads a wall clock; `t` is data already recorded in the
+  events. Project ids are letters, digits, `-`, `_` — a relay refuses
+  anything else by name.

@@ -10,15 +10,26 @@ const STYLE_KEYS = ['left', 'top', 'width', 'height', 'x', 'y', 'w', 'h'] as con
  * them: an active `wire:<from>-><to>` node becomes `data-wire` on its target, and an
  * active `motion:<target>` node becomes `data-motion="start,end,duration"` on its
  * target. Every node carries `data-path` — the document identity survives the emit.
+ *
+ * The wire verb goes live (rung-02): a node that is the *from* endpoint of an active
+ * wire carries a click binding backed by the rung's runtime module (`wireClick`), and
+ * a node a display expression refs (`expr/` root, kind 1) renders the runtime readback
+ * of that expression (`readExpr`). Both import the runtime deterministically; identical
+ * state emits identical bytes.
  */
 interface Projections {
   readonly wires: ReadonlyMap<string, readonly string[]>;
   readonly motions: ReadonlyMap<string, readonly string[]>;
+  /** Nodes an active wire leaves — the clickable set. */
+  readonly clicks: ReadonlySet<string>;
+  /** Emitted node -> the display expression that renders its value. */
+  readonly displays: ReadonlyMap<string, string>;
 }
 
 function collectProjections(state: State): Projections {
   const wires = new Map<string, string[]>();
   const motions = new Map<string, string[]>();
+  const clicks = new Set<string>();
   for (const p of Object.keys(state).toSorted()) {
     const fields = state[p]!;
     if (fields['active'] !== 1) continue;
@@ -32,6 +43,10 @@ function collectProjections(state: State): Projections {
       const list = wires.get(toNode) ?? [];
       list.push(`${parts[0]}->${parts[1]}`);
       wires.set(toNode, list);
+      // The from endpoint is the clickable node (rung-02: wire-verb clicks)
+      const from = parts[0]!;
+      const fromNode = from.includes('.') ? from.split('.').slice(0, -1).join('.') : from;
+      clicks.add(fromNode);
     } else if (p.startsWith('motion:')) {
       const start = fields['start'];
       const end = fields['end'];
@@ -45,7 +60,23 @@ function collectProjections(state: State): Projections {
       motions.set(targetNode, list);
     }
   }
-  return { wires, motions };
+  // Display expressions: a root `expr/` Ref node maps its target node to the
+  // expression path the emitted app renders through the runtime readback.
+  const displays = new Map<string, string>();
+  for (const p of Object.keys(state).toSorted()) {
+    const fields = state[p]!;
+    if (!p.startsWith('expr/') || fields['kind'] !== 1) continue;
+    const lastSeg = p.slice(p.lastIndexOf('/') + 1);
+    if (/^\d+$/.test(lastSeg)) continue; // a Call child slot, not a root
+    for (const key of Object.keys(fields).toSorted()) {
+      if (!key.startsWith('target:')) continue;
+      const target = key.slice(7);
+      const dot = target.lastIndexOf('.');
+      if (dot <= 0) continue;
+      displays.set(target.slice(0, dot), p);
+    }
+  }
+  return { wires, motions, clicks, displays };
 }
 
 function isNode(fields: Readonly<Record<string, number>>): boolean {
@@ -150,13 +181,24 @@ function emitNode(state: State, path: string, projections: Projections, files: R
   const name = componentName(path);
    const style = styleLiteral(fields, state[`layout:${path}`]);
   const data = dataLiteral(path, projections);
-  const open = `<${tag}${style} ${data}>`;
+  // The wire verb's click binding and the display's runtime readback (rung-02)
+  const click = projections.clicks.has(path) ? ` onClick={() => wireClick('${path}')}` : '';
+  const displayExpr = projections.displays.get(path);
+  const content = displayExpr === undefined ? '' : `{readExpr('${displayExpr}')}`;
+  const runtimeNames: string[] = [];
+  if (click !== '') runtimeNames.push('wireClick');
+  if (content !== '') runtimeNames.push('readExpr');
+  const runtimeImport =
+    runtimeNames.length === 0
+      ? ''
+      : `import { ${runtimeNames.join(', ')} } from '${importPath(sourcePath, '../runtime.js')}';\n\n`;
+  const open = `<${tag}${style} ${data}${click}>`;
   const body = kids.length === 0
-    ? `export default function ${name}() {\n  return <${tag}${style} ${data} />;\n}\n`
-    : `export default function ${name}() {\n  return (\n    ${open}\n      ${kids.map((child) => `<${componentName(child)} />`).join('\n      ')}\n    </${tag}>\n  );\n}\n`;
+    ? `export default function ${name}() {\n  return <${tag}${style} ${data}${click}${content === '' ? ' />' : `>${content}</${tag}>`};\n}\n`
+    : `export default function ${name}() {\n  return (\n    ${content === '' ? open : `${open}\n      ${content}`}\n      ${kids.map((child) => `<${componentName(child)} />`).join('\n      ')}\n    </${tag}>\n  );\n}\n`;
   files.push({
     path: filePath(path),
-    body: `${imports.length > 0 ? `${imports.join('\n')}\n\n` : ''}${body}`,
+    body: `${imports.length > 0 ? `${imports.join('\n')}\n\n` : ''}${runtimeImport}${body}`,
   });
 
   for (const child of kids) emitNode(state, child, projections, files);

@@ -67,7 +67,7 @@ test('registry: every fixture folds to a grammar-valid state', () => {
 
 test('registry: implemented emitters produce deterministic bytes from their fixture', () => {
   const implemented = registry.filter((e) => e.emit !== undefined);
-  assert.deepEqual(implemented.map((e) => e.id), ['react', 'flutter'], 'only react and flutter emit today');
+  assert.deepEqual(implemented.map((e) => e.id), ['react', 'flutter', 'svelte', 'vue'], 'react, flutter, svelte, and vue emit today');
   for (const entry of implemented) {
     const state = foldEvents(fixtureLog(entry.fixture));
     const root = entry.fixture[0]!.path;
@@ -92,28 +92,94 @@ test('registry: the core never spells a target or provider id', () => {
   }
 });
 
-test('registry: import dispatch plans through the entry importer and refuses the unregistered by name', () => {
-  const appended: string[] = [];
-  const plan = importSource(
-    (kind, path, fields) => appended.push(`${kind}:${path}:${Object.keys(fields).join(',')}`),
-    'react',
-    '<main><button></button></main>',
-    'react/root',
-  );
-  assert.deepEqual(plan.refusals, [], 'a supported source imports with zero refusals');
-  assert.ok(plan.events.length > 0, 'the plan writes document events');
-  assert.ok(appended.length > 0, 'the plan was appended through the sink');
+test('registry: import dispatch plans through each registered importer', () => {
+  const cases: ReadonlyArray<{ readonly source: string; readonly input: string; readonly root: string }> = [
+    {
+      source: 'react',
+      input: '<main><button></button></main>',
+      root: 'react/root',
+    },
+    {
+      source: 'svelte',
+      input:
+        '<div style="left:10px; top:20px; width:100px; height:60px"><button style="left:12px; top:24px; width:40px; height:20px"></button></div>',
+      root: 'svelte/root',
+    },
+    {
+      source: 'vue',
+      input: '<template><div style="left:10px; top:20px; width:100px; height:60px"></div></template>',
+      root: 'vue/root',
+    },
+  ];
+  for (const c of cases) {
+    const appended: string[] = [];
+    const plan = importSource(
+      (kind, path, fields) => appended.push(`${kind}:${path}:${Object.keys(fields).join(',')}`),
+      c.source,
+      c.input,
+      c.root,
+    );
+    assert.deepEqual(plan.refusals, [], `${c.source} imports with zero refusals`);
+    assert.ok(plan.events.length > 0, `${c.source} writes document events`);
+    assert.ok(appended.length > 0, `${c.source} was appended through the sink`);
+  }
+});
 
-  const refused = importSource(
-    () => assert.fail('nothing appends for an unregistered source'),
-    'svelte',
-    '<script></script>',
-    'svelte/root',
+test('registry: import dispatch refuses by name — no importer, and no entry at all', () => {
+  const noImporter = importSource(
+    () => assert.fail('nothing appends for a registered emitter without an importer'),
+    'next',
+    '<main></main>',
+    'next/route',
   );
-  assert.equal(refused.events.length, 0, 'unregistered source writes no events');
-  assert.deepEqual(refused.refusals[0], {
-    path: 'svelte/root',
-    construct: 'svelte',
+  assert.equal(noImporter.events.length, 0, 'a registered emitter without an importer writes no events');
+  assert.deepEqual(noImporter.refusals[0], {
+    path: 'next/route',
+    construct: 'next',
+    reason: 'no_importer',
+  });
+
+  const unknown = importSource(
+    () => assert.fail('nothing appends for an unknown source'),
+    'origami',
+    '<main></main>',
+    'origami/root',
+  );
+  assert.equal(unknown.events.length, 0, 'an unknown source writes no events');
+  assert.deepEqual(unknown.refusals[0], {
+    path: 'origami/root',
+    construct: 'origami',
     reason: 'unregistered_source',
   });
+});
+
+test('registry: svelte refusals are named by construct', () => {
+  const plan = importSource(
+    () => {},
+    'svelte',
+    '<div style="left:10px; top:20px; width:100px; height:60px">{count}<Card></Card><button on:click={go}></button>{#if ok}<button></button>{/if}</div>',
+    'svelte/root',
+  );
+  const constructs = new Set(plan.refusals.map((r) => r.construct));
+  for (const expected of ['expression', 'component:Card', 'directive:on:click', 'block:if']) {
+    assert.ok(constructs.has(expected), `svelte refuses ${expected} by name`);
+  }
+  assert.equal(
+    plan.refusals.filter((r) => r.construct === 'block:if').length,
+    1,
+    'a closed block is refused once and its content is skipped, not emitted',
+  );
+});
+
+test('registry: vue refusals are named by construct', () => {
+  const plan = importSource(
+    () => {},
+    'vue',
+    '<template><div v-if="ok" :style="s">{{name}}<span>text</span></div></template>',
+    'vue/root',
+  );
+  const constructs = new Set(plan.refusals.map((r) => r.construct));
+  for (const expected of ['directive:v-if', 'directive::style', 'expression', 'text']) {
+    assert.ok(constructs.has(expected), `vue refuses ${expected} by name`);
+  }
 });

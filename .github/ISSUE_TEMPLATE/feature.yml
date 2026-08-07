@@ -1,0 +1,39 @@
+name: Feature / Change
+description: A spec-driven change. Every change is a spec first — openspec/changes/.
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Valoric changes are spec-driven (CLAUDE.md §8): the direction and the
+        verdict go to disk in `openspec/changes/<name>/`, dated, before the
+        code. Nothing load-bearing lives in chat.
+  - type: textarea
+    id: claim
+    attributes:
+      label: Falsifiable claim
+      description: The one sentence the change must make true — and how to prove it false.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: The smallest slice. One issue, one worktree, one PR. If it needs 100+ LOC, it decomposes.
+    validations:
+      required: true
+  - type: textarea
+    id: derivation
+    attributes:
+      label: Derivation
+      description: What this derives from — a template, a prior artifact, a remix. Nothing is born from nothing (CLAUDE.md §12).
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Obligations
+      options:
+        - label: An OpenSpec change directory exists or is created with this issue
+        - label: The change keeps the three-verbs-one-document claim intact (no bridge, sync, or export added)

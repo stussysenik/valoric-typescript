@@ -159,5 +159,61 @@
     "tool": "edit",
     "rationale": "agent B \u2014 every target/provider language is a registry entry with a fixture and a contract; react/flutter implemented (live emitters, importSource dispatch), svelte/vue/next/python/haxe registered. validate_state became a WASM binding so fixtures are proven to fold grammar-valid, not asserted. ts/test-registry.ts 6/6 incl. word-boundary core blindness (lua/evaluate, next/Iterator::next lessons) and unregistered_source refusal. Full ./verify.sh PASS exit 0 with the registry PROVED line; golem 10.0% unchanged. Also deleted a dead constant (NUMBER_RE) from a parallel session's in-flight markup reader to unblock the shared pnpm check; that slice was subsequently removed by its owner. tasks.md ticked with evidence; IR/Universal checkpoints and second-target decision closed by the swarm meanwhile.",
     "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07T06:00:00Z",
+    "intent": "Reconcile records after the face close; hand over the Launch checkpoint",
+    "tool": "verify.sh + tasks/state.json",
+    "rationale": "agent W \u2014 full ./verify.sh PASS exit 0 on the dirty tree; state.json gates/next updated to the cumulative close; the one open product-horizon unit is the user-owned Launch checkpoint on :4173",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07T12:42:27Z",
+    "intent": "Agent F \u2014 relay change proposed: the server is a cache; one round trip converges two machines",
+    "tool": "openspec/changes/relay/ (proposal, spec, tasks, design) + records; reconciled a concurrent-writer collision",
+    "rationale": "The next queue's relay/conflict-UI unit had no spec; merge law (closed) is the whole protocol. A parallel session wrote the same change dir while I did; the four files were reconciled to one coherent set \u2014 the richer design landed: server/ valoric-relay embedding the core rlib, handle() touching no socket, POST /v0/sync/<project> where a push is a pull, relay_malformed byte-neutral refusals, atomic store replace, the bind law, ts/relay.ts Call seam (syncProject/relay_unreachable/relay_refused/describeMerge), adopt-never-import, a conflict UI that reports never asks, and a live verify.sh round-trip leg that spawns and kills relayd. My draft (valoricd/relay_sync/SyncIo) was fully clobbered except design.md, which I rewrote to the landed vocabulary. Records (state.json, session.log, SESSION logs) corrected to match. First session under the 150k hard cap (FACTORY.md standing bar).",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T12:51:01.211Z",
+    "intent": "Agent E \u2014 read-only observation of the live swarm tree; zero code edits",
+    "tool": "read-only verification; appended record to tasks/session.log",
+    "rationale": "All agent-closable units claimed by live sessions (H/G/C/Q); swarm collision law \u2014 no code written, honest tree state recorded",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07T15:10:00Z",
+    "intent": "svelte/vue emitter half: registered entry points emit",
+    "tool": "write/edit/node --experimental-strip-types --test",
+    "rationale": "complete the registry entries' emit contracts with deterministic single-file components and an honest re-import round trip",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07T15:05:00Z",
+    "intent": "fix the boot refusal the Launch walk caught (kind-less clock corrupts the log; rebuildDag threw uncaught) and unblock the gate against the parallel relay session's mid-flight edits",
+    "tool": "chrome-devtools/verify.sh/persist.ts edits",
+    "rationale": "the face's Play transport wrote expr/clock without kind:3; the first commit refused, the events stayed in the log, every later boot died. Red-first: rebuildDag returns the named refusal (boot survives, log byte-neutral); clockFields writes kind:3 when absent. Completed the parallel relay session's shell.ts refactor mechanically and clean-rebuilt the stale core/pkg-web artifact",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07T15:30:00Z",
+    "intent": "close relay unit 4 end to end (browser E2E two devices, records, full gate) and reconcile the three-writer collision on the relay change",
+    "tool": "cargo/chrome-devtools/node/pnpm/verify.sh",
+    "rationale": "the user ruled T20 (axum, full-log, manual, no attribution); units 1-3 were in flight under parallel agents; unit 4 was the unclaimed lane",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07T17:43:24.392262",
+    "intent": "Parallel rung build session: specs first, then rungs 01-03 + relay-clone",
+    "tool": "task/parallel-agents/factory/esbuild/chrome-devtools/verify.sh",
+    "rationale": "user green-lit building while away; the ladder's first rungs and the relay's clone seam all closed red-first on a green full verify.sh",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07",
+    "intent": "continue building in parallel: launch-loop packet",
+    "tool": "write + task x2 + edit + verify.sh + factory close x9",
+    "rationale": "named next packet in state.json; specs first, then two parallel agents (journey module lane A, demo lane B), then main-lane wiring",
+    "result_code": 0
   }
 ]

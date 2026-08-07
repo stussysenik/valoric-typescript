@@ -1189,6 +1189,40 @@ canvas.wiring-mode {
   margin-right: var(--space-inline);
 }
 
+/* Relay sync line (relay 3.2) — the status strip's second readout. */
+.sync-line {
+  font-size: 11px;
+  color: var(--ink-50);
+  white-space: nowrap;
+  margin-right: var(--space-inline);
+}
+
+/* The boot refusal — a document the grammar refuses is named on every page
+   toolbar; the face survives, the log is byte-neutral (persist 4.2). */
+.boot-refusal {
+  font-size: 11px;
+  color: var(--danger, #c94b4b);
+  white-space: nowrap;
+  margin-right: var(--space-inline);
+  font-weight: 600;
+}
+
+/* The transient notice a merged sync raises — names the count and writers,
+   auto-dismisses, never prompts (relay 3.2). */
+.sync-notice {
+  position: fixed;
+  right: var(--space-between-groups);
+  bottom: var(--wb-rail, 56px);
+  z-index: 1200;
+  padding: var(--space-inline) var(--space-within-group);
+  background: var(--paper-0);
+  border: 1px solid var(--paper-40);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-pop, 0 2px 8px rgba(0, 0, 0, 0.12));
+  font-size: 12px;
+  color: var(--ink-90);
+}
+
 /* ===========================================================================
     Projects popover
     =========================================================================== */
@@ -1358,27 +1392,35 @@ canvas.wiring-mode {
 
 .aspect-chips {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-micro);
+  flex-direction: column;
+  gap: 4px;
   padding: 0 var(--wb-margin-panel) var(--wb-margin-panel);
-  max-height: 96px;
+  max-height: 120px;
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .aspect-chip {
   font-size: 11px;
   color: var(--ink-70);
+  background: var(--paper-10);
   border: 1px solid var(--paper-40);
-  border-radius: 999px;
-  padding: 2px 8px;
+  border-radius: var(--radius-m);
+  padding: 4px 8px;
   height: auto;
   min-width: 0;
   text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: all 0.12s ease;
 }
 
 .aspect-chip:hover {
-  background: var(--paper-20);
-  color: var(--ink-100);
+  background: var(--blue-10);
+  border-color: var(--blue-40);
+  color: var(--blue-70);
 }
 
 .aspect-body {
@@ -1409,9 +1451,13 @@ canvas.wiring-mode {
 .aspect-row {
   display: flex;
   align-items: center;
-  gap: var(--space-micro);
-  font-size: 12px;
-  padding: 3px 0;
+  gap: 6px;
+  font-size: 11px;
+  padding: 4px 6px;
+  border-radius: var(--radius-s);
+  background: var(--paper-10);
+  border: 1px solid var(--paper-30);
+  font-family: var(--type-mono);
 }
 
 .aspect-path {
@@ -1420,19 +1466,27 @@ canvas.wiring-mode {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 500;
 }
 
 .aspect-from {
   color: var(--ink-50);
+  background: var(--paper-30);
+  padding: 1px 5px;
+  border-radius: 3px;
 }
 
 .aspect-arrow {
   color: var(--ink-50);
+  font-weight: 600;
 }
 
 .aspect-to {
-  color: var(--ink-100);
-  font-weight: var(--weight-med);
+  color: var(--blue-70);
+  background: var(--blue-10);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-weight: 600;
 }
 
 .aspect-actions {

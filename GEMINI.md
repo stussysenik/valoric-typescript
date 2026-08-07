@@ -23,3 +23,17 @@ For a full specification of how these principles apply to the project, see the c
 - **Negative Space Refusal:** Any type or specification that relies on exceptions/panics to maintain invariants is a defect.
 - **Verification Integrity:** The `verify.sh` gate must actively test that no target-specific code has leaked into the core, keeping the engine intermediate representation (IR) strictly platform-blind.
 - **Audit Cadence:** During each development session, verify the local path mappings. Never assume paths are canonical without executing filesystem validation checks.
+
+---
+
+## 3. Workspace Layout & Tool Placement Mandate (Resolve D24 Model)
+
+- **Unified Three-Page Surface:** The surface is structured around three dedicated pages (`Design`, `Logic`, `Motion`) powered by a persistent bottom rail navigation.
+- **Toolbar Control Clustering:** Every page toolbar MUST strictly group tools into three functional clusters:
+  1. **Primary & Frame Cluster (Left):** Project Title, Project Popover, Device Frame Switcher (Phone / Tablet / Desktop), and Page Primary Verb (`Insert` on Design, `Reset`/`Preview` on Logic, `Play`/`Stop` on Motion).
+  2. **View & Canvas Controls (Center):** Canvas Zoom (`Zoom Out`, `Zoom In`, `Fit`) and Alignment Rulers toggle.
+  3. **Intelligence & System Group (Right):** Golem AI Proposal Dock, History Timeline Dock, Live Op/Event counter, Boot Refusal status badge, Relay Sync indicator, and `Publish` trigger.
+- **Side Panel System:** Dual collapsible side panels (`Layers`/`Inspector` or `Palette`/`Inspector`) with half-height controls and crisp typography.
+- **Timeline & Playhead:** Motion mode enforces a deterministic timeline dock at the canvas base with playhead dragging and track frame sync.
+- **UI Aesthetics & Pure Logic Segregation:** Modern glassmorphism dark-mode aesthetics using design tokens (`var(--paper-*)`, `var(--ink-*)`, `var(--blue-*)`, `var(--amber-*)`). UI components MUST remain dumb, dispatching typed actions down to `LogEngine` / `HistoryEngine`.
+

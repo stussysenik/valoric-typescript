@@ -89,6 +89,362 @@
     "tool": "factory",
     "rationale": "Finish the professional workbench face.",
     "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T04:10:00Z",
+    "intent": "Launch-checkpoint prep + baseline",
+    "tool": "browser + verify.sh",
+    "rationale": "Green baseline confirmed (verify PASS, golem 10.0%); browser recycled mid-session so the user-owned launch flow is handed over live on :4173; 150k hard cap acknowledged and recorded",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T06:00:00Z",
+    "intent": "Record reconciliation + Launch-checkpoint handover",
+    "tool": "verify.sh + tasks/state.json",
+    "rationale": "agent W — full ./verify.sh re-run on the dirty tree PASS exit 0 (golem 10.0% unchanged); face task close (agent K, T19) absorbed into state.json gates/next; the only open product-horizon unit is the user-owned Launch checkpoint on :4173; no agent-closable work remains",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:10:00Z",
+    "intent": "Gate characterization + yield to the live importers/emitters slice",
+    "tool": "verify.sh",
+    "rationale": "agent D — full ./verify.sh on the dirty tree: FAIL with exactly 2 defects, both inside agent H's claimed unit (oxlint prefer-set-has x2 + 4 refusal tests in ts/test-registry.ts, mid-red-green); 62 green legs, surface served on :4173. The svelte/vue slice I intended to claim was already claimed by H (importers) and split with G (emitters); per the swarm law I yield — no edits to their files.",
+    "result_code": "1"
+  },
+  {
+    "timestamp": "2026-08-07T15:15:00Z",
+    "intent": "Repair tasks/SESSION.json machine log",
+    "tool": "python json repair",
+    "rationale": "The array closed at entry 13, then agents A and W appended standalone objects (concurrent-writer collision) — the file was not parseable. Merged the two trailing objects into the array, content untouched; now parses clean.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T12:42:27Z",
+    "intent": "Agent F — relay change proposed: the server is a cache; one round trip converges two machines",
+    "tool": "openspec/changes/relay/ (proposal, spec, tasks, design) + records; reconciled a concurrent-writer collision",
+    "rationale": "The next queue's relay/conflict-UI unit had no spec; merge law (closed) is the whole protocol. A parallel session wrote the same change dir while I did; the four files were reconciled to one coherent set — the richer design landed: server/ valoric-relay embedding the core rlib, handle() touching no socket, POST /v0/sync/<project> where a push is a pull, relay_malformed byte-neutral refusals, atomic store replace, the bind law, ts/relay.ts Call seam (syncProject/relay_unreachable/relay_refused/describeMerge), adopt-never-import, a conflict UI that reports never asks, and a live verify.sh round-trip leg that spawns and kills relayd. My draft (valoricd/relay_sync/SyncIo) was fully clobbered except design.md, which I rewrote to the landed vocabulary. Records (state.json, session.log, SESSION logs) corrected to match. First session under the 150k hard cap (FACTORY.md standing bar).",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T12:50:47.948Z",
+    "intent": "Agent E — read-only observation of the live swarm tree; zero code edits",
+    "tool": "read-only verification (ts/test-registry 9/9, ts/test-svelte-vue 7/7, cargo valoric-relay 14/14, clippy, pnpm check)",
+    "rationale": "All agent-closable units are claimed by live sessions (H/G/C/Q); per the swarm collision law I wrote no code and recorded the honest tree state in tasks/session.log",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07T15:10:00Z",
+    "intent": "relay unit 2: server crate on axum",
+    "tool": "artisan",
+    "rationale": "User ruled all four relay open questions (T20): full-log, axum, manual sync, no attribution. Rebuilt the hand-rolled-http server draft on axum, keeping the pure handle/store/bind_law shape; 12 handle-level + 2 live round-trip tests; verify.sh server leg; full gate PASS.",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07T15:30:00Z",
+    "intent": "close relay unit 4: two-device browser E2E vs live valoricd, CORS preflight defect fixed, FORMAT.md §6, verify.sh NOT PROVEN rewrites, records merged with the parallel swarm",
+    "tool": "chrome-devtools/cargo/verify.sh",
+    "rationale": "the E2E is the honest evidence the spec requires; the preflight defect was found only by a real browser, not by handle-level tests",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07T15:32:23.774Z",
+    "intent": "Close rung-01 task",
+    "tool": "factory",
+    "rationale": "1.1 The rung's repro test exists and fails red: `ts/test-rung-01.ts`",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:32:31.699Z",
+    "intent": "Close rung-01 task",
+    "tool": "factory",
+    "rationale": "1.2 `apps/rung-01/` ships: the landing-page document events (built",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:32:32.417Z",
+    "intent": "Close rung-01 task",
+    "tool": "factory",
+    "rationale": "1.3 Refusal list: `apps/rung-01/REFUSALS.md` names every construct the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:32:49.360Z",
+    "intent": "Close rung-01 task",
+    "tool": "factory",
+    "rationale": "2.1 The emitted app builds and serves mechanically: the gate leg builds",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:32:50.083Z",
+    "intent": "Close rung-01 task",
+    "tool": "factory",
+    "rationale": "2.2 Browser mount probe (session evidence): a real browser loads the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:32:50.554Z",
+    "intent": "Close rung-01 task",
+    "tool": "factory",
+    "rationale": "3.1 The rung leg is wired into `verify.sh` by the session and prints",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:32:57.280Z",
+    "intent": "Close rung-01 task",
+    "tool": "factory",
+    "rationale": "3.2 The rung's `NOT PROVEN` line prints what the gate did not prove",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:33:02.887Z",
+    "intent": "Close rung-02 task",
+    "tool": "factory",
+    "rationale": "1.1 The repro test exists and fails red: `ts/test-rung-02.ts` asserts",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:33:03.355Z",
+    "intent": "Close rung-02 task",
+    "tool": "factory",
+    "rationale": "1.2 The counter-card document ships in `apps/rung-02/`: button node,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:33:04.106Z",
+    "intent": "Close rung-02 task",
+    "tool": "factory",
+    "rationale": "2.1 `apps/rung-02/runtime.ts` journals clicks through the typed",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:33:04.836Z",
+    "intent": "Close rung-02 task",
+    "tool": "factory",
+    "rationale": "2.2 The runtime reads the document by folding the same log it appends",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:33:05.569Z",
+    "intent": "Close rung-02 task",
+    "tool": "factory",
+    "rationale": "3.1 The react emitter learns wire-verb clicks: a wired button emits a",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:33:06.338Z",
+    "intent": "Close rung-02 task",
+    "tool": "factory",
+    "rationale": "3.2 Undo crosses the running artifact: the emitted app's undo restores",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:33:35.142Z",
+    "intent": "Close rung-02 task",
+    "tool": "factory",
+    "rationale": "4.1 The rung app builds and serves mechanically (HTTP 200, host page).",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:33:35.875Z",
+    "intent": "Close rung-02 task",
+    "tool": "factory",
+    "rationale": "4.2 Browser probe recorded as session evidence: real browser clicks →",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:34:20.125Z",
+    "intent": "Close rung-02 task",
+    "tool": "factory",
+    "rationale": "5.1 The rung leg is wired into `verify.sh` by the session with a",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:18.364Z",
+    "intent": "Close rung-03 task",
+    "tool": "factory",
+    "rationale": "1.1 The repro test exists and fails red: `ts/test-rung-03.ts` asserts",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:18.850Z",
+    "intent": "Close rung-03 task",
+    "tool": "factory",
+    "rationale": "1.2 The hero document ships in `apps/rung-03/`: one moving element,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:19.602Z",
+    "intent": "Close rung-03 task",
+    "tool": "factory",
+    "rationale": "2.1 `apps/rung-03/runtime.ts` plays and drags the playhead through the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:20.329Z",
+    "intent": "Close rung-03 task",
+    "tool": "factory",
+    "rationale": "2.2 A refused token (out-of-set curve, negative `at`, zero duration,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:21.051Z",
+    "intent": "Close rung-03 task",
+    "tool": "factory",
+    "rationale": "3.1 The emitted hero carries its motion projection",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:21.771Z",
+    "intent": "Close rung-03 task",
+    "tool": "factory",
+    "rationale": "3.2 The timeline the app draws is a read of the document's motion",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:22.251Z",
+    "intent": "Close rung-03 task",
+    "tool": "factory",
+    "rationale": "4.1 The rung app builds and serves mechanically (HTTP 200, host page).",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:22.969Z",
+    "intent": "Close rung-03 task",
+    "tool": "factory",
+    "rationale": "4.2 Browser probe recorded as session evidence: real browser Play →",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:23.464Z",
+    "intent": "Close rung-03 task",
+    "tool": "factory",
+    "rationale": "5.1 The rung leg is wired into `verify.sh` by the session with a",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:28.242Z",
+    "intent": "Close relay-clone task",
+    "tool": "factory",
+    "rationale": "1.1 The repro test exists and fails red: `ts/test-relay-clone.ts`",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:33.488Z",
+    "intent": "Close relay-clone task",
+    "tool": "factory",
+    "rationale": "1.2 The server answers the empty push: an empty canonical log POSTed",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:33.973Z",
+    "intent": "Close relay-clone task",
+    "tool": "factory",
+    "rationale": "1.3 An unknown project answers 404 `clone_unknown_project`,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:34.660Z",
+    "intent": "Close relay-clone task",
+    "tool": "factory",
+    "rationale": "2.1 `ts/relay.ts` gains `cloneProject(call, project): Promise<string>`",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:35.356Z",
+    "intent": "Close relay-clone task",
+    "tool": "factory",
+    "rationale": "2.2 Node leg green: clone from an empty log reopens to the same",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:35.828Z",
+    "intent": "Close relay-clone task",
+    "tool": "factory",
+    "rationale": "3.1 Live leg: valoricd spawned; device A syncs a real document;",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:36.512Z",
+    "intent": "Close relay-clone task",
+    "tool": "factory",
+    "rationale": "3.2 Browser E2E recorded as session evidence: device B in an",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T15:35:36.983Z",
+    "intent": "Close relay-clone task",
+    "tool": "factory",
+    "rationale": "4.1 The clone leg is wired into `verify.sh` by the session with a",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:42:58.397861",
+    "intent": "Parallel rung build session",
+    "tool": "task/parallel-agents + factory",
+    "rationale": "rungs 01-03 + relay-clone closed red-first; specs written first",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T16:13:03.098Z",
+    "intent": "Close launch-loop task",
+    "tool": "factory",
+    "rationale": "1.1 The repro test exists and fails red: `ts/test-launch.ts` asserts",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T16:13:03.821Z",
+    "intent": "Close launch-loop task",
+    "tool": "factory",
+    "rationale": "1.2 `runJourney(input): Promise<JourneyReport>` ships: the input takes",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T16:13:04.549Z",
+    "intent": "Close launch-loop task",
+    "tool": "factory",
+    "rationale": "1.3 The prompt leg and the source leg both walk all eight steps:",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T16:13:05.267Z",
+    "intent": "Close launch-loop task",
+    "tool": "factory",
+    "rationale": "1.4 The edit leg journals a `w:\"human\"` gesture that is undoable; the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T16:13:06.032Z",
+    "intent": "Close launch-loop task",
+    "tool": "factory",
+    "rationale": "1.5 The publish/reopen leg is deterministic: identical inputs →",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T16:13:06.516Z",
+    "intent": "Close launch-loop task",
+    "tool": "factory",
+    "rationale": "2.1 The demo ships: a host page, a build script that emits through",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T16:13:06.995Z",
+    "intent": "Close launch-loop task",
+    "tool": "factory",
+    "rationale": "2.2 The demo builds and serves mechanically (HTTP 200, host page,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T16:13:07.733Z",
+    "intent": "Close launch-loop task",
+    "tool": "factory",
+    "rationale": "2.3 Browser probe recorded as session evidence: real browser walks",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T16:13:08.215Z",
+    "intent": "Close launch-loop task",
+    "tool": "factory",
+    "rationale": "3.1 The launch-loop leg is wired into `verify.sh` by the session with",
+    "result_code": "0"
   }
 ]
-{"timestamp": "2026-08-07T04:10:00Z", "intent": "Launch-checkpoint prep + baseline", "tool": "browser + verify.sh", "rationale": "Green baseline confirmed (verify PASS, golem 10.0%); browser recycled mid-session so the user-owned launch flow is handed over live on :4173; 150k hard cap acknowledged and recorded", "result_code": "0"}

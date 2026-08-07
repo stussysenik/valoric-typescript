@@ -101,6 +101,10 @@ Re-deriving a settled verdict is how a queue turns into a stream of questions.
 - **Surgical minimalism.** Every line justified or absent.
 - **Determinism.** Meaning comes from grammar and compositional semantics. The model
   proposes; the type system disposes.
+- **One session, one budget.** A session's cumulative effort is hard-capped at
+  **150k tokens** (user rule, 2026-08-07). If a slice threatens the cap, STOP and
+  decompose — split the change into more steps, never push to completion. Overreach
+  burns the user's usage; stopping early and splitting is always cheaper.
 
 ## Failure modes this system is built against
 
