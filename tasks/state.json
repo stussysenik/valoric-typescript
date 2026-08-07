@@ -10,12 +10,11 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
-  "phase": "2026-08-08 00:4x artisan fold: sweep-7's three routed P3 findings CLOSED red-first on the settled tree \u2014 FINDING 1 (io-failure class, rung-07 slice): journal()'s fire-and-forget persist now catches at the seam and names `persist_failed` (never an unhandled throw; the in-memory log stays authoritative, the store keeps the last settled snapshot, the next settle point retries); new flaky-io test proves write-2-rejects -> named refusal -> write-3 retries and clears; REFUSALS.md names the rule; demo shell status line surfaces it (rung-07 15/15). FINDING 2 (the adopt seam's io rejection): adoptMerged's persist is wrapped in the same named boundary (persist_failed, engines freed, caller's store untouched; test-sync-adopt 8/8) and the shell's sync catch-all now names unknown errors instead of the bare 'sync failed'. FINDING 3: catch (err: any) at ts/canvas/app.ts:713 is now `err: unknown` with a narrowed Error path. tsc 0, oxlint 0, cumulative gate re-run FULL GREEN (exit 0, 149 PASS/PROVED lines). Earlier in-session: confirmed the wave's SECOND FULL GREEN independently, re-measured model-contract 39/39, closed the parked dead-exports item, yielded twice to the wave's live writer (rung-09/10). Live-model quality, user value, visual verdict, retention, payment, and margin remain NOT PROVEN.",
+  "phase": "2026-08-08 artisan state+protocol session: git protocol T38 landed (DOCS/GIT-PROTOCOL.md, CLAUDE.md s7 amended, CONTRIBUTING/AGENTS reference); the Aug 2-8 delta baseline-split into 9 phase commits on main (chore(openspec) 1359169 -> docs c2a1889), each gated; cumulative verify.sh re-run is the next act on the now-settled tree; live rung-13 lane churn (persist_failed red-first in ts/test-launch.ts, test-persist-seam.ts, apps/rung-13/) left uncommitted per protocol -- the lane commits its own slice",
   "next": [
-    "Cumulative gate re-measure on any future settled tree (last: 00:2x EXIT 0, 149 PASS/PROVED lines \u2014 independently re-confirmed, the PM-01 wiring item is CLOSED)",
+    "Cumulative gate re-measure on the post-baseline settled tree (verify.sh was 149-150 PASS before the baseline split; the split must not have moved it)",
     "Lane 16 desktop E2E resume (open_slice true, 2-session collision recorded): run with NO parallel session active, per the resume recipe on the ledger; dialog buttons + visual verdict stay NOT PROVEN",
-    "rung-04 FIRST PATIENT (user gate, Tue Aug 11)",
-    "User verdicts on the served faces (:4173, rung apps) and the launch demo (:4184)"
+    "rung-04 FIRST PATIENT (user-gated; the change stays deliberately spec-free until the patient is named)"
   ],
   "parked": [
     {
