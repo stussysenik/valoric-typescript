@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    { "name": "tokens", "count": 3 },
+    { "name": "bars", "count": 5 },
+    { "name": "frames", "count": 12 }
+  ]
+}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>rung 06 — svelte host</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        background: #0e1015;
+        color: #d7dbe4;
+        font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      .caption { margin: 24px 24px 0; color: #8b93a5; }
+      .source {
+        margin: 24px;
+        padding: 16px;
+        border: 1px solid #2c3240;
+        border-radius: 8px;
+        background: #1a1d24;
+        white-space: pre-wrap;
+        font: 12px/1.5 ui-monospace, 'SF Mono', Menlo, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="caption">
+      rung 06 — the svelte host: the same folded document's emitted .svelte tree, served as source.
+      No svelte compiler ships in this repo, so the mount verdict is the user's, not self-certified.
+    </p>
+    <pre class="source" id="svelte-source">loading…</pre>
+    <script type="module">
+      const out = document.getElementById('svelte-source');
+      try {
+        const res = await fetch('./emitted/rung06.svelte');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        out.textContent = await res.text();
+      } catch (error) {
+        out.textContent = `failed to load the emitted svelte tree: ${String(error)}`;
+      }
+    </script>
+  </body>
+</html>

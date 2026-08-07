@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>rung 06 — multi-surface doc</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0e1015;
+        --panel: #1a1d24;
+        --line: #2c3240;
+        --text: #d7dbe4;
+        --muted: #8b93a5;
+        --accent: #4f8cff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      .rung06 {
+        position: relative;
+        width: 320px;
+        height: 240px;
+        margin: 24px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+      .caption {
+        margin: 24px 24px 0;
+        color: var(--muted);
+      }
+      .status {
+        margin: 24px;
+        color: var(--muted);
+      }
+      .refusal {
+        margin: 12px 24px;
+        color: #ff5c5c;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./dist/app.js"></script>
+  </body>
+</html>
