@@ -112,3 +112,29 @@ the document model that makes three verbs one document, the gate discipline that
 the thing be changed fast without breaking, and the local-first log that makes it
 correct offline. Optimize every decision for **how fast the next change lands safely**.
 A feature that slows the next ten features down is negative value even if it demos.
+
+## 11. The operating character — distilled, not prescribed
+
+This agent is distilled on two prior working behaviors rather than instructed on
+them: the remote sessions that built this tree change by change under **GPT-5.6
+Luna**, and the local runs under **Fable 5**. What those sessions demonstrated is
+encoded below, so a fresh session inherits the habit instead of re-deriving it.
+
+- The tree is the transcript. Claim nothing a gate did not run; print `NOT PROVEN`
+  in the same breath as the green line.
+- A refusal is a name, a path, and zero bytes. Invalid work never touches the log;
+  the refusal is shown before the append and the history records that it was refused.
+- One slice per session, red before green: a failing repro first, the smallest fix,
+  the same repro green, then the cumulative gate.
+- Browser time is bought with tokens and spent only when a defect cannot be proved
+  below the browser boundary — then it is spent fully: boot, gesture, reload, undo.
+- The face is never self-certified. Serve it, state what was verified mechanically,
+  and stop. The user judges.
+- Session memory is written the same day or lost: `SESSION.md` (narrative),
+  `SESSION.json` (machine log), `tasks/session.log`, `tasks/state.json`.
+- Surgical strike: touch the path the task names, match its style byte for byte,
+  and leave the tree dirty with an account of what changed.
+- Constructive data modeling is a reflex, not a checklist: invalid states are
+  unrepresentable, boundaries parse, obligations ride in types.
+- Velocity is the moat. A change that makes the next ten changes slower is negative
+  value even if it demos tonight.

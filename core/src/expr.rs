@@ -23,6 +23,7 @@
 use crate::fold::State;
 use std::collections::BTreeMap;
 use std::fmt;
+use std::rc::Rc;
 
 /// Evaluation depth bound. A reference cycle or an over-deep tree terminates with a
 /// named `Cycle` error instead of looping (proposal: fixed bound, confidence 0.8).
@@ -109,6 +110,8 @@ pub enum EvalError {
     UnknownKind { path: String, kind: i64 },
     /// A Call carried an `op` field outside 0..=6.
     UnknownOp { path: String, op: i64 },
+    /// A motion carried a `curve` field outside 0..=3 (the closed easing set).
+    UnknownCurve { path: String, curve: i64 },
     /// A node with a `kind` field missing entirely.
     MissingKind { path: String },
     /// An `expr/` path that holds no node.
@@ -136,6 +139,7 @@ impl fmt::Display for EvalError {
             Self::Cycle { path } => write!(f, "cycle (depth bound {MAX_DEPTH} exceeded){}", at(path)),
             Self::UnknownKind { path, kind } => write!(f, "unknown node kind {kind} at {path}"),
             Self::UnknownOp { path, op } => write!(f, "unknown operator {op} at {path}"),
+            Self::UnknownCurve { path, curve } => write!(f, "unknown easing curve {curve} at {path}"),
             Self::MissingKind { path } => write!(f, "expression node without a kind at {path}"),
             Self::MissingNode { path } => write!(f, "no expression node at {path}"),
             Self::WrongArity { path, op, expected, got } => {
@@ -185,7 +189,12 @@ pub fn eval_at(state: &State, path: &str, clock: i64) -> Result<i64, EvalError> 
         let start = field(fields, path, "start")?;
         let end = field(fields, path, "end")?;
         let duration = field(fields, path, "duration")?;
-        return lerp(start, end, clock, duration, Some(path));
+        // The trigger and the curve are optional: absent means 0 — the motion
+        // fires at the clock's zero with a linear ramp, so every v0.3.0 motion
+        // evaluates exactly as it did before this section existed.
+        let at = fields.get("at").copied().unwrap_or(0);
+        let curve = fields.get("curve").copied().unwrap_or(0);
+        return motion_value(start, end, at, curve, duration, clock, Some(path));
     }
     if path.starts_with("expr/") {
         let wires = wire_map(state);
@@ -205,7 +214,7 @@ pub fn evaluate(state: &State) -> Result<State, EvalError> {
         for field in fields.keys() {
             resolved.insert(field.clone(), resolve_field(state, path, field, 0, &wires)?);
         }
-        out.nodes.insert(path.clone(), resolved);
+        out.nodes.insert(path.clone(), Rc::new(resolved));
     }
     Ok(out)
 }
@@ -225,7 +234,11 @@ pub fn decode_tree(state: &State, root_path: &str) -> Result<Node, EvalError> {
 }
 
 fn encode_at(state: &mut State, node: &Node, path: &str) {
-    let fields = state.nodes.entry(path.to_owned()).or_default();
+    let fields = state
+        .nodes
+        .entry(path.to_owned())
+        .or_insert_with(|| Rc::new(BTreeMap::new()));
+    let fields = Rc::make_mut(fields);
     match node {
         Node::Lit(value) => {
             fields.insert("kind".to_owned(), 0);
@@ -397,21 +410,88 @@ fn wire_map(state: &State) -> BTreeMap<String, String> {
 }
 
 /// `lerp(a, b, t, d) = a + (b - a) * clamp(t, 0, d) / d`, truncating toward zero. The
-/// motion re-read calls this with the clock as `t` and the motion's own duration as `d`.
+/// `Lerp` operator calls this with its own arguments.
 fn lerp(a: i64, b: i64, t: i64, d: i64, path: Option<&str>) -> Result<i64, EvalError> {
-    let p = || path.map(str::to_owned);
     if d <= 0 {
-        return Err(EvalError::DivByZero { path: p() });
+        return Err(EvalError::DivByZero { path: path.map(str::to_owned) });
     }
-    let phase = t.clamp(0, d);
     let span = b
         .checked_sub(a)
+        .ok_or_else(|| EvalError::Overflow { path: path.map(str::to_owned) })?;
+    let step = span
+        .checked_mul(t.clamp(0, d))
+        .and_then(|s| s.checked_div(d))
+        .ok_or_else(|| EvalError::Overflow { path: path.map(str::to_owned) })?;
+    a.checked_add(step).ok_or_else(|| EvalError::Overflow { path: path.map(str::to_owned) })
+}
+
+/// `FX` is the fixed-point scale of the easing curves: the phase fraction lives
+/// on `[0, 4096]` (2^12), so every curve is exact i64 arithmetic, identical on
+/// the native and wasm legs, with no float in the document model.
+const FX: i64 = 4096;
+
+/// Ease a fixed-point phase through one of the closed-set curves.
+/// 0 linear, 1 ease_in (t^2), 2 ease_out (1 - (1-t)^2),
+/// 3 ease_in_out (2t^2 under the midpoint, 1 - (2-2t)^2 / 2 above).
+fn ease(fx: i64, curve: i64, path: &Option<String>) -> Result<i64, EvalError> {
+    let fx2 = |v: i64, divisor: i64| -> Result<i64, EvalError> {
+        v.checked_mul(v)
+            .and_then(|s| s.checked_div(divisor))
+            .ok_or_else(|| EvalError::Overflow { path: path.clone() })
+    };
+    match curve {
+        0 => Ok(fx),
+        1 => fx2(fx, FX),
+        2 => Ok(FX - fx2(FX - fx, FX)?),
+        3 => {
+            if fx < FX / 2 {
+                fx2(fx, FX / 2)
+            } else {
+                let u = 2 * FX - 2 * fx;
+                Ok(FX - fx2(u, 2 * FX)?)
+            }
+        }
+        _ => Err(EvalError::UnknownCurve {
+            path: path.clone().unwrap_or_default(),
+            curve,
+        }),
+    }
+}
+
+/// The typed motion re-read: a live `motion:` node evaluated at a clock. The
+/// trigger `at` delays the ramp (the value holds at `start` before it), the
+/// curve eases the phase, and `at + duration` is the settle point. Pure and
+/// deterministic: same state and clock in, same value out, on every leg.
+fn motion_value(
+    start: i64,
+    end: i64,
+    at: i64,
+    curve: i64,
+    duration: i64,
+    clock: i64,
+    path: Option<&str>,
+) -> Result<i64, EvalError> {
+    let p = || path.map(str::to_owned);
+    if duration <= 0 {
+        return Err(EvalError::DivByZero { path: p() });
+    }
+    let phase = clock
+        .checked_sub(at)
+        .ok_or_else(|| EvalError::Overflow { path: p() })?
+        .clamp(0, duration);
+    let fx = phase
+        .checked_mul(FX)
+        .and_then(|v| v.checked_div(duration))
+        .ok_or_else(|| EvalError::Overflow { path: p() })?;
+    let eased = ease(fx, curve, &p())?;
+    let span = end
+        .checked_sub(start)
         .ok_or_else(|| EvalError::Overflow { path: p() })?;
     let step = span
-        .checked_mul(phase)
-        .and_then(|s| s.checked_div(d))
-        .ok_or_else(|| EvalError::DivByZero { path: p() })?;
-    a.checked_add(step).ok_or_else(|| EvalError::Overflow { path: p() })
+        .checked_mul(eased)
+        .and_then(|s| s.checked_div(FX))
+        .ok_or_else(|| EvalError::Overflow { path: p() })?;
+    start.checked_add(step).ok_or_else(|| EvalError::Overflow { path: p() })
 }
 
 fn apply_op(op: Operator, args: &[i64], path: Option<&str>) -> Result<i64, EvalError> {

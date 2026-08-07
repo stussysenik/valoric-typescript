@@ -49,9 +49,15 @@ proposal is refused by name**, **one value is edited live**, **the URL serves wh
 built**. Three of those four are gate-green in the Haxe tree today. The fourth — the
 live model hop from a browser — is the single open thing, and the key is present.
 
+The demo must also pass the responsive contract: the same document remains readable
+and operable at phone, tablet, and desktop widths. Responsiveness is supplied by the
+IR's typed layout constraints and verified in the generated output; it is not a manual
+CSS rescue after generation. A layout that silently clips or overflows has not landed.
+
 ## The honest bound
 
-This repo (`valoric-typescript`) has **no code**. It has law, factory, vision, a locked
-product, and a fully specified event core. It is the right long-horizon home and it is
-not a demo. The demo lives in `~/Desktop/valoric`. Saying otherwise would be the exact
-failure mode `CLAUDE.md` §5 exists to prevent.
+This repo now contains the Rust/WASM event core, the TypeScript workbench shell, local
+project persistence, the generative side panel, publishing, and a typed local resource
+adapter. The browser demo is real and gate-tested, but the live model provider,
+responsive IR constraint vocabulary, and user face review remain explicit work rather
+than claims hidden behind prose.

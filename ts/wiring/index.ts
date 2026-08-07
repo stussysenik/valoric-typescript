@@ -1,4 +1,4 @@
-import type { Kind } from '../index.ts';
+import type { Kind, Op } from '../index.ts';
 
 export interface Wire {
   readonly path: string;
@@ -51,4 +51,31 @@ export function emitWireEvents(
   append('set', path, { active });
   append('mark_close', path, {});
   return path;
+}
+
+/** The typed connect op: forward writes the wire's active flag, inverse
+ * removes it — the DAG's undo is the disconnect. Journaled as one gesture via
+ * journalOp; the grammar gate refuses it before any append. */
+export function connectOp(from: string, to: string): Op {
+  const path = createWirePath(from, to);
+  return {
+    id: '',
+    name: 'connect',
+    fwd: { [path]: { active: 1 } },
+    inv: { [path]: { active: null } },
+    from: 0,
+    to: 0,
+  };
+}
+
+/** The typed disconnect op: inverse of connect. */
+export function disconnectOp(path: string): Op {
+  return {
+    id: '',
+    name: 'disconnect',
+    fwd: { [path]: { active: null } },
+    inv: { [path]: { active: 1 } },
+    from: 0,
+    to: 0,
+  };
 }

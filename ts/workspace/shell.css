@@ -262,6 +262,14 @@ html, body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  cursor: pointer;
+  border-radius: var(--radius-s);
+  padding: 2px 6px;
+  margin-left: -6px;
+}
+
+.name:hover {
+  background: var(--paper-20);
 }
 
 /* ===========================================================================
@@ -526,6 +534,23 @@ html, body {
   overflow: hidden;
   box-sizing: border-box;
   background: var(--paper-0);
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.frame.phone {
+  aspect-ratio: 375 / 812;
+  height: auto !important;
+}
+
+.frame.tablet {
+  aspect-ratio: 834 / 1194;
+  height: auto !important;
+}
+
+.frame.desktop {
+  aspect-ratio: 1440 / 900;
+  height: auto !important;
 }
 
 .frame::before {
@@ -545,6 +570,8 @@ html, body {
 }
 
 .cvwrap {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -552,6 +579,8 @@ html, body {
 
 .cvwrap canvas {
   display: block;
+  width: 100%;
+  height: 100%;
   touch-action: none;
   cursor: crosshair;
 }
@@ -681,6 +710,26 @@ html, body {
   border-radius: 2px;
   background: linear-gradient(90deg, hsla(210, 100%, 55%, 0.1), hsla(210, 100%, 55%, 0.3));
   border: 1px dashed var(--blue-60);
+}
+
+.timeline .tl-row.editable {
+  cursor: pointer;
+}
+
+.timeline .tl-row.editable:hover {
+  background: var(--paper-10);
+}
+
+.timeline .tl-row.selected {
+  background: var(--amber-10);
+  box-shadow: inset 2px 0 0 var(--amber-60);
+}
+
+.motion-status {
+  font-size: 11px;
+  font-family: var(--type-mono);
+  color: var(--red-60, #c0392b);
+  min-height: 1em;
 }
 
 /* ===========================================================================
@@ -1022,6 +1071,11 @@ html, body {
 }
 
 .command-row {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
   padding: 6px 12px;
   font-size: 12px;
   color: var(--ink-70);
@@ -1089,6 +1143,16 @@ html, body {
   background: var(--blue-10);
 }
 
+.publish-download {
+  width: 100%;
+  margin-top: var(--space-inline);
+  border-top: 1px solid var(--paper-40);
+  border-radius: 0;
+  justify-content: flex-start;
+  padding: 8px 4px 2px;
+  color: var(--blue-60);
+}
+
 /* ===========================================================================
     Canvas Wiring Connections
     =========================================================================== */
@@ -1099,4 +1163,618 @@ canvas {
 
 canvas.wiring-mode {
   cursor: crosshair;
+}
+
+/* ===========================================================================
+    Project name & live readout (hot reload, VISION.md §11.1)
+    =========================================================================== */
+
+.name-input {
+  height: 22px;
+  border: 1px solid var(--blue-60);
+  border-radius: var(--radius-s);
+  padding: 0 6px;
+  font-family: var(--type-sans);
+  font-size: 12px;
+  font-weight: var(--weight-med);
+  background: var(--paper-0);
+  color: var(--ink-100);
+  outline: none;
+}
+
+.live {
+  font-size: 11px;
+  color: var(--ink-50);
+  white-space: nowrap;
+  margin-right: var(--space-inline);
+}
+
+/* ===========================================================================
+    Projects popover
+    =========================================================================== */
+
+.project-popover {
+  position: absolute;
+  background: var(--paper-0);
+  border: 1px solid var(--paper-40);
+  border-radius: var(--radius-m);
+  box-shadow: var(--elev-3);
+  width: 280px;
+  z-index: 1000;
+  padding: var(--space-inline);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-micro);
+}
+
+.project-title {
+  font-weight: var(--weight-med);
+  color: var(--ink-100);
+  font-size: 12px;
+  padding-bottom: var(--space-micro);
+  border-bottom: 1px solid var(--paper-40);
+}
+
+.project-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.project-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline);
+  padding: 4px 6px;
+  border-radius: var(--radius-s);
+}
+
+.project-row:hover {
+  background: var(--paper-20);
+}
+
+.project-row.current .project-name {
+  color: var(--ink-100);
+  font-weight: var(--weight-med);
+}
+
+.project-name {
+  flex: 1;
+  font-size: 12px;
+  color: var(--ink-70);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-remove {
+  font-size: 11px;
+  color: var(--ink-50);
+}
+
+.project-remove:hover {
+  color: var(--red-60);
+}
+
+.project-new {
+  border-top: 1px solid var(--paper-40);
+  border-radius: 0;
+  justify-content: flex-start;
+  padding: 8px 6px 2px;
+  color: var(--blue-60);
+}
+
+/* ===========================================================================
+    Aspect dock — the generative side panel (VISION.md §11.2)
+    =========================================================================== */
+
+.aspect-dock {
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--paper-0);
+  border-left: 1px solid var(--paper-40);
+  overflow: hidden;
+}
+
+.aspect-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline);
+  height: var(--wb-panel-title-row);
+  padding: 0 var(--wb-margin-panel);
+  border-bottom: 1px solid var(--paper-40);
+}
+
+.aspect-title {
+  font-weight: var(--weight-med);
+  color: var(--ink-100);
+  font-size: 12px;
+}
+
+.aspect-status {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ink-50);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.aspect-status.proposal {
+  color: var(--semantic-grammar);
+}
+
+.aspect-status.refused,
+.aspect-status.error {
+  color: var(--semantic-refusal);
+}
+
+.aspect-status.running {
+  color: var(--semantic-grammar);
+}
+
+.aspect-input {
+  margin: var(--wb-margin-panel);
+  margin-bottom: 0;
+  border: 1px solid var(--paper-40);
+  border-radius: var(--radius-s);
+  padding: 6px 8px;
+  font-family: var(--type-sans);
+  font-size: 12px;
+  resize: none;
+  background: var(--paper-0);
+  color: var(--ink-100);
+}
+
+.aspect-input:focus {
+  outline: none;
+  border-color: var(--semantic-focus);
+  box-shadow: 0 0 0 1px var(--semantic-focus);
+}
+
+.aspect-propose {
+  margin: var(--space-inline);
+  background: var(--semantic-grammar);
+  color: #fff;
+  border-radius: var(--radius-s);
+  font-size: 12px;
+  font-weight: var(--weight-med);
+  justify-content: center;
+}
+
+.aspect-propose:hover {
+  background: var(--blue-70);
+  color: #fff;
+}
+
+.aspect-propose:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.aspect-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-micro);
+  padding: 0 var(--wb-margin-panel) var(--wb-margin-panel);
+  max-height: 96px;
+  overflow-y: auto;
+}
+
+.aspect-chip {
+  font-size: 11px;
+  color: var(--ink-70);
+  border: 1px solid var(--paper-40);
+  border-radius: 999px;
+  padding: 2px 8px;
+  height: auto;
+  min-width: 0;
+  text-align: left;
+}
+
+.aspect-chip:hover {
+  background: var(--paper-20);
+  color: var(--ink-100);
+}
+
+.aspect-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--paper-40);
+  padding: var(--wb-margin-panel);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-inline);
+}
+
+.aspect-empty {
+  font-size: 12px;
+  color: var(--ink-50);
+  padding: var(--space-inline) 0;
+}
+
+.aspect-intro {
+  font-size: 11px;
+  color: var(--ink-50);
+  padding-bottom: var(--space-micro);
+  border-bottom: 1px solid var(--paper-40);
+  overflow-wrap: anywhere;
+}
+
+.aspect-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-micro);
+  font-size: 12px;
+  padding: 3px 0;
+}
+
+.aspect-path {
+  flex: 1;
+  color: var(--ink-70);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aspect-from {
+  color: var(--ink-50);
+}
+
+.aspect-arrow {
+  color: var(--ink-50);
+}
+
+.aspect-to {
+  color: var(--ink-100);
+  font-weight: var(--weight-med);
+}
+
+.aspect-actions {
+  display: flex;
+  gap: var(--space-inline);
+  padding-top: var(--space-inline);
+}
+
+.aspect-accept {
+  background: var(--semantic-grammar);
+  color: #fff;
+  border-radius: var(--radius-s);
+  font-size: 12px;
+  font-weight: var(--weight-med);
+  justify-content: center;
+  padding: 0 12px;
+}
+
+.aspect-accept:hover {
+  background: var(--blue-70);
+  color: #fff;
+}
+
+.aspect-reject {
+  border-radius: var(--radius-s);
+  font-size: 12px;
+  justify-content: center;
+  padding: 0 12px;
+}
+
+.aspect-refusal {
+  border: 1px solid var(--semantic-refusal);
+  background: var(--semantic-refusal-soft);
+  border-radius: var(--radius-s);
+  padding: var(--space-inline);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-micro);
+}
+
+.aspect-refusal-rule {
+  font-size: 12px;
+  color: var(--semantic-refusal);
+  font-weight: var(--weight-med);
+}
+
+.aspect-refusal-path {
+  font-size: 11px;
+  color: var(--ink-70);
+  overflow-wrap: anywhere;
+}
+
+.aspect-error {
+  font-size: 12px;
+  color: var(--semantic-refusal);
+  overflow-wrap: anywhere;
+}
+
+/* Compact workbench: preserve the canvas and make secondary tools reachable
+   without forcing a desktop canvas wider than the viewport. */
+/* ===========================================================================
+   History dock (product-horizon: "Finish the professional workbench face")
+   The history surface: one dominant action (Undo), the active branch as
+   commit rows, and a prior-head inspector fed by the wasm read seam.
+   =========================================================================== */
+
+.history-dock {
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--paper-0);
+  border-left: 1px solid var(--paper-40);
+  overflow: hidden;
+}
+
+.history-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline);
+  height: var(--wb-panel-title-row);
+  padding: 0 var(--wb-margin-panel);
+  border-bottom: 1px solid var(--paper-40);
+}
+
+.history-title {
+  font-weight: var(--weight-med);
+  color: var(--ink-100);
+  font-size: 12px;
+}
+
+.history-actions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-micro);
+}
+
+.history-undo {
+  background: var(--semantic-grammar);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-s);
+  font-size: 12px;
+  font-weight: var(--weight-med);
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.history-undo:hover:not(:disabled) {
+  background: var(--blue-70);
+  color: #fff;
+}
+
+.history-undo:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.history-redo {
+  background: transparent;
+  color: var(--ink-70);
+  border: 1px solid var(--paper-40);
+  border-radius: var(--radius-s);
+  font-size: 12px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.history-redo:hover:not(:disabled) {
+  background: var(--paper-20);
+  color: var(--ink-100);
+}
+
+.history-redo:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.history-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-micro) var(--wb-margin-panel);
+}
+
+.history-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-s);
+  padding: 4px 6px;
+  cursor: pointer;
+}
+
+.history-row:hover {
+  background: var(--paper-20);
+}
+
+.history-row.inspecting {
+  background: var(--paper-20);
+  box-shadow: inset 2px 0 0 var(--semantic-grammar);
+}
+
+.history-label {
+  font-size: 12px;
+  font-weight: var(--weight-med);
+  color: var(--ink-100);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-op {
+  font-family: var(--type-mono);
+  font-size: 11px;
+  color: var(--ink-50);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-inspector {
+  border-top: 1px solid var(--paper-40);
+  max-height: 40%;
+  overflow-y: auto;
+}
+
+.history-inspector-title {
+  font-size: 11px;
+  font-weight: var(--weight-med);
+  color: var(--ink-70);
+  padding: var(--space-micro) var(--wb-margin-panel);
+  border-bottom: 1px solid var(--paper-40);
+}
+
+.history-inspector-body {
+  padding: var(--space-micro) var(--wb-margin-panel);
+}
+
+.history-inspected-line {
+  font-family: var(--type-mono);
+  font-size: 11px;
+  color: var(--ink-70);
+  padding: 2px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-empty {
+  font-size: 11px;
+  color: var(--ink-50);
+  padding: var(--space-micro) var(--wb-margin-panel);
+}
+
+/* ===========================================================================
+   Responsive (max-width: 720px) — history dock rides the right edge like the
+   Aspect dock, over the page, so the face stays usable at phone width.
+   =========================================================================== */
+
+@media (max-width: 720px) {
+  html, body {
+    min-width: 0;
+  }
+
+  .top {
+    height: 48px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .top::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bar.left,
+  .bar.right {
+    flex: none;
+  }
+
+  .top .name,
+  .top .live,
+  .top [aria-label="Zoom Out"],
+  .top [aria-label="Zoom In"],
+  .top [aria-label="Fit"],
+  .top [aria-label="Rulers"] {
+    display: none;
+  }
+
+  .top .ctl {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .top .dev {
+    min-width: 80px;
+  }
+
+  .top .dev select {
+    height: 36px;
+    font-size: 11px;
+  }
+
+  .top .ctl .word {
+    display: none;
+  }
+
+  .body {
+    position: relative;
+  }
+
+  .center {
+    min-width: 0;
+    width: 100%;
+    padding: 12px;
+  }
+
+  .pane {
+    position: fixed;
+    inset: 48px auto 56px 0;
+    z-index: 20;
+    width: min(280px, 82vw) !important;
+    box-shadow: 8px 0 24px rgba(20, 20, 20, 0.12);
+  }
+
+  .pane.r {
+    inset: 48px 0 56px auto;
+    box-shadow: -8px 0 24px rgba(20, 20, 20, 0.12);
+  }
+
+  .aspect-dock {
+    position: fixed;
+    inset: 48px 0 56px auto;
+    z-index: 20;
+    width: min(320px, 88vw);
+    box-shadow: -8px 0 24px rgba(20, 20, 20, 0.12);
+  }
+
+  .history-dock {
+    position: fixed;
+    inset: 48px 0 56px auto;
+    z-index: 20;
+    width: min(320px, 88vw);
+    box-shadow: -8px 0 24px rgba(20, 20, 20, 0.12);
+  }
+
+  .stage {
+    width: 100%;
+  }
+
+  .frame {
+    width: 100% !important;
+  }
+
+  .timeline {
+    height: 128px !important;
+  }
+
+  .timeline .tl-label-col {
+    width: 88px;
+  }
+
+  #rail {
+    height: 56px;
+  }
+
+  .tab,
+  .cmd.pub {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

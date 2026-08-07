@@ -4,10 +4,22 @@
 //! Each page has its own toolbar, panel set, and dominant region (canvas with device frame).
 //! Side panels collapse via labeled toolbar toggles and have half-height states.
 
-import { initWasm, type State, LogEngine, HistoryEngine, coalesceEvents } from '../canvas/binding.ts';
+import { initWasm, type State, type Op, LogEngine, HistoryEngine, coalesceEvents, validateOpAgainstState, RefusalError } from '../canvas/binding.ts';
+import { journalOp } from '../journal.ts';
+import { pickPersistIo, loadDocument, saveDocument, replayLog, rebuildDag, type PersistIo } from '../persist.ts';
 import { renderScene, hitBox, nextBoxPath, getAnimTracks } from '../canvas/render.ts';
 import { drawScene } from '../canvas/painter.ts';
 import { Gesture } from '../canvas/gesture.ts';
+import { projectStore, type Project, type ProjectStore } from '../projects.ts';
+import { propose } from '../golem/index.ts';
+import { createAspectDock, type AspectDock, type AspectView } from './aspect.ts';
+import { createHistoryDock, type HistoryDock, type HistoryView } from './history.ts';
+import { createPublishArtifact } from '../publish.ts';
+import { settleLastOperation } from '../settle.ts';
+import { commandIntent, commandsForPage, type CommandAction } from './commands.ts';
+import { connectOp, disconnectOp, renderWires, type Wire } from '../wiring/index.ts';
+import { graphNodes } from './graph.ts';
+import { createMotionPath, parseMotion, renderMotion, updateMotionOp, removeMotionOp, CURVE_CODE, MOTION_CURVES, type MotionCurve } from '../motion/index.ts';
 
 // =============================================================================
 // Types
@@ -30,6 +42,8 @@ export interface WorkspaceState {
   playing: boolean;
   tl: number;
   rules: boolean;
+  aspect: boolean;
+  history: boolean;
 }
 
 // =============================================================================
@@ -81,6 +95,17 @@ const tokens = {
 let ws: WorkspaceState;
 let hist: HistoryEngine | null = null;
 let log: LogEngine | null = null;
+let io: PersistIo | null = null;
+
+// Projects and the generative side panel (VISION.md §11)
+let store: ProjectStore;
+let currentProject: Project | null = null;
+let aspectDock: AspectDock | null = null;
+let aspectView: AspectView = { kind: 'idle' };
+let historyDock: HistoryDock | null = null;
+let historyView: HistoryView = { kind: 'empty' };
+let historyInspecting: string | null = null;
+let projectPopover: HTMLElement | null = null;
 
 // DOM elements
 let workspaceEl: HTMLElement;
@@ -99,6 +124,14 @@ let isPlaying = false;
 let animationFrameId: number | null = null;
 let lastFrameTime = 0;
 
+// Logic-page typed graph editing (product-horizon: the graph is an editor,
+// not a projection). The graph canvas is one per workspace; the pending
+// connect source is a transient UI intention — never document state.
+let graphCanvasEl: HTMLCanvasElement | null = null;
+let graphCtx: CanvasRenderingContext2D | null = null;
+let graphStatusEl: HTMLElement | null = null;
+let connectSource: string | null = null;
+
 // Timeline elements
 let timelineEl: HTMLElement | null = null;
 let timelineRuler: HTMLElement | null = null;
@@ -112,13 +145,14 @@ let isDraggingPlayhead = false;
 // =============================================================================
 
 function initState(): WorkspaceState {
+  const compact = typeof window !== 'undefined' && window.innerWidth <= 720;
   return {
     page: 'design',
     sel: null,
     left: tokens.dock.default,
     right: tokens.dock.default,
-    lopen: [true, true, true],
-    ropen: [true, true, true],
+    lopen: [!compact, !compact, !compact],
+    ropen: [!compact, !compact, !compact],
     lhalf: [false, false, false],
     rhalf: [false, false, false],
     frame: 'desktop',
@@ -127,6 +161,8 @@ function initState(): WorkspaceState {
     playing: false,
     tl: tokens.timeline.min,
     rules: true,
+    aspect: false,
+    history: false,
   };
 }
 
@@ -146,6 +182,8 @@ function dup(s: WorkspaceState): WorkspaceState {
     playing: s.playing,
     tl: s.tl,
     rules: s.rules,
+    aspect: s.aspect,
+    history: s.history,
   };
 }
 
@@ -173,6 +211,7 @@ function glyph(name: string): string {
     Stop: '<rect x="4" y="4" width="16" height="16" rx="2" ry="2"/>',
     Reset: '<path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2v3h-3"/>',
     Golem: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5v6"/><path d="M5 8h6"/>',
+    Projects: '<rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M2.5 6.5h11"/><rect x="5.5" y="3" width="5" height="3"/>',
   }[name] || '';
 
   if (!body) return '';
@@ -235,14 +274,23 @@ function toolbarForPage(page: PageKind): HTMLElement {
   // Left side
   const left = el('div', 'bar left');
   
-  // Creation name
+  // Project name — click to rename, the label the document lives under
   const name = el('span', 'name');
-  name.textContent = 'Untitled';
+  name.textContent = currentProject?.name ?? 'Untitled';
+  name.title = 'Rename project';
+  on(name, 'click', () => renameProject(name));
   left.appendChild(name);
+  
+  // Project list
+  const projectsBtn = btn('ctl cmd', 'Projects', glyph('Projects'));
+  on(projectsBtn, 'click', () => toggleProjectPopover(projectsBtn));
+  left.appendChild(projectsBtn);
   
   // Device preset dropdown
   const dev = el('div', 'ctl cmd dev');
   const devSel = el('select', '') as HTMLSelectElement;
+  devSel.name = 'device-frame';
+  devSel.setAttribute('aria-label', 'Device frame');
   for (const key of Object.keys(frameSizes)) {
     const opt = el('option', '') as HTMLOptionElement;
     opt.value = key;
@@ -261,7 +309,7 @@ function toolbarForPage(page: PageKind): HTMLElement {
   // Page-specific controls
   if (page === 'design') {
     const insert = btn('ctl cmd add', 'Insert', glyph('Insert'));
-    on(insert, 'click', () => alert('Insert'));
+    on(insert, 'click', insertBox);
     left.appendChild(insert);
   } else if (page === 'logic') {
     const reset = btn('ctl cmd rst', 'Reset', glyph('Reset'));
@@ -271,6 +319,7 @@ function toolbarForPage(page: PageKind): HTMLElement {
         hist.free();
         log = new LogEngine();
         hist = new HistoryEngine();
+        persist();
         render();
       }
     });
@@ -308,15 +357,15 @@ function toolbarForPage(page: PageKind): HTMLElement {
   const right = el('div', 'bar right');
   
   const zoomOut = btn('ctl cmd', 'Zoom Out', glyph('ZoomOut'));
-  on(zoomOut, 'click', () => alert('Zoom Out'));
+  on(zoomOut, 'click', fitFrames);
   right.appendChild(zoomOut);
   
   const zoomIn = btn('ctl cmd', 'Zoom In', glyph('ZoomIn'));
-  on(zoomIn, 'click', () => alert('Zoom In'));
+  on(zoomIn, 'click', fitFrames);
   right.appendChild(zoomIn);
   
   const fit = btn('ctl cmd', 'Fit', glyph('Fit'));
-  on(fit, 'click', () => alert('Fit'));
+  on(fit, 'click', fitFrames);
   right.appendChild(fit);
   
   const rulers = btn('ctl cmd', 'Rulers', glyph('Rulers'));
@@ -327,6 +376,36 @@ function toolbarForPage(page: PageKind): HTMLElement {
     render();
   });
   right.appendChild(rulers);
+  
+  // The generative side panel — one toggle on every page (VISION.md §11.2)
+  const golem = btn('ctl cmd', 'Golem', glyph('Golem'));
+  golem.setAttribute('aria-pressed', String(ws.aspect));
+  on(golem, 'click', () => {
+    ws = dup(ws);
+    ws.aspect = !ws.aspect;
+    buildPages();
+    render();
+  });
+  right.appendChild(golem);
+
+  // The history surface — one toggle on every page (product-horizon face task)
+  const historyBtn = btn('ctl cmd', 'History', glyph('History'));
+  historyBtn.setAttribute('aria-pressed', String(ws.history));
+  on(historyBtn, 'click', () => {
+    ws = dup(ws);
+    ws.history = !ws.history;
+    if (!ws.history) historyInspecting = null;
+    buildPages();
+    render();
+  });
+  right.appendChild(historyBtn);
+  
+  // Live readout — hot reload made visible: the document's event and op
+  // counts as of this render, so a mutation path that forgets to render
+  // fails the eye before it fails a gate (VISION.md §11.1).
+  const live = el('span', 'live');
+  live.textContent = '0 events · 0 ops';
+  right.appendChild(live);
   
    const publish = btn('ctl cmd pub', 'Publish', glyph('Publish'));
    on(publish, 'click', () => togglePublishPopover(publish));
@@ -413,6 +492,220 @@ function halve(page: PageKind, right: boolean, halfHeight: boolean): void {
 }
 
 // =============================================================================
+// Logic Graph (typed graph editing)
+// =============================================================================
+
+// Graph geometry tokens — one deterministic layout per state.
+const GRAPH_X = 24;
+const GRAPH_Y = 24;
+const GRAPH_GAP = 16;
+const GRAPH_NODE_W = 152;
+const GRAPH_TITLE_H = 28;
+const GRAPH_PIN_PITCH = 18;
+const GRAPH_PAD = 8;
+const GRAPH_PIN_R = 4;
+const GRAPH_INK = '#141414';
+const GRAPH_INK_SOFT = '#575757';
+const GRAPH_PAPER = '#F5F5F5';
+const GRAPH_WIRE = '#8C8C8C';
+const GRAPH_ACCENT = '#0D82F5';
+
+interface GraphPin {
+  readonly endpoint: string;
+  readonly node: string;
+  readonly field: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+interface GraphNodeRect {
+  readonly node: string;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+interface GraphLayout {
+  readonly nodes: readonly GraphNodeRect[];
+  readonly pins: readonly GraphPin[];
+  readonly wires: readonly { readonly wire: Wire; readonly from: GraphPin; readonly to: GraphPin }[];
+}
+
+/** Deterministic node/pin layout for the current state: non-special nodes
+ * stacked in sorted path order, one pin per field on the right edge. */
+function graphLayout(state: State): GraphLayout {
+  const nodeRects: GraphNodeRect[] = [];
+  const pins: GraphPin[] = [];
+  let y = GRAPH_Y;
+  for (const node of graphNodes(state)) {
+    const h = GRAPH_TITLE_H + GRAPH_PAD * 2 + node.fields.length * GRAPH_PIN_PITCH;
+    nodeRects.push({ node: node.path, x: GRAPH_X, y, w: GRAPH_NODE_W, h });
+    for (let i = 0; i < node.fields.length; i++) {
+      const field = node.fields[i]!;
+      pins.push({
+        endpoint: `${node.path}.${field}`,
+        node: node.path,
+        field,
+        x: GRAPH_X + GRAPH_NODE_W,
+        y: y + GRAPH_TITLE_H + GRAPH_PAD + i * GRAPH_PIN_PITCH + GRAPH_PIN_PITCH / 2,
+      });
+    }
+    y += h + GRAPH_GAP;
+  }
+  const pinByEndpoint = new Map(pins.map((pin) => [pin.endpoint, pin]));
+  const wired = renderWires(state)
+    .map((wire) => {
+      const from = pinByEndpoint.get(wire.from);
+      const to = pinByEndpoint.get(wire.to);
+      return from !== undefined && to !== undefined ? { wire, from, to } : null;
+    })
+    .filter((entry) => entry !== null) as { wire: Wire; from: GraphPin; to: GraphPin }[];
+  return { nodes: nodeRects, pins, wires: wired };
+}
+
+function drawWire(ctx: CanvasRenderingContext2D, from: GraphPin, to: GraphPin, color: string, width: number): void {
+  const mid = (from.x + to.x) / 2;
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.bezierCurveTo(mid, from.y, mid, to.y, to.x, to.y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+/** Bezier hit test over nine samples along the curve — a whole wire is
+ * clickable, not just its midpoint. Deterministic and dependency-free. */
+function hitWire(x: number, y: number, from: GraphPin, to: GraphPin): boolean {
+  const mid = (from.x + to.x) / 2;
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    const sx = (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * mid + t * t * to.x;
+    const sy = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * from.y + t * t * to.y;
+    if (Math.hypot(x - sx, y - sy) <= 7) return true;
+  }
+  return false;
+}
+
+function renderGraph(): void {
+  if (!graphCanvasEl || !graphCtx || !hist) return;
+  const canvas = graphCanvasEl;
+  const ctx = graphCtx;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width === 0 || height === 0) return;
+
+  canvas.width = Math.round(width * devicePixelRatio);
+  canvas.height = Math.round(height * devicePixelRatio);
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+
+  const layout = graphLayout(hist.state());
+
+  for (const edge of layout.wires) {
+    const source = edge.from.endpoint === connectSource;
+    drawWire(ctx, edge.from, edge.to, source ? GRAPH_ACCENT : GRAPH_WIRE, source ? 2 : 1.25);
+  }
+
+  for (const node of layout.nodes) {
+    ctx.fillStyle = GRAPH_PAPER;
+    ctx.strokeStyle = GRAPH_INK;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(node.x, node.y, node.w, node.h, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = GRAPH_INK;
+    ctx.font = '600 11px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(node.node, node.x + 10, node.y + GRAPH_TITLE_H / 2);
+  }
+
+  for (const pin of layout.pins) {
+    const isSource = pin.endpoint === connectSource;
+    ctx.beginPath();
+    ctx.arc(pin.x, pin.y, GRAPH_PIN_R + (isSource ? 1.5 : 0), 0, Math.PI * 2);
+    ctx.fillStyle = isSource ? GRAPH_ACCENT : GRAPH_PAPER;
+    ctx.fill();
+    ctx.strokeStyle = isSource ? GRAPH_ACCENT : GRAPH_INK;
+    ctx.lineWidth = isSource ? 2 : 1;
+    ctx.stroke();
+
+    ctx.fillStyle = GRAPH_INK_SOFT;
+    ctx.font = '10px Inter, system-ui, sans-serif';
+    ctx.fillText(pin.field, pin.x - 10 - ctx.measureText(pin.field).width, pin.y);
+  }
+}
+
+function setGraphStatus(message: string): void {
+  if (graphStatusEl) graphStatusEl.textContent = message;
+}
+
+/** The typed graph gesture: click a pin to arm the source, click a target pin
+ * to connect; click a wire to disconnect; click empty space to disarm. Every
+ * connection is gated by the grammar BEFORE it is journaled — an invalid
+ * connection is a named refusal and zero bytes. */
+function graphPointerDown(event: PointerEvent): void {
+  if (event.button !== 0 || !hist || !log) return;
+  const canvas = graphCanvasEl;
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+
+  const layout = graphLayout(hist.state());
+
+  const wireHit = layout.wires.find((edge) => hitWire(x, y, edge.from, edge.to));
+  if (wireHit !== undefined) {
+    const op = disconnectOp(wireHit.wire.path);
+    const refusal = validateOpAgainstState(hist.state(), op);
+    if (refusal !== null) {
+      setGraphStatus(`refused ${refusal.rule}: ${refusal.path}`);
+    } else {
+      journalOp(log, 'human', op);
+      settleLastOperation(log, hist);
+      persist();
+      setGraphStatus(`disconnected ${wireHit.wire.path}`);
+      connectSource = null;
+      render();
+    }
+    return;
+  }
+
+  const pinHit = layout.pins.find((pin) => Math.hypot(x - pin.x, y - pin.y) <= GRAPH_PIN_R + 6);
+  if (pinHit !== undefined) {
+    if (connectSource === null) {
+      connectSource = pinHit.endpoint;
+      setGraphStatus(`connect from ${pinHit.endpoint} — pick a target pin`);
+    } else if (connectSource === pinHit.endpoint) {
+      connectSource = null;
+      setGraphStatus('');
+    } else {
+      const op = connectOp(connectSource, pinHit.endpoint);
+      const refusal = validateOpAgainstState(hist.state(), op);
+      if (refusal !== null) {
+        setGraphStatus(`refused ${refusal.rule}: ${refusal.path}`);
+      } else {
+        journalOp(log, 'human', op);
+        settleLastOperation(log, hist);
+        persist();
+        setGraphStatus(`connected ${connectSource} -> ${pinHit.endpoint}`);
+      }
+      connectSource = null;
+      render();
+    }
+    renderGraph();
+    return;
+  }
+
+  connectSource = null;
+  setGraphStatus('');
+  renderGraph();
+}
+
+// =============================================================================
 // Device Frame
 // =============================================================================
 
@@ -428,7 +721,7 @@ function screen(cls: string, w: number, h: number, page: PageKind): HTMLElement 
   const bezel = bezelTokens[ws.frame];
   if (!bezel) return s;
   
-  const frame = el('div', 'frame');
+  const frame = el('div', `frame ${ws.frame}`);
   frame.style.width = `${w}px`;
   frame.style.height = `${h}px`;
   frame.style.border = `${bezel.band}px solid ${bezel.color}`;
@@ -441,10 +734,8 @@ function screen(cls: string, w: number, h: number, page: PageKind): HTMLElement 
   frame.style.backgroundColor = bgColor;
   
   const clip = el('div', 'clip');
-  const innerW = w - bezel.band * 2;
-  const innerH = h - bezel.band * 2;
-  clip.style.width = `${innerW}px`;
-  clip.style.height = `${innerH}px`;
+  // No inline size: the clip is 100% of the frame via CSS, so it follows the
+  // frame-fit scaling. A hard token size here would overflow a fitted frame.
   
   const cvwrap = el('div', 'cvwrap');
   const canvas = el('canvas', '') as HTMLCanvasElement;
@@ -462,6 +753,23 @@ function screen(cls: string, w: number, h: number, page: PageKind): HTMLElement 
 // =============================================================================
 // Canvas Rendering
 // =============================================================================
+
+/** The transform that maps device-frame coordinates onto the canvas: the
+ * scene renders scaled to fit, so pointers must be converted back — the
+ * document lives in device space (the frame's), never in canvas pixels.
+ * One helper serves the renderer and the pointer paths, so they cannot drift. */
+function frameTransform(canvas: HTMLCanvasElement): { scale: number; offsetX: number; offsetY: number } {
+  const frameSize = frameSizes[ws.frame];
+  const bezel = bezelTokens[ws.frame];
+  const innerW = frameSize && bezel ? frameSize.w - bezel.band * 2 : 1;
+  const innerH = frameSize && bezel ? frameSize.h - bezel.band * 2 : 1;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const scale = Math.min(width / innerW, height / innerH);
+  const offsetX = (width - innerW * scale) / 2;
+  const offsetY = (height - innerH * scale) / 2;
+  return { scale, offsetX, offsetY };
+}
 
 function renderCanvas(page: PageKind): void {
   const entry = canvasElements.get(page);
@@ -495,17 +803,20 @@ function renderCanvas(page: PageKind): void {
   ctx.fillRect(0, 0, width, height);
   
   // Draw scene scaled to fit frame
-  const scale = Math.min(width / innerW, height / innerH);
-  const offsetX = (width - innerW * scale) / 2;
-  const offsetY = (height - innerH * scale) / 2;
-  
+  const t = frameTransform(canvas);
   ctx.save();
-  ctx.translate(offsetX, offsetY);
-  ctx.scale(scale, scale);
+  ctx.translate(t.offsetX, t.offsetY);
+  ctx.scale(t.scale, t.scale);
   
   drawScene(ctx, scene, selection === null ? null : { path: selection }, innerW, innerH);
   
   ctx.restore();
+  
+  // The Logic page's graph is its own canvas, not a device frame: typed graph
+  // editing renders beside the preview, never inside the document.
+  if (page === 'logic') {
+    renderGraph();
+  }
 }
 
 // =============================================================================
@@ -574,10 +885,9 @@ function buildTimeline(): HTMLElement {
       log.append(Date.now(), 'human', 'mark_close', 'expr/clock', {});
     }
     if (hist && log) {
-      const ops = coalesceEvents(log.events());
-      const last = ops.at(-1);
-      if (last) hist.commit(last.name, last);
+      settleLastOperation(log, hist);
     }
+    persist();
     render();
   };
   
@@ -643,12 +953,24 @@ function renderTimeline(state: State): void {
     labelCol.textContent = `${track.path}.${track.field}`;
     const contentCol = el('div', 'tl-content-col');
     
-    const motionFields = state[`motion:${track.path}.${track.field}`];
+    const motionPath = createMotionPath(`${track.path}.${track.field}`);
+    const motionFields = state[motionPath];
     if (motionFields && motionFields['active'] === 1) {
       const duration = motionFields['duration'] ?? 1000;
+      const at = motionFields['at'] ?? 0;
       const range = el('div', 'tl-range');
+      range.style.left = `${at * 0.2}px`;
       range.style.width = `${duration * 0.2}px`;
       contentCol.appendChild(range);
+      // A live motion is an editable track: clicking it selects the motion
+      // node, and the Motion-page inspector edits its typed tokens (product-
+      // horizon: "Upgrade Motion from projection to timeline editing").
+      row.classList.add('editable');
+      if (selection === motionPath) row.classList.add('selected');
+      on(row, 'click', () => {
+        selection = motionPath;
+        render();
+      });
     }
     
     row.appendChild(labelCol);
@@ -689,7 +1011,21 @@ function buildPage(page: PageKind): HTMLElement {
      // Node graph canvas
      const graphCanvas = el('canvas', 'graph-canvas') as HTMLCanvasElement;
      graphCanvas.id = `graph-${page}`;
+     graphCanvas.setAttribute('aria-label', 'Logic graph — click a field pin to connect, click a wire to disconnect');
      graphContainer.appendChild(graphCanvas);
+     
+     const graphStatus = el('div', 'graph-status');
+     graphStatus.id = 'graph-status';
+     graphStatus.textContent = 'Click a field pin to start a connection';
+     graphContainer.appendChild(graphStatus);
+     graphStatusEl = graphStatus;
+     
+    // The typed graph editor binds its own canvas: pins connect, wires
+    // disconnect, empty space disarms. One gesture, gated before append.
+    graphCanvas.addEventListener('pointerdown', graphPointerDown);
+    graphCanvasEl = graphCanvas;
+    graphCtx = graphCanvas.getContext('2d');
+     
      center.appendChild(graphContainer);
      
       // Device preview frame (small)
@@ -725,6 +1061,32 @@ function buildPage(page: PageKind): HTMLElement {
   right.classList.toggle('half', halved(page, true));
   body.appendChild(right);
   
+  // The generative side panel — a right dock on the current page's body,
+  // rebuilt from its view data on every page rebuild (one instance, one state)
+  if (ws.aspect && page === ws.page) {
+    aspectDock = createAspectDock({
+      propose: (prompt) => runAspectPropose(prompt),
+      accept: (op) => acceptAspectProposal(op),
+      reject: () => rejectAspectProposal(),
+    });
+    aspectDock.render(aspectView);
+    body.appendChild(aspectDock.el);
+  }
+
+  // The history surface — a right dock on the current page, rebuilt per page
+  if (ws.history && page === ws.page) {
+    historyDock = createHistoryDock({
+      undo: () => undoJournaled(),
+      redo: () => redoJournaled(),
+      inspect: (version) => {
+        historyInspecting = historyInspecting === version ? null : version;
+        refreshHistory();
+      },
+    });
+    historyDock.render(historyView);
+    body.appendChild(historyDock.el);
+  }
+  
   pg.appendChild(body);
   
   panelElements.set(page, { left, right, toolbar: tb });
@@ -737,11 +1099,41 @@ function buildPages(): void {
   
   for (const page of pages) {
     const pg = buildPage(page);
-    pg.style.display = page === ws.page ? '' : 'none';
+    // The stylesheet hides every `.page` (display: none); an empty inline
+    // display does NOT override it — the current page must be explicitly
+    // shown, or the whole workspace renders blank.
+    pg.style.display = page === ws.page ? 'flex' : 'none';
     workspaceEl.appendChild(pg);
   }
   
+  fitFrames();
   renderCanvas(ws.page);
+}
+
+/** Scale every device frame to fit its stage. The frame is built at the
+ * token size (1440×900 desktop etc.), which overflows a small window; the
+ * box shrinks proportionally, and the scene's own fit transform follows
+ * because it reads the live canvas size. A frame that already fits is
+ * left alone — fit never upscales. */
+function fitFrames(): void {
+  for (const page of pages) {
+    const entry = canvasElements.get(page);
+    const canvas = entry?.canvas;
+    if (!canvas) continue;
+    const stage = canvas.closest('.stage');
+    const frame = canvas.closest('.frame') as HTMLElement | null;
+    if (!stage || !frame) continue;
+    const availW = stage.clientWidth;
+    const availH = stage.clientHeight - (stage.querySelector('.label')?.clientHeight ?? 0);
+    if (availW <= 0 || availH <= 0) continue;
+    const w = frame.clientWidth;
+    const h = frame.clientHeight;
+    if (w <= 0 || h <= 0) continue;
+    const scale = Math.min(availW / w, availH / h);
+    if (scale >= 1) continue;
+    frame.style.width = `${Math.round(w * scale)}px`;
+    frame.style.height = `${Math.round(h * scale)}px`;
+  }
 }
 
 // =============================================================================
@@ -751,7 +1143,14 @@ function buildPages(): void {
 function go(page: PageKind): void {
   ws = dup(ws);
   ws.page = page;
+  // A pending connect intention is page-local UI state; a page switch must
+  // not carry it into another surface.
+  connectSource = null;
+  setGraphStatus('');
   buildPages();
+  // The rebuilt toolbars carry fresh `.live` readouts — restate them, or a
+  // page switch serves a stale event/op count (the readout is the canary).
+  render();
   syncRail();
 }
 
@@ -764,6 +1163,17 @@ function togglePlay(): void {
   } else {
     stopPlayback();
   }
+  render();
+}
+
+function insertBox(): void {
+  if (!log || !hist) return;
+  const path = nextBoxPath(hist.state());
+  log.append(Date.now(), 'human', 'mark_open', path, {});
+  log.append(Date.now(), 'human', 'set', path, { x: 96, y: 96, w: 240, h: 160 });
+  log.append(Date.now(), 'human', 'mark_close', path, {});
+  settleLastOperation(log, hist);
+  persist();
   render();
 }
 
@@ -810,7 +1220,10 @@ function stopPlayback(): void {
   if (log) {
     log.append(Date.now(), 'human', 'mark_close', 'expr/clock', {});
   }
+
+  if (log && hist) settleLastOperation(log, hist);
   
+  persist();
   renderCanvas(ws.page);
   renderTimeline(hist!.state());
 }
@@ -821,7 +1234,16 @@ function stopPlayback(): void {
 
 function pointOfCanvas(event: PointerEvent, canvas: HTMLCanvasElement): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
-  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  const px = event.clientX - rect.left;
+  const py = event.clientY - rect.top;
+  const t = frameTransform(canvas);
+  // Device space is integer-only (the log rejects floats): rounding happens
+  // here, at the boundary between pointer pixels and the document — the
+  // gesture anchor must not carry fractions into a create-drag's fields.
+  return {
+    x: Math.round((px - t.offsetX) / t.scale),
+    y: Math.round((py - t.offsetY) / t.scale),
+  };
 }
 
 function pointerDown(event: PointerEvent): void {
@@ -853,7 +1275,13 @@ function pointerDown(event: PointerEvent): void {
   }
   
   selection = path;
-  entry.canvas.setPointerCapture(event.pointerId);
+  // Pointer capture is a nicety, not a contract: a pointer that cannot be
+  // captured (synthetic events, fast releases) must not abort the gesture.
+  try {
+    entry.canvas.setPointerCapture(event.pointerId);
+  } catch {
+    // no capture — the canvas still receives the drag via its own listeners
+  }
   
   gesture = new Gesture(
     (kind, p, fields) => {
@@ -862,12 +1290,11 @@ function pointerDown(event: PointerEvent): void {
     fieldsFor,
     () => {
       if (hist && log) {
-        const ops = coalesceEvents(log.events());
-        const last = ops.at(-1);
-        if (last) hist.commit(last.name, last);
+        settleLastOperation(log, hist);
       }
+      persist();
       gesture = null;
-      renderCanvas(ws.page);
+      render();
     },
   );
   gesture.down(path, x, y);
@@ -906,6 +1333,7 @@ function toggleCommandPalette(): void {
   const inputContainer = el('div', 'command-input-container');
   const input = el('input', 'command-input') as HTMLInputElement;
   input.type = 'text';
+  input.name = 'command-search';
   input.placeholder = 'Search commands...';
   input.autofocus = true;
   inputContainer.appendChild(input);
@@ -932,7 +1360,8 @@ function toggleCommandPalette(): void {
     if (query.length === 0) {
       // Show all commands when empty
       for (const cmd of commands) {
-        const row = el('div', 'command-row');
+        const row = el('button', 'command-row') as HTMLButtonElement;
+        row.type = 'button';
         row.textContent = cmd;
         on(row, 'click', () => {
           executeCommand(cmd);
@@ -947,7 +1376,8 @@ function toggleCommandPalette(): void {
       );
       
       for (const cmd of matches) {
-        const row = el('div', 'command-row');
+        const row = el('button', 'command-row') as HTMLButtonElement;
+        row.type = 'button';
         row.textContent = cmd;
         on(row, 'click', () => {
           executeCommand(cmd);
@@ -981,25 +1411,63 @@ function toggleCommandPalette(): void {
 }
 
 function getPageCommands(page: PageKind): string[] {
-  const commonCommands = [
-    'Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Delete',
-    'Select All', 'Deselect', 'Zoom In', 'Zoom Out', 'Fit',
-    'Rulers', 'Publish'
-  ];
-  
-  const pageCommands: Record<PageKind, string[]> = {
-    design: ['Insert', 'Layers', 'Inspector', ...commonCommands],
-    logic: ['Reset', 'Preview', 'Palette', 'Inspector', ...commonCommands],
-    motion: ['Play', 'Layers', 'Inspector', ...commonCommands]
-  };
-  
-  return pageCommands[page] || commonCommands;
+  return [...commandsForPage(page)];
 }
 
 function executeCommand(cmd: string): void {
-  console.log('Executing command:', cmd);
-  // For now, just log the command
-  // In a full implementation, this would dispatch to the appropriate handler
+  const intent = commandIntent(ws.page, cmd);
+  if (intent === null) return;
+  if (intent.kind === 'page') {
+    go(intent.page);
+    return;
+  }
+   const actions: Record<CommandAction, () => void> = {
+    Insert: insertBox,
+    Reset: () => {
+      if (!hist || !log) return;
+      log.free();
+      hist.free();
+      log = new LogEngine();
+      hist = new HistoryEngine();
+      persist();
+      render();
+    },
+    Preview: () => {
+      ws = dup(ws);
+      ws.peek = !ws.peek;
+      buildPages();
+      render();
+    },
+    Play: togglePlay,
+    'Zoom In': fitFrames,
+    'Zoom Out': fitFrames,
+    Fit: fitFrames,
+    Layers: () => show(ws.page, false, !shown(ws.page, false)),
+    Palette: () => show(ws.page, false, !shown(ws.page, false)),
+    Inspector: () => show(ws.page, true, !shown(ws.page, true)),
+    Rulers: () => {
+      ws = dup(ws);
+      ws.rules = !ws.rules;
+      render();
+    },
+    Publish: () => {
+      const publish = panelElements.get(ws.page)?.toolbar.querySelector<HTMLButtonElement>('[aria-label="Publish"]');
+      if (publish) togglePublishPopover(publish);
+    },
+    Undo: () => {
+      const op = hist?.undo();
+      if (op && log) journalOp(log, 'human', op);
+      persist();
+      render();
+    },
+    Redo: () => {
+      const op = hist?.redo();
+      if (op && log) journalOp(log, 'human', op);
+      persist();
+      render();
+    },
+  };
+  actions[intent.name]();
 }
 
 // =============================================================================
@@ -1024,17 +1492,28 @@ function onKeyDown(event: KeyboardEvent): void {
   if (mod && event.key.toLowerCase() === 'z') {
     event.preventDefault();
     if (event.shiftKey) {
-      if (hist?.canRedo()) {
-        hist.redo();
-        renderCanvas(ws.page);
-        renderTimeline(hist.state());
-      }
-    } else if (hist?.canUndo()) {
-      hist.undo();
-      renderCanvas(ws.page);
-      renderTimeline(hist.state());
+      redoJournaled();
+    } else {
+      undoJournaled();
     }
   }
+}
+
+/** Undo through the DAG, journaling the inverted op as a human write — the
+ * same law the keyboard path uses (removal tasks.md: undo survives reload). */
+function undoJournaled(): void {
+  const op = hist?.undo();
+  if (op && log) journalOp(log, 'human', op);
+  persist();
+  render();
+}
+
+/** Redo through the DAG, journaling the re-applied op as a human write. */
+function redoJournaled(): void {
+  const op = hist?.redo();
+  if (op && log) journalOp(log, 'human', op);
+  persist();
+  render();
 }
 
 // =============================================================================
@@ -1057,7 +1536,7 @@ function togglePublishPopover(host: HTMLElement): void {
   const viewLabel = el('span', 'publish-label');
   viewLabel.textContent = 'View';
   const viewValue = el('span', 'publish-value');
-  viewValue.textContent = '—';
+  viewValue.textContent = currentProject ? currentProject.name : 'Untitled';
   const viewCopy = el('button', 'publish-copy');
   viewCopy.textContent = 'Copy link';
   on(viewCopy, 'click', () => {
@@ -1075,7 +1554,7 @@ function togglePublishPopover(host: HTMLElement): void {
   const remixLabel = el('span', 'publish-label');
   remixLabel.textContent = 'Remix';
   const remixValue = el('span', 'publish-value');
-  remixValue.textContent = '—';
+  remixValue.textContent = 'Local project';
   remixRow.appendChild(remixLabel);
   remixRow.appendChild(remixValue);
   publishPopover.appendChild(remixRow);
@@ -1085,10 +1564,32 @@ function togglePublishPopover(host: HTMLElement): void {
   const appLabel = el('span', 'publish-label');
   appLabel.textContent = 'App';
   const appValue = el('span', 'publish-value');
-  appValue.textContent = '—';
+  appValue.textContent = `${ws.frame} · ${log?.len() ?? 0} events`;
   appRow.appendChild(appLabel);
   appRow.appendChild(appValue);
   publishPopover.appendChild(appRow);
+
+  const download = el('button', 'ctl publish-download') as HTMLButtonElement;
+  download.textContent = 'Download artifact';
+  on(download, 'click', () => {
+    if (!currentProject || !log) return;
+    const artifact = createPublishArtifact({
+      projectId: currentProject.id,
+      runtimeVersion: '0.1.0',
+      target: 'web',
+      log: log.events(),
+      assets: {},
+    });
+    const bytes = new ArrayBuffer(artifact.byteLength);
+    new Uint8Array(bytes).set(artifact);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${currentProject.name.replace(/[^a-z0-9_-]+/gi, '-').toLowerCase() || 'valoric-project'}.vpk`;
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+  publishPopover.appendChild(download);
 
   // Position popover
   const rect = host.getBoundingClientRect();
@@ -1111,8 +1612,419 @@ function togglePublishPopover(host: HTMLElement): void {
 }
 
 // =============================================================================
-// Render
+// Generative side panel (Aspect)
 // =============================================================================
+
+/** Run the model seam for a prompt: thinking view, then the proposal view or
+ * a refusal by name. The grammar gate runs BEFORE the user sees Accept, so a
+ * refused proposal never reaches the document (golem law: byte-neutral). */
+async function runAspectPropose(prompt: string): Promise<void> {
+  if (!hist) return;
+  aspectView = { kind: 'running', prompt };
+  refreshAspect();
+  
+  let op: Op;
+  try {
+    op = await propose(prompt, hist.state());
+  } catch (err) {
+    aspectView = { kind: 'error', prompt, message: err instanceof Error ? err.message : String(err) };
+    refreshAspect();
+    return;
+  }
+  
+  const refusal = validateOpAgainstState(hist.state(), op);
+  if (refusal !== null) {
+    aspectView = { kind: 'refusal', prompt, refusal };
+    refreshAspect();
+    return;
+  }
+  
+  aspectView = { kind: 'proposal', prompt, op, current: hist.state() };
+  refreshAspect();
+}
+
+/** Accept writes the proposal through the log with `w: "golem"` (the same
+ * path a human's drag takes), commits it to the DAG, persists, and re-renders
+ * — the frame updates without a reload, and undo crosses the model boundary. */
+function acceptAspectProposal(op: Op): void {
+  if (!log || !hist) return;
+
+  // Re-check at the write boundary: the document may have changed while the
+  // proposal was visible. Refused stale proposals must remain byte-neutral.
+  const refusal = validateOpAgainstState(hist.state(), op);
+  if (refusal !== null) {
+    aspectView = { kind: 'refusal', prompt: '', refusal };
+    refreshAspect();
+    return;
+  }
+
+  journalOp(log, 'golem', op);
+  
+  try {
+    hist.commit('golem', op);
+  } catch (err) {
+    // The document moved between propose and accept (the gate still refuses).
+    if (err instanceof RefusalError) {
+      aspectView = { kind: 'refusal', prompt: '', refusal: err.refusal };
+    } else {
+      aspectView = { kind: 'error', prompt: '', message: err instanceof Error ? err.message : String(err) };
+    }
+    refreshAspect();
+    return;
+  }
+  
+  aspectView = { kind: 'idle' };
+  persist();
+  render();
+}
+
+/** Reject discards the proposal; the document is byte-neutral. */
+function rejectAspectProposal(): void {
+  aspectView = { kind: 'idle' };
+  refreshAspect();
+}
+
+function refreshAspect(): void {
+  aspectDock?.render(aspectView);
+}
+
+/** Restate the history dock from the DAG. Inspecting a head whose version
+ * left the branch (undone) clears the readout — the seam folds only versions
+ * that exist. */
+function refreshHistory(): void {
+  if (!hist) return;
+  if (historyInspecting !== null) {
+    try {
+      historyView = {
+        kind: 'history',
+        branch: hist.branch(),
+        canUndo: hist.canUndo(),
+        canRedo: hist.canRedo(),
+        inspecting: historyInspecting,
+        inspected: hist.stateAt(historyInspecting),
+      };
+    } catch {
+      historyInspecting = null;
+      historyView = {
+        kind: 'history',
+        branch: hist.branch(),
+        canUndo: hist.canUndo(),
+        canRedo: hist.canRedo(),
+        inspecting: null,
+        inspected: null,
+      };
+    }
+  } else {
+    historyView = {
+      kind: 'history',
+      branch: hist.branch(),
+      canUndo: hist.canUndo(),
+      canRedo: hist.canRedo(),
+      inspecting: null,
+      inspected: null,
+    };
+  }
+  historyDock?.render(historyView);
+}
+
+// =============================================================================
+// Projects
+// =============================================================================
+
+/** Click the toolbar name to rename the open project — the label the document
+ * lives under, edited where it is read. */
+function renameProject(nameEl: HTMLElement): void {
+  if (!currentProject) return;
+  const input = el('input', 'name-input') as HTMLInputElement;
+  input.name = 'project-name';
+  input.value = currentProject.name;
+  nameEl.replaceWith(input);
+  input.focus();
+  input.select();
+  
+  const commitRename = () => {
+    const value = input.value.trim() === '' ? currentProject!.name : input.value.trim();
+    store.rename(currentProject!.id, value);
+    currentProject = { ...currentProject!, name: value };
+    // The toolbar is rebuilt per page; the inline input must leave the tree —
+    // swap it back for a fresh clickable span before the restate.
+    const fresh = el('span', 'name');
+    fresh.textContent = value;
+    fresh.title = 'Rename project';
+    on(fresh, 'click', () => renameProject(fresh));
+    input.replaceWith(fresh);
+    render();
+  };
+  on(input, 'change', commitRename);
+  on(input, 'blur', commitRename);
+  on(input, 'keydown', (e) => {
+    if ((e as KeyboardEvent).key === 'Enter') input.blur();
+    if ((e as KeyboardEvent).key === 'Escape') {
+      input.value = currentProject!.name;
+      input.blur();
+    }
+  });
+}
+
+/** Open a project: persist the current log, replay the chosen one into fresh
+ * engines, rebuild the DAG, and point the store at the project's own key. */
+function openProject(id: string): void {
+  const project = store.list().find((p) => p.id === id);
+  if (!project || !log || !hist) return;
+  
+  const previous = io;
+  if (previous) {
+    void saveDocument(previous, log.events());
+  }
+  
+  log.free();
+  hist.free();
+  log = new LogEngine();
+  hist = new HistoryEngine();
+  // The debug hooks must follow the engines across a switch — a stale hook
+  // would reach a freed wasm engine and crash a console probe.
+  (window as any).log = log;
+  (window as any).hist = hist;
+  
+  currentProject = project;
+  store.remember(id);
+  selection = null;
+  ws = dup(ws);
+  ws.sel = null;
+  aspectView = { kind: 'idle' };
+  
+  void mountDocument(project).then(() => render());
+}
+
+/** Load a project's log through its own key and rebuild the DAG. */
+async function mountDocument(project: Project): Promise<void> {
+  io = await pickPersistIo(store.docKey(project.id));
+  const doc = await loadDocument(io);
+  if (doc && log && hist) {
+    replayLog(doc, log);
+    rebuildDag(log, hist);
+  }
+}
+
+function toggleProjectPopover(host: HTMLElement): void {
+  if (projectPopover) {
+    projectPopover.remove();
+    projectPopover = null;
+    return;
+  }
+  
+  projectPopover = el('div', 'project-popover');
+  
+  const title = el('div', 'project-title');
+  title.textContent = 'Projects';
+  projectPopover.appendChild(title);
+  
+  const list = el('div', 'project-list');
+  for (const project of store.list()) {
+    const row = el('div', `project-row${project.id === currentProject?.id ? ' current' : ''}`);
+    const name = el('span', 'project-name');
+    name.textContent = project.name;
+    on(name, 'click', () => {
+      closeProjectPopover();
+      if (project.id !== currentProject?.id) openProject(project.id);
+    });
+    const remove = el('button', 'ctl project-remove') as HTMLButtonElement;
+    remove.textContent = 'Remove';
+    let armed = false;
+    on(remove, 'click', () => {
+      if (!armed) {
+        armed = true;
+        remove.textContent = 'Remove?';
+        return;
+      }
+      removeProject(project.id);
+    });
+    row.appendChild(name);
+    row.appendChild(remove);
+    list.appendChild(row);
+  }
+  projectPopover.appendChild(list);
+  
+  const newBtn = el('button', 'ctl project-new') as HTMLButtonElement;
+  newBtn.textContent = 'New project';
+  on(newBtn, 'click', () => {
+    const project = store.create('Untitled');
+    closeProjectPopover();
+    if (project.id !== currentProject?.id) openProject(project.id);
+  });
+  projectPopover.appendChild(newBtn);
+  
+  const rect = host.getBoundingClientRect();
+  projectPopover.style.position = 'absolute';
+  projectPopover.style.left = `${rect.left}px`;
+  projectPopover.style.top = `${rect.bottom + window.scrollY}px`;
+  projectPopover.style.zIndex = '1000';
+  document.body.appendChild(projectPopover);
+  
+  const closeOnOutside = (e: MouseEvent) => {
+    if (projectPopover && !projectPopover.contains(e.target as Node)) {
+      closeProjectPopover();
+      document.removeEventListener('click', closeOnOutside);
+    }
+  };
+  setTimeout(() => document.addEventListener('click', closeOnOutside), 0);
+}
+
+/** Remove a project: its log goes with it (the log is the user's own file).
+ * Removing the open project opens the next remaining one, or creates a new
+ * empty one — the workspace never sits on no document. */
+function removeProject(id: string): void {
+  store.remove(id);
+  closeProjectPopover();
+  if (id !== currentProject?.id) return;
+  const remaining = store.list();
+  const next = remaining[0] ?? store.create('Untitled');
+  openProject(next.id);
+}
+
+function closeProjectPopover(): void {
+  if (projectPopover) {
+    projectPopover.remove();
+    projectPopover = null;
+  }
+}
+
+/** The inspector restates the selection on every render — including the
+ * absence of one, so switching projects cannot leave stale text behind. */
+function restateInspector(rows: Element, pane: string): void {
+  rows.innerHTML = '';
+  
+  // Motion page: the Layers panel lists every live motion track — the
+  // timeline's left half. Clicking a track selects its motion node.
+  if (ws.page === 'motion' && pane === 'Layers') {
+    const wrap = el('div', 'motion-layers');
+    const list = el('div', 'motion-layer-list');
+    for (const motion of renderMotion(hist?.state() ?? {})) {
+      const layer = el('div', `motion-layer${selection === motion.path ? ' selected' : ''}`);
+      const name = el('span', 'motion-layer-name');
+      name.textContent = motion.target;
+      const dur = el('span', 'motion-layer-duration');
+      dur.textContent = `${motion.at}ms + ${motion.duration}ms`;
+      layer.appendChild(name);
+      layer.appendChild(dur);
+      on(layer, 'click', () => {
+        selection = motion.path;
+        render();
+      });
+      list.appendChild(layer);
+    }
+    wrap.appendChild(list);
+    rows.appendChild(wrap);
+    return;
+  }
+  
+  if (pane !== 'Inspector') return;
+  const hint = el('div', 'hint');
+  hint.textContent = selection ? `Selected: ${selection}` : 'No selection';
+  rows.appendChild(hint);
+  
+  // Motion page, motion node selected: the typed timeline editor. Trigger
+  // (`at`), duration, and curve are closed-set tokens; every change is gated
+  // by the grammar before any append — a refusal is named and byte-neutral.
+  if (ws.page !== 'motion' || selection === null || !selection.startsWith('motion:')) return;
+  const state = hist?.state() ?? {};
+  const motion = parseMotion(selection, state[selection] ?? {});
+  if (motion === null) {
+    const inactive = el('div', 'hint');
+    inactive.textContent = 'No live motion on this track';
+    rows.appendChild(inactive);
+    return;
+  }
+  
+  const wrap = el('div', 'motion-inspector');
+  const form = el('div', 'motion-form');
+  const status = el('div', 'motion-status');
+  const selectedPath = selection;
+  
+  const commit = (patch: { at?: number; duration?: number; curve?: MotionCurve }): void => {
+    if (!hist || !log) return;
+    if ((patch.at !== undefined && !Number.isInteger(patch.at)) ||
+        (patch.duration !== undefined && !Number.isInteger(patch.duration))) {
+      status.textContent = 'integers only';
+      return;
+    }
+    // exactOptionalPropertyTypes: only the defined tokens enter the patch.
+    const editTokens: { at?: number; duration?: number; curve?: number } = {};
+    if (patch.at !== undefined) editTokens.at = patch.at;
+    if (patch.duration !== undefined) editTokens.duration = patch.duration;
+    if (patch.curve !== undefined) editTokens.curve = CURVE_CODE[patch.curve];
+    const op = updateMotionOp(hist.state(), selectedPath, editTokens);
+    if (op === null) return; // a no-op patch is not an op — fwd == inv would make undo re-apply
+    const refusal = validateOpAgainstState(hist.state(), op);
+    if (refusal !== null) {
+      status.textContent = `refused ${refusal.rule}: ${refusal.path}`;
+      return;
+    }
+    journalOp(log, 'human', op);
+    settleLastOperation(log, hist);
+    status.textContent = '';
+    persist();
+    render();
+  };
+  
+  const fieldGroup = (label: string, control: HTMLElement): HTMLElement => {
+    const group = el('div', 'motion-field-group');
+    const lab = el('span', 'motion-field-label');
+    lab.textContent = label;
+    group.appendChild(lab);
+    group.appendChild(control);
+    return group;
+  };
+  
+  const atInput = el('input', 'motion-field-input') as HTMLInputElement;
+  atInput.type = 'number';
+  atInput.min = '0';
+  atInput.step = '1';
+  atInput.value = String(motion.at);
+  on(atInput, 'change', () => commit({ at: parseInt(atInput.value, 10) }));
+  
+  const durationInput = el('input', 'motion-field-input') as HTMLInputElement;
+  durationInput.type = 'number';
+  durationInput.min = '1';
+  durationInput.step = '1';
+  durationInput.value = String(motion.duration);
+  on(durationInput, 'change', () => commit({ duration: parseInt(durationInput.value, 10) }));
+  
+  const curveSelect = el('select', 'motion-field-input') as HTMLSelectElement;
+  for (const name of MOTION_CURVES) {
+    const option = el('option') as HTMLOptionElement;
+    option.value = name;
+    option.textContent = name;
+    curveSelect.appendChild(option);
+  }
+  curveSelect.value = motion.curve;
+  on(curveSelect, 'change', () => commit({ curve: curveSelect.value as MotionCurve }));
+  
+  form.appendChild(fieldGroup('Trigger (ms)', atInput));
+  form.appendChild(fieldGroup('Duration (ms)', durationInput));
+  form.appendChild(fieldGroup('Curve', curveSelect));
+  wrap.appendChild(form);
+  
+  const clear = btn('ctl cmd', 'Clear motion', glyph('Stop'));
+  on(clear, 'click', () => {
+    if (!hist || !log) return;
+    const op = removeMotionOp(hist.state(), selectedPath);
+    const refusal = validateOpAgainstState(hist.state(), op);
+    if (refusal !== null) {
+      status.textContent = `refused ${refusal.rule}: ${refusal.path}`;
+      return;
+    }
+    journalOp(log, 'human', op);
+    settleLastOperation(log, hist);
+    status.textContent = '';
+    selection = null;
+    persist();
+    render();
+  });
+  wrap.appendChild(clear);
+  wrap.appendChild(status);
+  rows.appendChild(wrap);
+}
 
 function render(): void {
   if (!hist) return;
@@ -1121,6 +2033,7 @@ function render(): void {
   
   // Update rail
   syncRail();
+  fitFrames();
   
   // Update panels
   for (const page of pages) {
@@ -1135,23 +2048,15 @@ function render(): void {
     // Update panel content
     const leftRows = entry.left.querySelector('.rows');
     const rightRows = entry.right.querySelector('.rows');
-    if (leftRows) {
-      const leftPane = panes[page][0];
-      if (leftPane === 'Inspector' && selection) {
-        leftRows.innerHTML = '';
-        const hint = el('div', 'hint');
-        hint.textContent = `Selected: ${selection}`;
-        leftRows.appendChild(hint);
-      }
-    }
-    if (rightRows) {
-      const rightPane = panes[page][1];
-      if (rightPane === 'Inspector' && selection) {
-        rightRows.innerHTML = '';
-        const hint = el('div', 'hint');
-        hint.textContent = `Selected: ${selection}`;
-        rightRows.appendChild(hint);
-      }
+    if (leftRows) restateInspector(leftRows, panes[page][0]);
+    if (rightRows) restateInspector(rightRows, panes[page][1]);
+
+    // Hot reload made visible: the document's live event/op counts are one
+    // fact, restated on every page's toolbar — a hidden page must not carry
+    // a stale number into view.
+    const live = entry.toolbar.querySelector<HTMLElement>('.live');
+    if (live && log) {
+      live.textContent = `${log.len()} events · ${coalesceEvents(log.events()).length} ops`;
     }
   }
   
@@ -1164,13 +2069,27 @@ function render(): void {
     const previewToggle = pageEntry.toolbar.querySelector<HTMLButtonElement>('[aria-label="Preview"]');
     const playToggle = pageEntry.toolbar.querySelector<HTMLButtonElement>('[aria-label="Play"]');
     const rulersToggle = pageEntry.toolbar.querySelector<HTMLButtonElement>('[aria-label="Rulers"]');
+    const golemToggle = pageEntry.toolbar.querySelector<HTMLButtonElement>('[aria-label="Golem"]');
+    const historyToggle = pageEntry.toolbar.querySelector<HTMLButtonElement>('[aria-label="History"]');
     
     if (leftToggle) leftToggle.setAttribute('aria-pressed', String(shown(ws.page, false)));
     if (rightToggle) rightToggle.setAttribute('aria-pressed', String(shown(ws.page, true)));
     if (previewToggle) previewToggle.setAttribute('aria-pressed', String(ws.peek));
     if (playToggle) playToggle.setAttribute('aria-pressed', String(ws.playing));
     if (rulersToggle) rulersToggle.setAttribute('aria-pressed', String(ws.rules));
+    if (golemToggle) golemToggle.setAttribute('aria-pressed', String(ws.aspect));
+    if (historyToggle) historyToggle.setAttribute('aria-pressed', String(ws.history));
+    
+    // Project name — the toolbar is rebuilt per page, so render must restate it
+    const nameEl = pageEntry.toolbar.querySelector<HTMLElement>('.name');
+    if (nameEl) nameEl.textContent = currentProject?.name ?? 'Untitled';
   }
+  
+  // The generative side panel restates its view on every render
+  refreshAspect();
+  
+  // The history surface restates its view on every render
+  if (ws.history) refreshHistory();
   
   // Render current page
   renderCanvas(ws.page);
@@ -1246,24 +2165,126 @@ function runScanTest(): void {
       go(oldPage);
     }, 100);
   }
-  
+
+  // The face acceptance names six surfaces with one clear dominant action
+  // each: the three pages above, plus device frame, history, and status strip.
   setTimeout(() => {
+    console.log('\nScanning the three cross-page surfaces:');
+
+    // Status strip — the live readout on the current page's toolbar carries
+    // the document's event/op counts (VISION.md §11.1).
+    const pageEntry = panelElements.get(ws.page);
+    const live = pageEntry?.toolbar.querySelector<HTMLElement>('.live');
+    if (!live) {
+      console.error('  FAIL: status strip (live readout) not found');
+      allPassed = false;
+    } else {
+      console.log(`  PASS: status strip present (${live.textContent?.trim()})`);
+    }
+
+    // Device frame — the frame stage on Design/Motion, or the preview on
+    // Logic, with the device preset dropdown as its one dominant control.
+    const currentPage = document.querySelector<HTMLElement>(`.page.${ws.page}`);
+    const frame = currentPage?.querySelector<HTMLElement>('.frame, .preview');
+    if (!frame) {
+      console.error(`  FAIL: device frame not found on ${ws.page}`);
+      allPassed = false;
+    } else {
+      const dev = pageEntry?.toolbar.querySelector<HTMLElement>('.ctl.cmd.dev');
+      if (!dev) {
+        console.error('  FAIL: device frame dropdown (dominant action) not found');
+        allPassed = false;
+      } else {
+        console.log('  PASS: device frame + device dropdown present');
+      }
+    }
+
+    // History — one toggle on every page; when opened, the dock's one
+    // dominant action (Undo) stands first in its actions row.
+    const historyToggle = pageEntry?.toolbar.querySelector<HTMLButtonElement>('[aria-label="History"]');
+    if (!historyToggle) {
+      console.error('  FAIL: History toggle not found');
+      allPassed = false;
+      finish();
+      return;
+    }
+    console.log('  PASS: History toggle present on every page toolbar');
+    if (!ws.history) {
+      ws = dup(ws);
+      ws.history = true;
+      buildPages();
+      render();
+    }
+    const historyDockEl = document.querySelector<HTMLElement>('.history-dock');
+    if (!historyDockEl) {
+      console.error('  FAIL: History dock not found');
+      allPassed = false;
+      finish();
+      return;
+    }
+    const undoBtn = historyDockEl.querySelector<HTMLButtonElement>('.history-undo');
+    if (!undoBtn) {
+      console.error('  FAIL: History dominant action (Undo) not found');
+      allPassed = false;
+    } else {
+      const firstAction = historyDockEl.querySelector<HTMLElement>('.history-actions')?.firstElementChild;
+      console.log(
+        firstAction === undoBtn
+          ? '  PASS: History dominant action is Undo, first in the actions row'
+          : '  WARN: Undo not first in the history actions row',
+      );
+      if (firstAction !== undoBtn) allPassed = false;
+    }
+    const historyRows = historyDockEl.querySelectorAll<HTMLElement>('.history-row').length;
+    console.log(`  ${historyRows > 0 ? 'PASS' : 'INFO'}: history shows ${historyRows} commit row(s)`);
+    if (ws.history) {
+      ws = dup(ws);
+      ws.history = false;
+      buildPages();
+      render();
+    }
+    finish();
+  }, 300);
+
+  function finish(): void {
     if (allPassed) {
-      console.log('\nScan test: ALL PASSED');
+      console.log('\nScan test: ALL PASSED (six surfaces)');
     } else {
       console.log('\nScan test: SOME FAILED');
     }
-  }, 500);
+  }
 }
 
 // =============================================================================
 // Main
 // =============================================================================
+/**
+ * Write the log's canonical bytes through the store seam. Called at settle
+ * points (gesture commit, playhead-drag end, playback stop) — the disk holds
+ * the last settled snapshot, not every playback tick.
+ */
+function persist(): void {
+  if (log && io) {
+    void saveDocument(io, log.events());
+  }
+}
 
 async function mountShell(): Promise<void> {
   await initWasm();
   
   ws = initState();
+  store = projectStore();
+  
+  // A project must exist before the document can. The first boot creates the
+  // default project; later boots reopen the last one that was opened.
+  if (store.list().length === 0) {
+    const first = store.create('Untitled');
+    store.remember(first.id);
+  }
+  const last = store.lastOpen();
+  const projects = store.list();
+  const first = projects[0];
+  const project = projects.find((p) => p.id === last) ?? (first !== undefined ? first : null);
   
   // Get DOM elements
   workspaceEl = document.getElementById('workspace')!;
@@ -1272,6 +2293,15 @@ async function mountShell(): Promise<void> {
   // Initialize engines
   log = new LogEngine();
   hist = new HistoryEngine();
+  
+  // Load the project's document through its own key and rebuild the DAG, so
+  // a reopened document renders and undoes: the face reads the DAG, never the
+  // raw log.
+  currentProject = project;
+  if (project) {
+    store.remember(project.id);
+    await mountDocument(project);
+  }
   
   // Set global references for debugging
   (window as any).log = log;

@@ -82,7 +82,10 @@ function importPath(fromPath: string, toPath: string): string {
   return rel.startsWith('.') ? rel : `./${rel}`;
 }
 
-function styleLiteral(fields: Readonly<Record<string, number>>): string {
+function styleLiteral(
+  fields: Readonly<Record<string, number>>,
+  layout: Readonly<Record<string, number>> | undefined,
+): string {
   const parts: string[] = [];
   const keyMap: Record<string, string> = { x: 'left', y: 'top', w: 'width', h: 'height' };
   
@@ -92,6 +95,18 @@ function styleLiteral(fields: Readonly<Record<string, number>>): string {
       const cssKey = keyMap[key] ?? key;
       parts.push(`${cssKey}: ${value}`);
     }
+  }
+
+  const layoutMap: Record<string, string> = {
+    min_w: 'minWidth',
+    max_w: 'maxWidth',
+    inset_l: 'marginLeft',
+    inset_r: 'marginRight',
+  };
+  for (const key of Object.keys(layout ?? {}).toSorted()) {
+    const value = layout?.[key];
+    const cssKey = layoutMap[key];
+    if (cssKey !== undefined && typeof value === 'number') parts.push(`${cssKey}: ${value}`);
   }
   
   // Always add position: relative for proper layout
@@ -133,7 +148,7 @@ function emitNode(state: State, path: string, projections: Projections, files: R
   const imports = kids.map((child) => `import ${componentName(child)} from '${importPath(sourcePath, filePath(child))}';`);
   const tag = nodeTag(fields);
   const name = componentName(path);
-  const style = styleLiteral(fields);
+   const style = styleLiteral(fields, state[`layout:${path}`]);
   const data = dataLiteral(path, projections);
   const open = `<${tag}${style} ${data}>`;
   const body = kids.length === 0

@@ -58,6 +58,22 @@ is expressible in the shell, the shell will eventually contradict the core. The 
 mechanical: could you run every product rule headless, with no browser? If not, a rule
 has leaked upward.
 
+### Responsive by construction
+
+Responsiveness is part of the document's meaning, not a finishing pass in the shell.
+The layout algebra owns the constraints that let a node reflow, resize, align, and
+remain usable in phone, tablet, and desktop containers. The shell and emitters project
+those constraints into CSS, React, Flutter, or another target; they do not maintain
+parallel breakpoint rules. A fixed `x/y/w/h` is a valid leaf measurement, but a
+professional output also needs a typed container relationship and size bounds.
+
+The reference ergonomics are composable and utility-like, inspired by Tachyons: small
+orthogonal layout terms that can be combined without inventing one-off page logic. The
+reference is not a runtime dependency. The invariant is stronger than a utility
+library: the same responsive constraints must replay from the document and produce
+the same target-independent intent. No supported output may silently overflow or clip;
+unsupported constraints become named refusals.
+
 ## 3. Lisp-out — the document is data, all the way down
 
 The instinct is right and it is not a language choice. **Homoiconicity is a property of
@@ -74,8 +90,10 @@ the format, not of the runtime.** Get it and you can "lisp-out" anything:
 Once those are the same kind of thing, macros, generation, transformation, diffing, and
 replay are all one mechanism: **a pure function from document to document**. That is the
 real "solved Figma + Origami + Framer with generative" claim — not three integrations,
-one algebra. `NOT BUILT`: only events and ops exist in the spec today; expression trees,
-layout rules, and motion are later changes that must not require a format break.
+one algebra. `BUILT 2026-08-02 (expr)`: expression trees are document data — `Lit|Ref|
+Call|Clock` nodes at `expr/` paths, evaluated as a pure second pass beside fold, with
+the v0.1.0 format still parsing byte-identically. Layout rules and motion curves are
+later refinements of the same tree; they must not require a format break.
 
 ## 4. Scalable to any codebase
 
@@ -86,8 +104,11 @@ importer writing ops with `w: "import"` through the exact same path a human's dr
 takes. Nothing downstream knows the difference, so undo, diff, branch, replay, and
 analysis work on imported material for free.
 
-This is why uniform writer discipline is a law and not a nicety. `NOT BUILT`: no
-adapter exists. The first one is the proof, and it should be small and unglamorous.
+This is why uniform writer discipline is a law and not a nicety. `BUILT 2026-08-02
+(emit-react, emit-flutter)`: two adapters exist and both write ops with `w: "import"`
+through the same path a human's drag takes — a React tree and a Flutter tree, neither
+of which the core knows by name. The first importer proved the claim; a second target
+proved the middle is an IR and not a React wrapper. Any codebase is the next projection.
 
 ## 5. Time is a first-class read
 
@@ -99,7 +120,11 @@ Here it is not a debug panel bolted on — it is a read of the same structure th
 holds the document, which is why it can never drift from reality.
 
 Long-horizon: this is also the training corpus. Accepted and rejected proposals, with
-timing and context, recorded in a canonical format from day one. `NOT BUILT`.
+timing and context, recorded in a canonical format from day one. `PARTIALLY BUILT
+2026-08-02 (golem)`: the model proposes ordinary ops tagged `w: "golem"` through the
+identical grammar gate a human's edit faces; a refusal is byte-neutral and the
+rejection rate is printed. What remains is the read: a panel that turns that recorded
+history back into insight.
 
 ## 6. Local-first, and what that buys
 
@@ -170,3 +195,29 @@ Written down so it is not quietly avoided:
   rather than magic, "the type system disposes" is a slogan and the grammar is too tight.
 
 Each of these is checkable. None of them is checkable today.
+
+---
+
+## 11. The MVP horizon — what "done" means now
+
+The long horizon is a year; the MVP is the shortest shape of §1 that a person can hold
+and feel. Locked 2026-08-07. Three things have to be true at once, in one served page:
+
+1. **Hot reload.** The device frame is the running app, and every settled edit — a
+   drag committed, a proposal accepted, a playhead dropped, a project opened — folds
+   and re-renders in the same breath. There is no save button and no refresh; the
+   document is the state and the frame is its projection. The status strip shows the
+   log's live event/op count so "hot" is visible, not asserted.
+2. **The generative side panel.** A model proposes from a panel, not from a hidden
+   script: a prompt in, a typed diff out, the grammar gate refusing by name, and
+   Accept/Reject landing or discarding the op — which is an ordinary event on the same
+   log either way, so undo crosses the model boundary exactly as it crosses the import
+   boundary.
+3. **Projects.** A project is one document on disk. The user opens, creates, and
+   switches projects; each switch persists one log and replays the other; reopen is
+   byte-identical. This is the local-first sentence (§6) in its smallest usable form —
+   before the relay exists, the disk is already the source of truth.
+
+None of the three is a bridge or a sync: they are the same log, one face, three verbs.
+When all three work in a real browser and the user's own eyes pass the face, the MVP is
+the claim §1 makes, demonstrated instead of described.

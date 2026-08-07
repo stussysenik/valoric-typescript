@@ -6,6 +6,7 @@ use std::str::FromStr;
 use wasm_bindgen::prelude::wasm_bindgen;
 use crate::analysis::Analysis;
 use crate::event::{Kind, Payload, Writer};
+use crate::expr::eval_at as core_eval_at;
 use crate::fold::{State, fold};
 use crate::op::{Op, coalesce, apply_op, invert};
 use crate::history::History;
@@ -47,6 +48,17 @@ pub fn coalesce_events(log_str: &str) -> Result<String, String> {
     Ok(canonical::serialize(&json_array))
 }
 
+/// Evaluate the expression living at a document path — the typed timeline
+/// read. Pure and deterministic: the same state, path, and clock produce the
+/// same i64 on every leg. The TS preview binds this to prove preview parity
+/// with the Rust evaluation (product-horizon: motion timeline editing).
+#[wasm_bindgen]
+pub fn eval_at(state_json: &str, path: &str, clock: i64) -> Result<i64, String> {
+    let state_val = canonical::parse(state_json)?;
+    let state = State::from_json(&state_val)?;
+    core_eval_at(&state, path, clock).map_err(|e| e.to_string())
+}
+
 #[wasm_bindgen]
 pub fn invert_op(op_json: &str) -> Result<String, String> {
     let json = canonical::parse(op_json)?;
@@ -83,6 +95,20 @@ pub fn validate_op_against_state(state_json: &str, op_json: &str) -> Result<(), 
     let op_val = canonical::parse(op_json)?;
     let op = Op::from_json(&op_val)?;
     if let Err(refusal) = crate::grammar::validate_op(&state, &op) {
+        let mut map = BTreeMap::new();
+        map.insert("rule".to_owned(), Json::String(refusal.rule));
+        map.insert("path".to_owned(), Json::String(refusal.path));
+        Err(canonical::serialize(&Json::Object(map)))
+    } else {
+        Ok(())
+    }
+}
+
+#[wasm_bindgen]
+pub fn validate_state(state_json: &str) -> Result<(), String> {
+    let state_val = canonical::parse(state_json)?;
+    let state = State::from_json(&state_val)?;
+    if let Err(refusal) = crate::grammar::validate_state(&state) {
         let mut map = BTreeMap::new();
         map.insert("rule".to_owned(), Json::String(refusal.rule));
         map.insert("path".to_owned(), Json::String(refusal.path));
@@ -156,6 +182,29 @@ impl HistoryEngine {
     pub fn can_redo(&self) -> bool {
         self.inner.can_redo()
     }
+
+    /// The active branch, oldest first: each entry is [version_id, label, op_name].
+    /// Serialized as a canonical JSON array of arrays — the face's history panel
+    /// reads this without moving the DAG.
+    pub fn branch(&self) -> String {
+        let rows: Vec<Json> = self
+            .inner
+            .branch()
+            .into_iter()
+            .map(|(v, label, op)| {
+                Json::Array(vec![Json::String(v), Json::String(label), Json::String(op)])
+            })
+            .collect();
+        canonical::serialize(&Json::Array(rows))
+    }
+
+    /// The folded state at a given version, canonical JSON, without moving the head.
+    pub fn state_at(&self, head: &str) -> Result<String, String> {
+        match self.inner.state_at(head) {
+            Some(state) => Ok(canonical::serialize(&state.to_json())),
+            None => Err("Unknown version".to_owned()),
+        }
+    }
 }
 
 #[wasm_bindgen]
@@ -177,8 +226,10 @@ impl LogEngine {
         Self { inner: Log::new() }
     }
 
-    /// Append one event. `fields` is a JSON object of integers; a float or a malformed
-    /// shape is rejected and nothing is written. `seq` is assigned here, never caller-side.
+    /// Append one event. `fields` is a JSON object of integers (a `set`) or
+    /// nulls (a `remove`); a float, a malformed shape, or a kind-law violation
+    /// is rejected and nothing is written. `seq` is assigned here, never
+    /// caller-side.
     pub fn append(
         &mut self,
         t: u64,
@@ -195,6 +246,7 @@ impl LogEngine {
             ("fields".to_owned(), fields_json),
         ]));
         let payload = Payload::from_json(&payload_json)?;
+        payload.check(kind)?;
         let seq = self.inner.append(t, writer, kind, payload);
         Ok(u32::try_from(seq).map_err(|_| "log exceeds 2^32 events")?)
     }

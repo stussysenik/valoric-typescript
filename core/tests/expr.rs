@@ -93,6 +93,59 @@ fn both_legs_assert_the_same_fingerprint() {
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn motion_timeline_is_deterministic_and_triggered() {
+    // A motion from 0 to 1000 over 400 ms, triggered at clock 200, eased
+    // in-out. The trigger, the hold-before, and the settle-after are all
+    // exact, deterministic, and replayable — no wall clock involved.
+    let state = curved_motion_state(3, 200);
+
+    assert_eq!(eval_at(&state, "motion:box-1.x", 199).unwrap(), 0, "holds at start before the trigger");
+    assert_eq!(eval_at(&state, "motion:box-1.x", 200).unwrap(), 0, "the trigger fires at `at`");
+    assert_eq!(eval_at(&state, "motion:box-1.x", 400).unwrap(), 500, "the ease-in-out midpoint is the numeric midpoint");
+    assert_eq!(eval_at(&state, "motion:box-1.x", 600).unwrap(), 1000, "settles at end");
+    assert_eq!(eval_at(&state, "motion:box-1.x", 601).unwrap(), 1000, "holds at end after at + duration");
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn motion_curves_share_endpoints_and_order() {
+    // Every curve in the closed set starts and ends on the same values; at the
+    // quarter point they are ordered ease_in < ease_in_out < linear < ease_out.
+    let quarter: Vec<i64> = (0..=3)
+        .map(|curve| eval_at(&curved_motion_state(curve, 0), "motion:box-1.x", 100).unwrap())
+        .collect();
+
+    for curve in 0..=3 {
+        let state = curved_motion_state(curve, 0);
+        assert_eq!(eval_at(&state, "motion:box-1.x", 0).unwrap(), 0, "curve {curve} starts at start");
+        assert_eq!(eval_at(&state, "motion:box-1.x", 400).unwrap(), 1000, "curve {curve} ends at end");
+    }
+    assert_eq!(quarter[0], 250, "linear at the quarter point");
+    assert_eq!(quarter[1], 62, "ease_in at the quarter point");
+    assert_eq!(quarter[2], 437, "ease_out at the quarter point");
+    assert_eq!(quarter[3], 125, "ease_in_out at the quarter point");
+    assert!(quarter[1] < quarter[3] && quarter[3] < quarter[0] && quarter[0] < quarter[2],
+        "ease_in < ease_in_out < linear < ease_out at the quarter point");
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn motion_curves_pin_a_fingerprint() {
+    // Every curve, sampled across its whole timeline with a trigger, folds to
+    // one byte-identical sequence on both legs — the timeline is deterministic
+    // because it is arithmetic, and the wasm leg cannot drift from native.
+    let mut samples: Vec<i64> = Vec::new();
+    for curve in 0..=3 {
+        let state = curved_motion_state(curve, 150);
+        for clock in (0..=20).map(|i| 150 + i * 30) {
+            samples.push(eval_at(&state, "motion:box-1.x", clock).unwrap());
+        }
+    }
+    assert_eq!(fnv1a(&samples), 17_219_774_990_389_093_193, "pin the motion timeline fingerprint on both legs");
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 fn core_src_contains_no_system_clock_calls() {
     let sources = [
         include_str!("../src/lib.rs"),
@@ -201,6 +254,9 @@ fn sample_state() -> State {
     .expect("sample state")
 }
 
+// Deliberately grammar-illegal: dangling endpoints on both wires (no `a`/`b`
+// nodes) and an anti-parallel pair. Eval-only — it exists to prove the depth
+// bound (Cycle), never to pass validate_state, which owns the graph checks.
 fn sample_cycle_state() -> State {
     State::from_json(&Json::Object(BTreeMap::from([
         (
@@ -232,4 +288,26 @@ fn fnv1a(values: &[i64]) -> u64 {
         }
     }
     hash
+}
+
+/// A single active motion over `box-1.x` from 0 to 1000 over 400 ms with the
+/// given curve and trigger. Missing `at`/`curve` fields default to 0.
+fn curved_motion_state(curve: i64, at: i64) -> State {
+    let mut fields = BTreeMap::from([
+        ("active".to_owned(), Json::Int(1)),
+        ("start".to_owned(), Json::Int(0)),
+        ("end".to_owned(), Json::Int(1000)),
+        ("duration".to_owned(), Json::Int(400)),
+    ]);
+    if at != 0 {
+        fields.insert("at".to_owned(), Json::Int(at));
+    }
+    if curve != 0 {
+        fields.insert("curve".to_owned(), Json::Int(curve));
+    }
+    State::from_json(&Json::Object(BTreeMap::from([(
+        "motion:box-1.x".to_owned(),
+        Json::Object(fields),
+    )])))
+    .expect("curved motion state")
 }

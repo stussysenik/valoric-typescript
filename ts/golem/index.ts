@@ -1,5 +1,5 @@
 import type { State, Op } from '../index.ts';
-import { hashOp } from '../index.ts';
+import { hashOp } from '../canvas/binding.ts';
 
 export interface Refusal {
   readonly rule: string;

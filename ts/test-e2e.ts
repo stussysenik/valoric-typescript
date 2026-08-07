@@ -46,19 +46,21 @@ test('E2E: Complete workflow - create, edit, wire, motion, undo, export', () => 
   assert.equal(scene.boxes.length, 1);
   assert.deepEqual(scene.boxes[0], { path: 'box/hero', x: 150, y: 250, w: 100, h: 50 });
   
-  // Step 2: Add a wire (wiring verb - Origami)
+  // Step 2: Add a wire (wiring verb - Origami). The typed grammar refuses a
+  // dangling endpoint (orphan_wire), so the connection is within the box that
+  // exists: box/hero.y follows box/hero.x.
   events.length = 0;
-  emitWireEvents(appendSink, 'box/hero.x', 'box/target.x', 1);
+  emitWireEvents(appendSink, 'box/hero.x', 'box/hero.y', 1);
   const wireEvents = events.slice();
   const wireOp = coalesceEvents(wireEvents.join('\n') + '\n')[0]!;
-  hist.commit('wire hero.x to target.x', wireOp);
+  hist.commit('wire hero.x to hero.y', wireOp);
   
   // Verify wiring panel sees it
   const state1 = hist.state();
   const wires = renderWires(state1);
   assert.equal(wires.length, 1);
   assert.equal(wires[0]!.from, 'box/hero.x');
-  assert.equal(wires[0]!.to, 'box/target.x');
+  assert.equal(wires[0]!.to, 'box/hero.y');
   
   // Step 3: Add motion (motion verb - Framer)
   events.length = 0;

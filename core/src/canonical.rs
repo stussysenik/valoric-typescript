@@ -206,6 +206,7 @@ impl Event {
             _ => return Err("Missing 'payload'".to_owned()),
         };
         let payload = Payload::from_json(payload_json)?;
+        payload.check(kind)?;
 
         Ok(Self { seq, t, w, kind, payload })
     }
@@ -220,13 +221,17 @@ impl Payload {
         
         let mut fields_map = BTreeMap::new();
         for (k, v) in &self.fields {
-            fields_map.insert(k.clone(), Json::Int(*v));
+            fields_map.insert(k.clone(), match v {
+                Some(val) => Json::Int(*val),
+                None => Json::Null,
+            });
         }
         map.insert("fields".to_owned(), Json::Object(fields_map));
         Json::Object(map)
     }
 
-    /// Parse a Payload from a Json representation.
+    /// Parse a Payload from a Json representation. Accepts integers (a value)
+    /// and nulls (an absence); the kind law is checked by `Payload::check`.
     pub fn from_json(json: &Json) -> Result<Self, String> {
         let map = match json {
             Json::Object(m) => m,
@@ -247,9 +252,12 @@ impl Payload {
         for (k, v) in fields_map {
             match v {
                 Json::Int(val) => {
-                    fields.insert(k.clone(), *val);
+                    fields.insert(k.clone(), Some(*val));
                 }
-                _ => return Err(format!("Field '{k}' must be an integer")),
+                Json::Null => {
+                    fields.insert(k.clone(), None);
+                }
+                _ => return Err(format!("Field '{k}' must be an integer or null")),
             }
         }
 
@@ -280,6 +288,7 @@ impl std::str::FromStr for Kind {
             "set" => Ok(Self::Set),
             "mark_open" => Ok(Self::MarkOpen),
             "mark_close" => Ok(Self::MarkClose),
+            "remove" => Ok(Self::Remove),
             _ => Err(format!("Unknown kind: {s}")),
         }
     }

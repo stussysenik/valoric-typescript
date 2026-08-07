@@ -21,8 +21,8 @@ fn round_trip_byte_identity() {
     assert_eq!(parsed_events[0].w, Writer::Human);
     assert_eq!(parsed_events[0].kind, Kind::Set);
     assert_eq!(parsed_events[0].payload.path, "box/1");
-    assert_eq!(parsed_events[0].payload.fields.get("x"), Some(&42));
-    assert_eq!(parsed_events[0].payload.fields.get("y"), Some(&100));
+    assert_eq!(parsed_events[0].payload.fields.get("x"), Some(&Some(42)));
+    assert_eq!(parsed_events[0].payload.fields.get("y"), Some(&Some(100)));
 
     // Re-serialize and verify byte identity
     let serialized2 = serialize_log(&parsed_events);

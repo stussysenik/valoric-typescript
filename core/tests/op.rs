@@ -95,7 +95,9 @@ fn op_invert_identity_property_test() {
         let mut path_inv = BTreeMap::new();
 
         let field = format!("f{}", rand() % 3);
-        let new_val = Some((rand() % 1000) as i64);
+        // Removal ops (fwd null) are half the generator now — invert must
+        // re-set the old value, exactly like a remove event's coalesced op.
+        let new_val = if rand() % 2 == 0 { Some((rand() % 1000) as i64) } else { None };
         let old_val = state.field(&path, &field);
 
         path_fwd.insert(field.clone(), new_val);

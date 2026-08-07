@@ -144,3 +144,50 @@ fn unbounded_history_10_000_ops() {
     assert_eq!(hist.state.field("node/1", "val"), Some(9999));
     assert!(!hist.can_redo());
 }
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn branch_lists_commits_oldest_first_with_labels() {
+    let mut hist = History::new();
+    hist.commit("first", make_op("node/1", "x", None, Some(10)));
+    hist.commit("second", make_op("node/1", "x", Some(10), Some(20)));
+
+    let branch = hist.branch();
+    assert_eq!(branch.len(), 2);
+    assert_eq!(branch[0].1, "first");
+    assert_eq!(branch[0].2, "set:node/1");
+    assert_eq!(branch[1].1, "second");
+    assert_eq!(branch[1].2, "set:node/1");
+
+    // The last entry is the current head's version id.
+    assert_eq!(branch.last().map(|(v, _, _)| v.as_str()), Some(hist.head.as_str()));
+
+    // Undo moves the head back; the branch drops the undone commit.
+    hist.undo().unwrap();
+    let branch = hist.branch();
+    assert_eq!(branch.len(), 1);
+    assert_eq!(branch[0].1, "first");
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn state_at_folds_a_prior_head_without_moving_it() {
+    let mut hist = History::new();
+    hist.commit("first", make_op("node/1", "x", None, Some(10)));
+    hist.commit("second", make_op("node/1", "y", None, Some(20)));
+    let head_two = hist.head.clone();
+
+    let state_one = hist.state_at(&head_two).unwrap();
+    assert_eq!(state_one.field("node/1", "x"), Some(10));
+
+    // Undo to the first commit; the stored version must still fold to the
+    // same state it had when it was the head — the read never moves the DAG.
+    hist.undo().unwrap();
+    let state_after_undo = hist.state_at(&head_two).unwrap();
+    assert_eq!(state_after_undo.field("node/1", "x"), Some(10));
+    assert_eq!(state_after_undo.field("node/1", "y"), Some(20));
+
+    // The current state is untouched by the read.
+    assert_eq!(hist.state.field("node/1", "x"), Some(10));
+    assert_eq!(hist.state.field("node/1", "y"), None);
+}

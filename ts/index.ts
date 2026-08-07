@@ -1,11 +1,12 @@
 import * as wasm from '../core/pkg/valoric_core.js';
 
 export type Writer = "human" | "golem" | "import";
-export type Kind = "set" | "mark_open" | "mark_close";
+export type Kind = "set" | "remove" | "mark_open" | "mark_close";
 
 export interface Payload {
   readonly path: string;
-  readonly fields: Readonly<Record<string, number>>;
+  /** A value on a `set`, an absence (null) on a `remove`. */
+  readonly fields: Readonly<Record<string, number | null>>;
 }
 
 export interface Event {
@@ -79,6 +80,23 @@ export function validateOpAgainstState(state: State, op: Op): Refusal | null {
 }
 
 /**
+ * Validates a whole state against the grammar (path formats, wires, motions,
+ * expressions, routers, clock). Returns null if valid, or a Refusal if invalid.
+ */
+export function validateState(state: State): Refusal | null {
+  try {
+    wasm.validate_state(JSON.stringify(state));
+    return null;
+  } catch (err: any) {
+    try {
+      return JSON.parse(err.message || err) as Refusal;
+    } catch {
+      throw err;
+    }
+  }
+}
+
+/**
  * Folds a sequence of events (NDJSON log) into the current State.
  */
 export function foldEvents(logStr: string): State {
@@ -137,6 +155,15 @@ export function applyOpToState(state: State, op: Op): State {
 }
 
 /**
+ * Evaluates the expression living at a document path — the typed timeline
+ * read. Pure and deterministic: the same state, path, and clock produce the
+ * same i64. The preview binds this to prove preview parity with the core.
+ */
+export function evalAt(state: State, path: string, clock: number): number {
+  return Number(wasm.eval_at(JSON.stringify(state), path, BigInt(clock)));
+}
+
+/**
  * Calculates timing and log analysis metrics from an NDJSON event log.
  */
 export function analyzeEvents(logStr: string): AnalysisResult {
@@ -156,15 +183,16 @@ export class LogEngine {
   }
 
   /**
-   * Append one event. `fields` is a JSON object of integers; a float or a malformed
-   * shape is rejected and nothing is written. Returns the assigned `seq`.
+   * Append one event. `fields` is a JSON object of integers (a `set`) or
+   * nulls (a `remove`); a float, a malformed shape, or a kind-law violation
+   * is rejected and nothing is written. Returns the assigned `seq`.
    */
   public append(
     t: number,
     w: Writer,
     kind: Kind,
     path: string,
-    fields: Readonly<Record<string, number>>,
+    fields: Readonly<Record<string, number | null>>,
   ): number {
     return this.inner.append(BigInt(t), w, kind, path, JSON.stringify(fields));
   }
@@ -240,6 +268,14 @@ export class HistoryEngine {
 
   public canRedo(): boolean {
     return this.inner.can_redo();
+  }
+
+  public branch(): readonly (readonly [string, string, string])[] {
+    return JSON.parse(this.inner.branch()) as readonly (readonly [string, string, string])[];
+  }
+
+  public stateAt(head: string): State {
+    return JSON.parse(this.inner.state_at(head)) as State;
   }
 
   public free(): void {

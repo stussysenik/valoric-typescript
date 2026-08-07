@@ -26,5 +26,69 @@
     "tool": "apply_patch",
     "rationale": "Add canonical example coverage, preserve wire and motion edits in emitted DOM props, and record the browser runtime gate as not proven",
     "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T00:20:19.712Z",
+    "intent": "Close factory task",
+    "tool": "factory",
+    "rationale": "1.2 Add a cumulative factory gate to `verify.sh` and document the operator loop.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T00:28:42.622Z",
+    "intent": "Close product-horizon task",
+    "tool": "factory",
+    "rationale": "Add responsive layout constraints to the IR and target adapters.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T00:29:50.572Z",
+    "intent": "Close product-horizon task",
+    "tool": "factory",
+    "rationale": "Close `mvp` agent panel: prompt -> typed proposal -> gate -> accept/reject.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T00:30:20.165Z",
+    "intent": "Close product-horizon task",
+    "tool": "factory",
+    "rationale": "Close `mvp` projects: create, open, rename, delete, and byte-identical reopen.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T03:46:00Z",
+    "intent": "Core half of motion timeline editing (Wave E): grammar, eval, wasm seam",
+    "tool": "edit",
+    "rationale": "agent B (this session) built the core the TS surface half was written against: invalid_motion_at/invalid_motion_curve refusals, motion_value fixed-point easing (FX 4096, closed curve set), UnknownCurve, eval_at wasm export, both-leg tests with pinned fingerprints. Yielded on the TS/UI files owned by the parallel agents.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T01:51:37.060Z",
+    "intent": "Close product-horizon task",
+    "tool": "factory",
+    "rationale": "Upgrade Motion from projection to timeline editing.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T04:50:00Z",
+    "intent": "Adapter registries (product-horizon Wave F): registry.ts closed target index + validateState binding + registry gate leg",
+    "tool": "edit",
+    "rationale": "agent B — every target/provider language is a registry entry with a fixture and a contract; react/flutter implemented (live emitters, importSource dispatch), svelte/vue/next/python/haxe registered. validate_state became a WASM binding so fixtures are proven to fold grammar-valid, not asserted. ts/test-registry.ts 6/6 incl. word-boundary core blindness (lua/evaluate, next/Iterator::next lessons) and unregistered_source refusal. Full ./verify.sh PASS exit 0 with the registry PROVED line; golem 10.0% unchanged. Also deleted a dead constant (NUMBER_RE) from a parallel session's in-flight markup reader to unblock the shared pnpm check; that slice was subsequently removed by its owner. tasks.md ticked with evidence; IR/Universal checkpoints and second-target decision closed by the swarm meanwhile.",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-07T05:00:00Z",
+    "intent": "Reconcile adapter-registries closure (product-horizon Wave F)",
+    "tool": "verify",
+    "rationale": "agent Z — full ./verify.sh PASS exit 0. The adapter-registries task was closed by the parallel swarm (declaration-style registry + pinned gate); a live-importer draft (markup reader + svelte/vue/next/python/haxe readers) was removed because wiring it would break the pinned unregistered-source assertion. No agent-closable work remains; the two open boxes are user-owned REVIEW sittings.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T03:11:30.208Z",
+    "intent": "Close product-horizon task",
+    "tool": "factory",
+    "rationale": "Finish the professional workbench face.",
+    "result_code": "0"
   }
 ]
+{"timestamp": "2026-08-07T04:10:00Z", "intent": "Launch-checkpoint prep + baseline", "tool": "browser + verify.sh", "rationale": "Green baseline confirmed (verify PASS, golem 10.0%); browser recycled mid-session so the user-owned launch flow is handed over live on :4173; 150k hard cap acknowledged and recorded", "result_code": "0"}

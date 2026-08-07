@@ -5,6 +5,7 @@ use crate::event::{Event, Kind};
 use crate::fold::State;
 use crate::canonical::{Json, serialize, sha256};
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 /// A named reversible operation. Contains forward changes (`fwd`) to apply the op,
 /// and inverse changes (`inv`) to undo it.
@@ -143,11 +144,18 @@ pub fn invert(op: &Op) -> Op {
 
 /// Apply a reversible operation to a State, returning the new State.
 /// Setting a field to `None` removes it from the node. Empty nodes are removed.
+///
+/// Structural sharing: the clone shares every untouched node with the input;
+/// only the paths the op touches are cloned (`Rc::make_mut`).
 #[must_use]
 pub fn apply_op(state: &State, op: &Op) -> State {
     let mut next_state = state.clone();
     for (path, fields) in &op.fwd {
-        let node = next_state.nodes.entry(path.clone()).or_default();
+        let node = next_state
+            .nodes
+            .entry(path.clone())
+            .or_insert_with(|| Rc::new(BTreeMap::new()));
+        let node = Rc::make_mut(node);
         for (field, value) in fields {
             if let Some(v) = value {
                 node.insert(field.clone(), *v);
@@ -168,6 +176,8 @@ pub fn apply_op(state: &State, op: &Op) -> State {
 /// - Same writer, same path, timestamp gap < 12ms coalesce into one `Op`.
 /// - A `MarkOpen` starts a gesture group. All events until (and including)
 ///   the corresponding `MarkClose` belong to that gesture and coalesce into one `Op`.
+/// - A `remove` event deletes the named fields (or the whole node when the map
+///   is empty); the inverse patch is derived from the state before the group.
 /// - The forward and inverse patches are computed relative to the running state
 ///   as the log is processed from genesis.
 #[must_use]
@@ -228,12 +238,26 @@ pub fn coalesce(events: &[Event]) -> Vec<Op> {
         let name = match first.kind {
             Kind::MarkOpen | Kind::MarkClose => format!("gesture:{}", first.payload.path),
             Kind::Set => format!("set:{}", first.payload.path),
+            Kind::Remove => format!("remove:{}", first.payload.path),
         };
 
-        // Collect all unique fields modified in this group
+        // Collect all unique fields modified in this group. An empty-map remove
+        // deletes the whole node, so every current field of that path is modified.
         let mut modified = BTreeMap::new();
         for e in &group {
             if e.kind == Kind::Set {
+                let fields = modified.entry(e.payload.path.clone()).or_insert_with(BTreeMap::new);
+                for k in e.payload.fields.keys() {
+                    fields.insert(k.clone(), ());
+                }
+            } else if e.kind == Kind::Remove && e.payload.fields.is_empty() {
+                let fields = modified.entry(e.payload.path.clone()).or_insert_with(BTreeMap::new);
+                if let Some(node) = state.node(&e.payload.path) {
+                    for k in node.keys() {
+                        fields.insert(k.clone(), ());
+                    }
+                }
+            } else if e.kind == Kind::Remove {
                 let fields = modified.entry(e.payload.path.clone()).or_insert_with(BTreeMap::new);
                 for k in e.payload.fields.keys() {
                     fields.insert(k.clone(), ());
@@ -256,8 +280,33 @@ pub fn coalesce(events: &[Event]) -> Vec<Op> {
         for e in &group {
             match e.kind {
                 Kind::Set => {
-                    let node = state.nodes.entry(e.payload.path.clone()).or_default();
-                    node.extend(e.payload.fields.iter().map(|(k, v)| (k.clone(), *v)));
+                    let node = state
+                        .nodes
+                        .entry(e.payload.path.clone())
+                        .or_insert_with(|| Rc::new(BTreeMap::new()));
+                    let node = Rc::make_mut(node);
+                    for (k, v) in e.payload.fields.iter().filter_map(|(k, v)| v.map(|v| (k, v))) {
+                        node.insert(k.clone(), v);
+                    }
+                }
+                Kind::Remove => {
+                    let removed = match state.nodes.get_mut(&e.payload.path) {
+                        Some(node) if e.payload.fields.is_empty() => {
+                            state.nodes.remove(&e.payload.path);
+                            continue;
+                        }
+                        Some(node) => {
+                            let node = Rc::make_mut(node);
+                            for key in e.payload.fields.keys() {
+                                node.remove(key);
+                            }
+                            node.is_empty()
+                        }
+                        None => continue,
+                    };
+                    if removed {
+                        state.nodes.remove(&e.payload.path);
+                    }
                 }
                 Kind::MarkOpen | Kind::MarkClose => {}
             }

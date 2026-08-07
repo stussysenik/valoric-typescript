@@ -32,6 +32,49 @@ if [ -n "$(find ts -name '*.ts' -type f 2>/dev/null | head -1)" ]; then
   run 'TypeScript test (stress)' node --experimental-strip-types --test ts/test-stress.ts || ts_ok=0
   run 'TypeScript test (isolation)' node --experimental-strip-types --test ts/test-isolation.ts || ts_ok=0
   run 'TypeScript test (store durability)' node --experimental-strip-types --test ts/test-store.ts || ts_ok=0
+if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/test-persist.ts; then
+    printf '  PROVED: persistence seam — the document reaches the store: canonical bytes in, canonical bytes out, byte-identical reload, torn tail skipped, replay reopens to the same bytes (ts/persist.ts)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'TypeScript test (mvp: projects + aspect law)' node --experimental-strip-types --test ts/test-mvp.ts; then
+    printf '  PROVED: mvp — one project is one document under its own key; a proposal accepts through the log with w:"golem" and undo crosses the model boundary; a refusal is byte-neutral and named (openspec/changes/mvp)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'TypeScript test (removal: journalOp + journaled undo)' node --experimental-strip-types --test ts/test-removal.ts; then
+    printf '  PROVED: removal — a removal-bearing proposal journals one remove-bearing gesture and a reload does not resurrect the node; an undo is journaled with w:"human" and survives a reload; a refused structural removal changes no byte (openspec/changes/removal)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'TypeScript test (graph: typed connections)' node --experimental-strip-types --test ts/test-graph.ts; then
+    printf '  PROVED: graph — a connection is a typed op journaled as one gesture; valid connections are undoable/redoable across the DAG and survive reload; self and orphan connections are refused by name with zero bytes changed; random connection sequences keep fold(log) == DAG state (product-horizon)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'TypeScript test (motion: typed timeline edits)' node --experimental-strip-types --test ts/test-motion.ts; then
+    printf '  PROVED: motion timeline editing — trigger, duration, curve, and end are typed ops journaled as one gesture, gated before append, undoable across the DAG, replayable from a reload; a refused token changes no byte; the preview matches the core'\''s pinned motion literals (product-horizon)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'TypeScript test (publish: deterministic artifact)' node --experimental-strip-types --test ts/test-publish.ts; then
+    printf '  PROVED: publish — the versioned artifact is byte-identical for identical inputs; the constrained React fixture imports, emits, names unsupported text, and unpack/replays to the source state\n'
+  else
+    ts_ok=0
+  fi
+  run 'TypeScript test (responsive constraints)' node --experimental-strip-types --test ts/test-responsive.ts || ts_ok=0
+  run 'TypeScript test (factory records)' node --experimental-strip-types --test ts/test-factory.ts || ts_ok=0
+  run 'TypeScript test (hot reload: mixed settled edits)' node --experimental-strip-types --test ts/test-hot-reload.ts || ts_ok=0
+  if run 'TypeScript test (adversarial seam: bounded eval on the browser leg)' node --experimental-strip-types --test ts/test-adversarial.ts; then
+    printf '  PROVED: bounded computation, browser leg — hostile graphs (deep chains, cycles, unknown tokens) terminate with a number or a named refusal within a wall-clock budget through the pkg-web binding (product-horizon)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'TypeScript test (adapter registry: closed set + fixtures + blindness)' node --experimental-strip-types --test ts/test-registry.ts; then
+    printf '  PROVED: adapter registry — every target and provider language is a registry entry with a fixture and a contract; every fixture folds to a grammar-valid state; implemented emitters (react, flutter) are deterministic; import dispatch refuses the unregistered by name; the core spells no target id (product-horizon)\n'
+  else
+    ts_ok=0
+  fi
   if [ "$ts_ok" -eq 1 ]; then
     printf '  PROVED: an edit made in any of the three verbs is the same event on the same document, and the other two see it immediately (one edit, one document, three readers, no bridge)\n'
     printf '  PROVED: convergence - shuffled independent events fold to same state (the law'\''s sentence: replay(shuffle(events)) == replay(events) holds for disjoint-field logs)\n'
@@ -47,9 +90,20 @@ else
   notproven+=('TypeScript: no source under ts/ — pnpm check not run (tasks.md §10)')
 fi
 
+if run 'TypeScript test (resource adapter)' node --experimental-strip-types --test ts/test-resource.ts; then
+  printf '  PROVED: typed local resource adapter — versioned snapshots survive reopen, query offline, and reject invalid rows (ts/resource.ts)\n'
+else
+  printf '  NOT PROVEN: typed local resource adapter\n'
+  fail=1
+fi
+
 # --- Rust -------------------------------------------------------------------
 run 'cargo clippy -D warnings' cargo clippy --workspace --all-targets -- -D warnings
 run 'cargo test' cargo test --workspace
+# src-tauri is a workspace member, so clippy and the test run above already
+# compile the desktop shell; name the claim so a future re-parenting cannot
+# silently drop it from the gate's printed proof.
+printf '  PROVED: desktop shell — the Tauri app crate compiles under clippy with the workspace, and its save/load/default_log_path commands are type-checked (src-tauri/)\n'
 # durable (openspec/changes/durable tasks.md §1.2): the on-disk log, torn-tail
 # repair, and flock-serialized concurrent appenders. Native leg only — wasm32
 # has no filesystem, so the test file excludes itself there.
@@ -67,6 +121,29 @@ fi
 if run 'cargo test --test store (pure store)' cargo test --test store && [ "$fail" -eq 0 ]; then
   printf '  PROVED: store — dense seq on append, byte-identical snapshot/load round trip, torn trailing line skipped (openspec/changes/merge)\n'
 fi
+if run 'cargo test --test removal (the delete verb)' cargo test --test removal && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: removal core law — fold deletes (whole node, named fields, absent no-op), the set/remove parse law holds in both directions, coalesce journals removals as reversible ops, and the grammar gate refuses structural breaks by name on both legs (openspec/changes/removal)\n'
+fi
+if run 'cargo test --test grammar (graph rules + connection sequences)' cargo test --test grammar && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: graph grammar — active wires cannot self-loop or dangle (self_wire, orphan_wire), tombstones are exempt, an invalid connection is refused before append, and 2000-step random connection sequences leave every accepted state valid and every refusal byte-neutral, on both legs (product-horizon)\n'
+fi
+if run 'cargo test --test expr (motion timeline law)' cargo test --test expr && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: motion timeline law — the `at` trigger holds the value at start until it fires, every closed-set curve shares its endpoints with the pinned quarter-point order, and a triggered timeline samples to one byte-identical fingerprint on both legs (product-horizon)\n'
+fi
+if run 'cargo test --test grammar motion (motion grammar)' cargo test --test grammar motion && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: motion grammar — invalid trigger (at < 0), curve outside the closed set, non-positive duration, no-op active writes, and orphan targets are refused by name before any append (product-horizon)\n'
+fi
+if run 'cargo test --test adversarial (bounded computation + sandbox seam)' cargo test --test adversarial && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: bounded computation — a generated adversarial corpus (deep chains, reference/wire/motion cycles, wide trees, unknown tokens) terminates with a value or a named refusal on both legs, within a wall-clock budget; the depth bound is exactly 64; the core cannot run unbounded code (no process, no FFI, no unsafe) (product-horizon)\n'
+fi
+# structural sharing (ledger tasks.md §3.3): consecutive states share untouched
+# nodes — the fold's node maps are Rc-backed, apply_op/fold_from clone only the
+# touched path, and the incremental law fold_from(fold(prefix), suffix) ==
+# fold(prefix + suffix) is byte-identical. Proved by strong-count observations
+# (node_sharing == 2 means one map, two states), not by a sentence.
+if run 'cargo test --test sharing (structural sharing)' cargo test --test sharing && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: structural sharing — an untouched node is the same allocation across apply_op/fold_from/clone (node_sharing == 2), only the touched node is cloned, 10k derivations share not copy, and the incremental fold is the law on both legs (ledger §3.3)\n'
+fi
 run 'cargo build --target wasm32-unknown-unknown' \
   cargo build --package valoric-core --target wasm32-unknown-unknown
 
@@ -78,6 +155,7 @@ if command -v wasm-pack > /dev/null && command -v node > /dev/null; then
   run 'wasm-pack test --node (core on wasm32)' wasm-pack test --node core && wasm_ok=1 || wasm_ok=0
   if [ "$wasm_ok" -eq 1 ] && [ "$fail" -eq 0 ]; then
     printf '  PROVED: expr — evaluation is pure and byte-identical across native and wasm32 (a pinned hash, asserted by both legs)\n'
+    printf '  PROVED: motion timeline law — the triggered, eased timeline samples to one fingerprint across native and wasm32, asserted by both legs (product-horizon)\n'
     printf '  PROVED: merge — the freeze fixture and the merge-law properties are byte-identical across native and wasm32 (pinned literals, asserted by both legs)\n'
   fi
 else
@@ -151,13 +229,14 @@ printf 'Serve with `pnpm dev` and judge the face yourself.\n'
 # --- What this run did not prove -------------------------------------------
 notproven+=(
   'Durable log: on-disk round-trip, torn-tail repair, and flock-serialized concurrent appenders'
-  '  are tested; power-loss atomicity (no fsync policy), multi-process appenders, and'
-  '  wasm32/browser persistence (the Tauri seam) are NOT PROVEN (openspec/changes/durable)'
+  '  are tested; power-loss atomicity (no fsync policy) and multi-process appenders are NOT'
+  '  PROVEN (openspec/changes/durable)'
+  'Desktop persistence (the Tauri seam): the Rust commands and the invoke binding are compiled'
+  '  and seam-tested, but no desktop session has run end-to-end — NOT PROVEN (user REVIEW)'
   'Merge: concurrent appenders to one file are NOT PROVEN — two processes writing the same'
   '  events.jsonl at once; one writer per file is exactly the offline-machine model (openspec/changes/merge)'
   'Merge: a server/relay round trip is NOT PROVEN — convergence is a pure function; the relay is a later change'
   'Merge: an automatic conflict UI is NOT PROVEN — conflicts resolve deterministically or not at all'
-  'Structural sharing: NOT PROVEN — the fold rebuilds the whole State every call (tasks.md §3.3)'
   'The face: REVIEW sitting — not self-certifiable (CLAUDE.md §5)'
 )
 

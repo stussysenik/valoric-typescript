@@ -17,7 +17,9 @@ Conversation history is assumed lost. Disk is the only memory (`CLAUDE.md` §8).
 3. **`./verify.sh`** — run it before you believe anything. It exits non-zero on failure
    and prints what it did *not* prove.
 4. Build one task. Close it only when its gate exits 0.
-5. Write a `tasks/session.log` line and update `tasks/state.json` before the session ends.
+5. Run `pnpm factory close <change> <unique task text>`; it runs the task's declared gate
+   and updates the checklist, `tasks/state.json`, `tasks/session.log`, and
+   `tasks/SESSION.json`. It never commits, promotes decisions, or approves the face.
 
 That is the whole loop. Everything below is context for when it is not obvious.
 
@@ -98,3 +100,11 @@ the spec, never improvised around in code.
 | What happened, in order? | `tasks/session.log` |
 
 A settled question is re-read, never re-derived.
+
+## The factory command
+
+Use `pnpm factory status <change>` to list unchecked tasks. Use
+`pnpm factory close <change> <unique task text>` only after implementation is ready.
+The selector must match exactly one unchecked checkbox and the task must declare a nearby
+`Verify:` command. A failed gate is byte-neutral; visual review and user decisions remain
+parked sittings.

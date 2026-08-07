@@ -1,35 +1,144 @@
-//! The importer registry (openspec/changes/import-any). Source name → importer.
-//! The surface's future "File → Import" menu reads `knownSources()`; an unknown source
-//! is a named error, never a silent no-op. Registering a new importer touches nothing
-//! that exists — the contract is the only thing an importer must satisfy.
+//! The target registry (product-horizon: "Add adapter registries"). Every
+//! target and provider language the workbench may publish to is a registry
+//! entry with a fixture and a contract. Implemented entries carry a live
+//! emitter; registered entries declare the document they must be able to
+//! hold and the obligation a future emitter must meet. Core never spells an
+//! entry id — ts/test-registry.ts proves that mechanically.
 
-import type { Append, Importer, Refusal } from './contract.ts';
-import { reactImporter } from './react/index.ts';
+import type { State } from '../index.ts';
+import type { Append, Importer, ProjectionEvent, ProjectionPlan } from './contract.ts';
+import { emitFlutterFiles } from './flutter/emit.ts';
+import { reactImporter, emitReactFiles } from './react/index.ts';
 
-const importers = new Map<string, Importer>([[reactImporter.source, reactImporter]]);
-
-export function registerImporter(importer: Importer): void {
-  importers.set(importer.source, importer);
+/** One emitted source file: a target path and its body. */
+export interface TargetFile {
+  readonly path: string;
+  readonly body: string;
 }
 
-export function knownSources(): readonly string[] {
-  return [...importers.keys()].toSorted();
+/** What an entry is: a live emitter, a data provider, or a research interchange. */
+export type RegistryKind = 'emitter' | 'provider' | 'research';
+
+/** One registry entry: the id, the kind, the obligation, and the document it claims. */
+export interface RegistryEntry {
+  readonly id: string;
+  readonly kind: RegistryKind;
+  readonly contract: string;
+  readonly fixture: readonly ProjectionEvent[];
+  readonly emit?: (state: State, rootPath: string) => readonly TargetFile[];
+  readonly importer?: Importer;
+}
+
+export const registry: readonly RegistryEntry[] = [
+  {
+    id: 'react',
+    kind: 'emitter',
+    contract:
+      'imports a constrained React subset as document writes and emits deterministic JSX from the folded state; unsupported constructs are named refusals',
+    fixture: [
+      { path: 'react/root', fields: { tag: 0, x: 10, y: 20, w: 100, h: 60 } },
+      { path: 'react/root/0', fields: { tag: 1, x: 14, y: 24, w: 40, h: 20 } },
+    ],
+    emit: (state, rootPath) => emitReactFiles(state, rootPath),
+    importer: reactImporter,
+  },
+  {
+    id: 'flutter',
+    kind: 'emitter',
+    contract:
+      'emits deterministic Dart widgets from the folded state with Stack/Positioned for children; geometry maps to .0 doubles',
+    fixture: [
+      { path: 'flutter/root', fields: { tag: 0, x: 10, y: 20, w: 100, h: 60 } },
+      { path: 'flutter/root/0', fields: { tag: 1, x: 14, y: 24, w: 40, h: 20 } },
+    ],
+    emit: (state, rootPath) => emitFlutterFiles(state, rootPath),
+  },
+  {
+    id: 'svelte',
+    kind: 'emitter',
+    contract:
+      'when implemented, emits a .svelte component tree from the folded state with the same per-path determinism as react and flutter',
+    fixture: [
+      { path: 'svelte/panel', fields: { tag: 0, x: 0, y: 0, w: 240, h: 160 } },
+      { path: 'svelte/panel/0', fields: { tag: 1, x: 8, y: 8, w: 96, h: 32 } },
+    ],
+  },
+  {
+    id: 'vue',
+    kind: 'emitter',
+    contract:
+      'when implemented, emits a .vue single-file component from the folded state with the same per-path determinism as react and flutter',
+    fixture: [
+      { path: 'vue/page', fields: { tag: 0, x: 0, y: 0, w: 320, h: 480 } },
+      { path: 'vue/page/0', fields: { tag: 1, x: 12, y: 12, w: 120, h: 48 } },
+      { path: 'vue/page/1', fields: { tag: 2, x: 12, y: 64, w: 120, h: 32 } },
+    ],
+  },
+  {
+    id: 'next',
+    kind: 'emitter',
+    contract:
+      'when implemented, emits a Next route from the folded state with the same per-path determinism as react and flutter',
+    fixture: [
+      { path: 'next/route', fields: { tag: 0, x: 0, y: 0, w: 1024, h: 768 } },
+      { path: 'next/route/0', fields: { tag: 3, x: 0, y: 0, w: 1024, h: 64 } },
+    ],
+  },
+  {
+    id: 'python',
+    kind: 'provider',
+    contract:
+      'when implemented, serves typed, versioned snapshots through the resource seam — the server is a cache, never the source of truth',
+    fixture: [
+      { path: 'python/orders', fields: { tag: 0, x: 0, y: 0, w: 400, h: 300 } },
+      { path: 'python/orders/0', fields: { tag: 1, x: 16, y: 16, w: 368, h: 48 } },
+      { path: 'python/orders/1', fields: { tag: 2, x: 16, y: 80, w: 368, h: 32 } },
+    ],
+  },
+  {
+    id: 'haxe',
+    kind: 'research',
+    contract:
+      'when implemented, interchanges canonical log bytes with the Haxe kernel so the research tree and the runtime read the same document',
+    fixture: [
+      { path: 'haxe/probe', fields: { tag: 0, x: 0, y: 0, w: 640, h: 480 } },
+      { path: 'haxe/probe/0', fields: { tag: 1, x: 24, y: 24, w: 200, h: 96 } },
+    ],
+  },
+];
+
+export function entry(id: string): RegistryEntry | undefined {
+  return registry.find((e) => e.id === id);
 }
 
 /**
- * Project `input` from `source` into document writes, appended through `append`.
- * The refusals are the contract's honesty: everything named, nothing dropped silently.
+ * The registry-level import dispatch: plan the source through the entry's
+ * importer and append it through the same sink a human drag takes. An
+ * unregistered source is a named refusal — nothing is appended.
  */
-export function importSource(
-  append: Append,
-  source: string,
-  input: string,
-  rootPath: string,
-): { readonly refusals: readonly Refusal[]; readonly eventCount: number } {
-  const importer = importers.get(source);
+export function importSource(append: Append, source: string, input: string, rootPath: string): ProjectionPlan {
+  const importer = entry(source)?.importer;
   if (importer === undefined) {
-    throw new Error(`no importer for source '${source}' (known: ${knownSources().join(', ')})`);
+    return { events: [], refusals: [{ path: rootPath, construct: source, reason: 'unregistered_source' }] };
   }
-  const plan = importer.plan(input);
-  return { refusals: plan.refusals, eventCount: importer.append(append, plan, rootPath) };
+  const planned = importer.plan(input);
+  importer.append(append, planned, rootPath);
+  return planned;
 }
+
+/** The ids the core must never spell; next uses the framework spelling, not Iterator::next. */
+export const BLIND_NEEDLES: readonly string[] = [
+  'react',
+  'flutter',
+  'svelte',
+  'vue',
+  'python',
+  'haxe',
+  'expo',
+  'lua',
+  'gsap',
+  'origami',
+  'widget',
+  'jsx',
+  'nextjs',
+] as const;

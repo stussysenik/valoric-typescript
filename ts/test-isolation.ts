@@ -20,11 +20,20 @@ test('Isolation: Canvas edits do not affect wiring state', () => {
   
   hist.commit('create box', coalesceEvents(boxEvents)[0]!);
   
+  // The typed grammar refuses a dangling wire (orphan_wire), so the wire
+  // target must exist before the connection is committed.
+  const targetEvents = [
+    JSON.stringify({ seq: 3, t: 1500, w: 'human', kind: 'mark_open', payload: { path: 'box/2', fields: {} } }),
+    JSON.stringify({ seq: 4, t: 1510, w: 'human', kind: 'set', payload: { path: 'box/2', fields: { x: 200, y: 200, w: 100, h: 50 } } }),
+    JSON.stringify({ seq: 5, t: 1520, w: 'human', kind: 'mark_close', payload: { path: 'box/2', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('create target box', coalesceEvents(targetEvents)[0]!);
+  
   // Add a wire
   const wireEvents = [
-    JSON.stringify({ seq: 3, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
-    JSON.stringify({ seq: 4, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box/1.x->box/2.x', fields: { active: 1 } } }),
-    JSON.stringify({ seq: 5, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
+    JSON.stringify({ seq: 6, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
+    JSON.stringify({ seq: 7, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box/1.x->box/2.x', fields: { active: 1 } } }),
+    JSON.stringify({ seq: 8, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
   ].join('\n') + '\n';
   
   hist.commit('create wire', coalesceEvents(wireEvents)[0]!);
@@ -35,9 +44,9 @@ test('Isolation: Canvas edits do not affect wiring state', () => {
   
   // Now edit the box (canvas verb)
   const editEvents = [
-    JSON.stringify({ seq: 6, t: 3000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
-    JSON.stringify({ seq: 7, t: 3010, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { x: 50, y: 100 } } }),
-    JSON.stringify({ seq: 8, t: 3020, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
+    JSON.stringify({ seq: 9, t: 3000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
+    JSON.stringify({ seq: 10, t: 3010, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { x: 50, y: 100 } } }),
+    JSON.stringify({ seq: 11, t: 3020, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
   ].join('\n') + '\n';
   
   hist.commit('edit box', coalesceEvents(editEvents)[0]!);
@@ -144,18 +153,27 @@ test('Isolation: Deleting a box removes it from all verbs', () => {
   
   hist.commit('create box', coalesceEvents(boxEvents)[0]!);
   
+  // The typed grammar refuses a dangling wire (orphan_wire), so the wire
+  // target must exist before the connection is committed.
+  const targetEvents = [
+    JSON.stringify({ seq: 3, t: 1500, w: 'human', kind: 'mark_open', payload: { path: 'box/2', fields: {} } }),
+    JSON.stringify({ seq: 4, t: 1510, w: 'human', kind: 'set', payload: { path: 'box/2', fields: { x: 200, y: 200, w: 100, h: 50 } } }),
+    JSON.stringify({ seq: 5, t: 1520, w: 'human', kind: 'mark_close', payload: { path: 'box/2', fields: {} } }),
+  ].join('\n') + '\n';
+  hist.commit('create target box', coalesceEvents(targetEvents)[0]!);
+  
   const wireEvents = [
-    JSON.stringify({ seq: 3, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
-    JSON.stringify({ seq: 4, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box/1.x->box/2.x', fields: { active: 1 } } }),
-    JSON.stringify({ seq: 5, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
+    JSON.stringify({ seq: 6, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
+    JSON.stringify({ seq: 7, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box/1.x->box/2.x', fields: { active: 1 } } }),
+    JSON.stringify({ seq: 8, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box/1.x->box/2.x', fields: {} } }),
   ].join('\n') + '\n';
   
   hist.commit('create wire', coalesceEvents(wireEvents)[0]!);
   
   const motionEvents = [
-    JSON.stringify({ seq: 6, t: 3000, w: 'human', kind: 'mark_open', payload: { path: 'motion:box/1.x', fields: {} } }),
-    JSON.stringify({ seq: 7, t: 3010, w: 'human', kind: 'set', payload: { path: 'motion:box/1.x', fields: { start: 0, end: 100, duration: 500, active: 1 } } }),
-    JSON.stringify({ seq: 8, t: 3020, w: 'human', kind: 'mark_close', payload: { path: 'motion:box/1.x', fields: {} } }),
+    JSON.stringify({ seq: 9, t: 3000, w: 'human', kind: 'mark_open', payload: { path: 'motion:box/1.x', fields: {} } }),
+    JSON.stringify({ seq: 10, t: 3010, w: 'human', kind: 'set', payload: { path: 'motion:box/1.x', fields: { start: 0, end: 100, duration: 500, active: 1 } } }),
+    JSON.stringify({ seq: 11, t: 3020, w: 'human', kind: 'mark_close', payload: { path: 'motion:box/1.x', fields: {} } }),
   ].join('\n') + '\n';
   
   hist.commit('create motion', coalesceEvents(motionEvents)[0]!);
@@ -169,9 +187,9 @@ test('Isolation: Deleting a box removes it from all verbs', () => {
   
   // Delete the box by setting all fields to null
   const deleteEvents = [
-    JSON.stringify({ seq: 9, t: 4000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
-    JSON.stringify({ seq: 10, t: 4010, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { tag: null, x: null, y: null, w: null, h: null } } }),
-    JSON.stringify({ seq: 11, t: 4020, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
+    JSON.stringify({ seq: 12, t: 4000, w: 'human', kind: 'mark_open', payload: { path: 'box/1', fields: {} } }),
+    JSON.stringify({ seq: 13, t: 4010, w: 'human', kind: 'set', payload: { path: 'box/1', fields: { tag: null, x: null, y: null, w: null, h: null } } }),
+    JSON.stringify({ seq: 14, t: 4020, w: 'human', kind: 'mark_close', payload: { path: 'box/1', fields: {} } }),
   ].join('\n') + '\n';
   
   hist.commit('delete box', coalesceEvents(deleteEvents)[0]!);

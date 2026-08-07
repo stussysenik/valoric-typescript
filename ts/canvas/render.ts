@@ -12,16 +12,6 @@ export interface Scene {
   readonly boxes: readonly DrawableBox[];
 }
 
-function clamp(t: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, t));
-}
-
-function lerp(a: number, b: number, t: number, d: number): number {
-  if (d <= 0) return a;
-  const clampedT = clamp(t, 0, d);
-  return Math.trunc(a + (b - a) * clampedT / d);
-}
-
 function getActiveSourceProperty(state: State, path: string, field: string): { path: string; field: string } {
   const visited = new Set<string>();
   let currPath = path;
@@ -60,6 +50,41 @@ function getActiveSourceProperty(state: State, path: string, field: string): { p
   return { path: currPath, field: currField };
 }
 
+/** The fixed-point scale of the core's easing table (core/src/expr.rs, FX = 4096).
+ * The canvas panel may not import another panel (v0.3.0 absence gate — no
+ * panel spells another panel's name), so the preview mirrors the transition
+ * read here, inline and byte-for-byte: same 4096 scale, same truncating
+ * divisions, no floats. Parity is pinned by the seam test against the core's
+ * evalAt. */
+const FX = 4096;
+
+function fx2(v: number, divisor: number): number {
+  return Math.trunc(v * v / divisor);
+}
+
+/** The typed transition read, inline: the trigger `at` delays the ramp, the
+ * closed `curve` set eases the phase, `at + duration` is the settle point. */
+function easedValue(start: number, end: number, at: number, curve: number, duration: number, clock: number): number {
+  if (duration <= 0) return start;
+  const phase = Math.max(0, Math.min(duration, clock - at));
+  const fx = Math.trunc(phase * FX / duration);
+  let eased: number;
+  switch (curve) {
+    case 1:
+      eased = fx2(fx, FX);
+      break;
+    case 2:
+      eased = FX - fx2(FX - fx, FX);
+      break;
+    case 3:
+      eased = fx < FX / 2 ? fx2(fx, FX / 2) : FX - fx2(2 * FX - 2 * fx, 2 * FX);
+      break;
+    default:
+      eased = fx;
+  }
+  return start + Math.trunc((end - start) * eased / FX);
+}
+
 function evaluateProperty(state: State, path: string, field: string, clock: number): number {
   const src = getActiveSourceProperty(state, path, field);
   const srcKey = `${src.path}.${src.field}`;
@@ -73,10 +98,17 @@ function evaluateProperty(state: State, path: string, field: string, clock: numb
   const mPath = mPrefix + srcKey;
   const mFields = state[mPath];
   if (mFields && mFields['active'] === 1) {
-    const start = mFields['start'] ?? 0;
-    const end = mFields['end'] ?? 0;
-    const duration = mFields['duration'] ?? 1;
-    return lerp(start, end, clock, duration);
+    // The trigger `at` and the closed `curve` set apply here exactly as in
+    // expr.rs, so the timeline and the canvas cannot drift (parity pinned by
+    // the seam test and core/tests/expr.rs).
+    return easedValue(
+      mFields['start'] ?? 0,
+      mFields['end'] ?? 0,
+      mFields['at'] ?? 0,
+      mFields['curve'] ?? 0,
+      mFields['duration'] ?? 1,
+      clock,
+    );
   }
 
   return state[src.path]?.[src.field] ?? 0;

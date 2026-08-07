@@ -1,8 +1,9 @@
 /* eslint-disable no-await-in-loop */
 import { propose, FROZEN_PROMPTS } from './index.ts';
-import { validateOpAgainstState } from '../index.ts';
+import { initWasm, validateOpAgainstState } from '../canvas/binding.ts';
 
 async function run() {
+  await initWasm();
   console.log("=== Golem Rejection Rate Measurement ===");
   let refused = 0;
   const total = FROZEN_PROMPTS.length;

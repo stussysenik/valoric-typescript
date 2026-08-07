@@ -39,6 +39,47 @@ pub fn validate_op(state: &State, op: &Op) -> Result<(), Refusal> {
         validate_path_format(path)?;
     }
 
+    // 1b. A connect to an already-active wire is a duplicate: the edge already
+    // exists, and a second active=1 write would coalesce into a no-op op
+    // (fwd == inv) that the DAG's undo cannot undo — it would re-apply instead
+    // of removing. Refused before append, like every graph rule.
+    for (path, fields) in &op.fwd {
+        if path.starts_with("wire:")
+            && fields.get("active") == Some(&Some(1))
+            && state.field(path, "active") == Some(1)
+        {
+            return Err(Refusal::new("duplicate_wire", path));
+        }
+    }
+
+    // 1c. The same failure class for motion: an active write that leaves the
+    // motion node byte-identical is a no-op op (fwd == inv), and the DAG's
+    // undo would re-apply it instead of removing it. Editing a live motion's
+    // duration, trigger, curve, or endpoints is legal — only the no-change
+    // write is refused, before any append.
+    for (path, fields) in &op.fwd {
+        if path.starts_with("motion:")
+            && fields.get("active") == Some(&Some(1))
+            && state.field(path, "active") == Some(1)
+        {
+            let current = state.node(path).cloned().unwrap_or_default();
+            let mut candidate = current.clone();
+            for (field, value) in fields {
+                match value {
+                    Some(v) => {
+                        candidate.insert(field.clone(), *v);
+                    }
+                    None => {
+                        candidate.remove(field);
+                    }
+                }
+            }
+            if candidate == current {
+                return Err(Refusal::new("noop_motion", path));
+            }
+        }
+    }
+
     // 2. Validate router at field changes statically
     validate_router_op(state, op)?;
 
@@ -109,6 +150,21 @@ pub fn validate_state(state: &State) -> Result<(), Refusal> {
                 if duration <= 0 {
                     return Err(Refusal::new("invalid_motion_duration", path));
                 }
+                // The trigger is a clock offset: a motion may not fire before
+                // the clock's zero.
+                if let Some(at) = state.field(path, "at")
+                    && at < 0
+                {
+                    return Err(Refusal::new("invalid_motion_at", path));
+                }
+                // The easing curve is a closed set: 0 linear, 1 ease_in,
+                // 2 ease_out, 3 ease_in_out. Any other value is unrepresentable
+                // rather than rejected at runtime (T16, proposed).
+                if let Some(curve) = state.field(path, "curve")
+                    && !(0..=3).contains(&curve)
+                {
+                    return Err(Refusal::new("invalid_motion_curve", path));
+                }
             }
         }
     }
@@ -122,6 +178,91 @@ pub fn validate_state(state: &State) -> Result<(), Refusal> {
     // Validate router nodes
     validate_routers(state)?;
 
+    // Validate the wire graph: no self-loops, every endpoint resolves to an
+    // existing non-special node field (typed graph editing — an invalid
+    // connection is refused before any append, openspec/product-horizon).
+    validate_wires(state)?;
+
+    // Validate the motion graph: an active motion's target must resolve to an
+    // existing non-special node field. A motion is a typed transition claim on
+    // a real folded state; an orphan target is refused before any append.
+    validate_motions(state)?;
+
+    Ok(())
+}
+
+/// Split a wire path into its two endpoints, or `None` if the path is not a
+/// well-formed `wire:<from>-><to>` with dotted endpoints.
+fn wire_endpoints(path: &str) -> Option<(String, String)> {
+    let body = path.strip_prefix("wire:")?;
+    let (from, to) = body.split_once("->")?;
+    if from.rsplit_once('.')?.1.is_empty() || to.rsplit_once('.')?.1.is_empty() {
+        return None;
+    }
+    Some((from.to_owned(), to.to_owned()))
+}
+
+/// Graph checks over active wires. Inactive wires (tombstones) carry no graph
+/// claim and are exempt. A self-loop is refused; an endpoint must resolve to a
+/// field on an existing node that is not itself a wire, motion, or expression
+/// node. The doc model keeps refs to missing fields as an *eval* concern, but a
+/// wire is a graph edge, so the grammar owns its endpoints.
+fn validate_wires(state: &State) -> Result<(), Refusal> {
+    for path in state.nodes.keys() {
+        if !path.starts_with("wire:") || state.field(path, "active") != Some(1) {
+            continue;
+        }
+        let (from, to) =
+            wire_endpoints(path).ok_or_else(|| Refusal::new("malformed_wire", path))?;
+        if from == to {
+            return Err(Refusal::new("self_wire", path));
+        }
+        for endpoint in [&from, &to] {
+            let (node, field) = endpoint
+                .rsplit_once('.')
+                .ok_or_else(|| Refusal::new("malformed_wire", path))?;
+            if node.starts_with("wire:")
+                || node.starts_with("motion:")
+                || node.starts_with("expr/")
+                || state.field(node, field).is_none()
+            {
+                return Err(Refusal::new("orphan_wire", path));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The target of a motion node (`motion:<path>.<field>`), or `None` when the
+/// path is not a well-formed motion target.
+fn motion_target(path: &str) -> Option<(String, String)> {
+    let body = path.strip_prefix("motion:")?;
+    let (node, field) = body.rsplit_once('.')?;
+    if node.is_empty() || field.is_empty() {
+        return None;
+    }
+    Some((node.to_owned(), field.to_owned()))
+}
+
+/// Graph checks over active motions. An active motion targets a field on an
+/// existing node that is not itself a wire, motion, or expression node — the
+/// transition must land on a real folded state. Tombstones (active: 0) carry
+/// no claim and are exempt.
+fn validate_motions(state: &State) -> Result<(), Refusal> {
+    for path in state.nodes.keys() {
+        if !path.starts_with("motion:") || state.field(path, "active") != Some(1) {
+            continue;
+        }
+        let (node, field) =
+            motion_target(path).ok_or_else(|| Refusal::new("empty_motion_target", path))?;
+        if node.starts_with("wire:")
+            || node.starts_with("motion:")
+            || node.starts_with("expr/")
+            || state.field(&node, &field).is_none()
+        {
+            return Err(Refusal::new("orphan_motion", path));
+        }
+    }
     Ok(())
 }
 

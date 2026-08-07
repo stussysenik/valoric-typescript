@@ -1,4 +1,15 @@
 use std::fs;
+use tauri::Manager;
+
+/// The desktop document's home: the app-data directory, created on demand.
+/// The document lives on the user's disk (CLAUDE.md §3); the web layer
+/// persists through this seam and never sees a path of its own.
+#[tauri::command]
+fn default_log_path(app: tauri::AppHandle) -> Result<String, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join("valoric.log").to_string_lossy().into_owned())
+}
 
 #[tauri::command]
 fn save_log(path: String, content: String) -> Result<(), String> {
@@ -25,7 +36,7 @@ pub fn run() {
       }
       Ok(())
     })
-    .invoke_handler(tauri::generate_handler![save_log, load_log])
+    .invoke_handler(tauri::generate_handler![default_log_path, save_log, load_log])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
 }

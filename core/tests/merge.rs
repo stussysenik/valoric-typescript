@@ -84,24 +84,30 @@ impl Rng {
 
 /// A random log over 3 paths × 2 fields with a tiny `t` range, so same-field
 /// conflicts and full ties are common — the merge must resolve them
-/// deterministically.
+/// deterministically. Emits removes (null payloads) alongside sets: the merge
+/// law holds over the delete verb too (removal, openspec/changes/removal).
 fn random_log(rng: &mut Rng, max_events: usize) -> Vec<Event> {
     let paths = ["box/0", "box/1", "box/2"];
     let fields = ["x", "y"];
     let writers = [Writer::Human, Writer::Golem, Writer::Import];
-    let kinds = [Kind::MarkOpen, Kind::Set, Kind::MarkClose];
+    let kinds = [Kind::MarkOpen, Kind::Set, Kind::Remove, Kind::MarkClose];
     let n = (rng.next() % (max_events as u64 + 1)) as usize;
     let mut events = Vec::with_capacity(n);
     for seq in 0..n as u64 {
+        let kind = kinds[(rng.next() % 4) as usize];
         let mut payload = Payload::at(paths[(rng.next() % 3) as usize]);
-        if rng.next().is_multiple_of(2) {
+        if kind == Kind::Remove {
+            if rng.next().is_multiple_of(2) {
+                payload = payload.absent(fields[(rng.next() % 2) as usize]);
+            }
+        } else if rng.next().is_multiple_of(2) {
             payload = payload.with(fields[(rng.next() % 2) as usize], (rng.next() % 16) as i64);
         }
         events.push(Event {
             seq,
             t: rng.next() % 8,
             w: writers[(rng.next() % 3) as usize],
-            kind: kinds[(rng.next() % 3) as usize],
+            kind,
             payload,
         });
     }
@@ -227,8 +233,10 @@ fn merge_renumbers_seq_densely_from_zero() {
 // ---------------------------------------------------------------------------
 
 /// FNV-1a over the merged bytes of a fixed pair. A change here is a merge-byte
-/// break and must be argued for, never re-pasted.
-const MERGE_FINGERPRINT: u64 = 9_679_580_698_724_031_366;
+/// break and must be argued for, never re-pasted. Re-pinned for the removal
+/// generator (NOTES.md decision 6): the old literal described a test set that
+/// could not journal removals.
+const MERGE_FINGERPRINT: u64 = 16_958_348_345_293_197_380;
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]

@@ -51,7 +51,11 @@ its gate exits 0 — never when the code "looks right".
       Closed 2026-08-02.
 - [x] 3.3 Gate prints `structural sharing NOT PROVEN` — the fold rebuilds the whole
       `State` on every call. Also printed: fold performance is unmeasured above 600
-      events until §9.
+      events until §9. CLOSED 2026-08-07 (T18): `State` node maps are `Rc`-backed and
+      copy-on-write; `apply_op`/`fold_from`/`clone` share untouched nodes, proven by
+      strong-count observation on both legs (core/tests/sharing.rs); the incremental
+      fold is the law — `fold_from(fold(prefix), suffix)` is byte-identical to
+      `fold(prefix + suffix)`, removals included; no fingerprint or fixture re-pin.
 
 ## 4. Coalescing
 - [x] 4.1 `Mark` event; gesture open/close.

@@ -56,6 +56,7 @@ fn test_invalid_path_formats() {
 fn test_motion_node_validation() {
     // Missing duration when active
     let state = make_state(vec![
+        ("box-1", vec![("x", 0)]),
         ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100)]),
     ]);
     let res = validate_state(&state).unwrap_err();
@@ -63,6 +64,7 @@ fn test_motion_node_validation() {
 
     // Invalid duration (zero)
     let state = make_state(vec![
+        ("box-1", vec![("x", 0)]),
         ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", 0)]),
     ]);
     let res = validate_state(&state).unwrap_err();
@@ -70,6 +72,7 @@ fn test_motion_node_validation() {
 
     // Duration is negative
     let state = make_state(vec![
+        ("box-1", vec![("x", 0)]),
         ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", -10)]),
     ]);
     let res = validate_state(&state).unwrap_err();
@@ -77,9 +80,156 @@ fn test_motion_node_validation() {
 
     // Inactive motion with no duration is valid
     let state = make_state(vec![
+        ("box-1", vec![("x", 0)]),
         ("motion:box-1.x", vec![("active", 0), ("start", 0), ("end", 100)]),
     ]);
     assert!(validate_state(&state).is_ok());
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn test_motion_trigger_and_curve_validation() {
+    // A negative trigger is refused when active (a motion may not start before
+    // the clock's zero).
+    let state = make_state(vec![
+        ("box-1", vec![("x", 0)]),
+        ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", 500), ("at", -10)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "invalid_motion_at");
+    assert_eq!(res.path, "motion:box-1.x");
+
+    // A curve outside the closed set 0..=3 is refused when active.
+    let state = make_state(vec![
+        ("box-1", vec![("x", 0)]),
+        ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", 500), ("curve", 4)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "invalid_motion_curve");
+
+    // A negative curve is refused.
+    let state = make_state(vec![
+        ("box-1", vec![("x", 0)]),
+        ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", 500), ("curve", -1)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "invalid_motion_curve");
+
+    // Every curve in the closed set, with a positive trigger, is valid.
+    for curve in 0..=3 {
+        let state = make_state(vec![
+            ("box-1", vec![("x", 0)]),
+            ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", 500), ("at", 250), ("curve", curve)]),
+        ]);
+        assert!(validate_state(&state).is_ok(), "curve {curve} is in the closed set");
+    }
+
+    // A tombstone (active: 0) carries no curve claim.
+    let state = make_state(vec![
+        ("box-1", vec![("x", 0)]),
+        ("motion:box-1.x", vec![("active", 0), ("curve", 9)]),
+    ]);
+    assert!(validate_state(&state).is_ok());
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn test_motion_graph_validation() {
+    // An active motion whose target node does not exist is an orphan.
+    let state = make_state(vec![
+        ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", 500)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "orphan_motion");
+    assert_eq!(res.path, "motion:box-1.x");
+
+    // An active motion whose target field does not exist is an orphan.
+    let state = make_state(vec![
+        ("box-1", vec![("y", 0)]),
+        ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", 500)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "orphan_motion");
+
+    // A motion targeting another special node is an orphan.
+    let state = make_state(vec![
+        ("box-1", vec![("x", 0), ("y", 0)]),
+        ("box-2", vec![("y", 0)]),
+        ("wire:box-1.x->box-2.y", vec![("active", 1)]),
+        ("motion:wire:box-1.x->box-2.y.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", 500)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "orphan_motion");
+
+    // A motion onto a real field of a real node is valid.
+    let state = make_state(vec![
+        ("box-1", vec![("x", 0), ("y", 20)]),
+        ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", 500)]),
+        ("motion:box-1.y", vec![("active", 0)]),
+    ]);
+    assert!(validate_state(&state).is_ok());
+
+    // An active write that leaves a live motion byte-identical is a no-op op
+    // (fwd == inv), which the DAG's undo would re-apply instead of removing.
+    // Refused before append.
+    let state = make_state(vec![
+        ("box-1", vec![("x", 0)]),
+        ("motion:box-1.x", vec![("active", 1), ("start", 0), ("end", 100), ("duration", 500)]),
+    ]);
+    let noop = Op {
+        id: "m".to_owned(),
+        name: "setMotion".to_owned(),
+        fwd: BTreeMap::from([(
+            "motion:box-1.x".to_owned(),
+            BTreeMap::from([
+                ("active".to_owned(), Some(1)),
+                ("start".to_owned(), Some(0)),
+                ("end".to_owned(), Some(100)),
+                ("duration".to_owned(), Some(500)),
+            ]),
+        )]),
+        inv: BTreeMap::from([(
+            "motion:box-1.x".to_owned(),
+            BTreeMap::from([
+                ("active".to_owned(), Some(1)),
+                ("start".to_owned(), Some(0)),
+                ("end".to_owned(), Some(100)),
+                ("duration".to_owned(), Some(500)),
+            ]),
+        )]),
+        from: 0,
+        to: 1,
+    };
+    let res = validate_op(&state, &noop).unwrap_err();
+    assert_eq!(res.rule, "noop_motion");
+    assert_eq!(res.path, "motion:box-1.x");
+
+    // A genuine edit of a live motion (duration changed) is valid.
+    let edit = Op {
+        id: "m2".to_owned(),
+        name: "setMotion".to_owned(),
+        fwd: BTreeMap::from([(
+            "motion:box-1.x".to_owned(),
+            BTreeMap::from([
+                ("active".to_owned(), Some(1)),
+                ("start".to_owned(), Some(0)),
+                ("end".to_owned(), Some(100)),
+                ("duration".to_owned(), Some(800)),
+            ]),
+        )]),
+        inv: BTreeMap::from([(
+            "motion:box-1.x".to_owned(),
+            BTreeMap::from([
+                ("active".to_owned(), Some(1)),
+                ("start".to_owned(), Some(0)),
+                ("end".to_owned(), Some(100)),
+                ("duration".to_owned(), Some(500)),
+            ]),
+        )]),
+        from: 0,
+        to: 1,
+    };
+    assert!(validate_op(&state, &edit).is_ok());
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]
@@ -303,6 +453,253 @@ fn sample_valid_state() -> State {
         ("expr/call/add/0", vec![("kind", 0), ("value", 3)]),
         ("expr/call/add/1", vec![("kind", 1), ("target:a.x", 1)]),
     ])
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn test_wire_graph_checks() {
+    // A wire between existing fields of two nodes passes.
+    let state = make_state(vec![
+        ("box/1", vec![("x", 0), ("y", 0)]),
+        ("box/2", vec![("x", 0), ("y", 0)]),
+        ("wire:box/1.x->box/2.y", vec![("active", 1)]),
+    ]);
+    assert!(validate_state(&state).is_ok());
+
+    // Feedback within one node (same node, different fields) passes.
+    let state = make_state(vec![
+        ("box/1", vec![("x", 0), ("y", 0)]),
+        ("wire:box/1.x->box/1.y", vec![("active", 1)]),
+    ]);
+    assert!(validate_state(&state).is_ok());
+
+    // Self-loop is refused.
+    let state = make_state(vec![
+        ("box/1", vec![("x", 0)]),
+        ("wire:box/1.x->box/1.x", vec![("active", 1)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "self_wire");
+    assert_eq!(res.path, "wire:box/1.x->box/1.x");
+
+    // Endpoint node missing is refused (orphan).
+    let state = make_state(vec![
+        ("box/1", vec![("x", 0)]),
+        ("wire:box/1.x->box/99.x", vec![("active", 1)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "orphan_wire");
+
+    // Endpoint field missing is refused (orphan).
+    let state = make_state(vec![
+        ("box/1", vec![("x", 0)]),
+        ("box/2", vec![("y", 0)]),
+        ("wire:box/1.x->box/2.x", vec![("active", 1)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "orphan_wire");
+
+    // Wiring to a wire node's field is refused (orphan).
+    let state = make_state(vec![
+        ("box/1", vec![("x", 0), ("y", 0)]),
+        ("wire:box/1.x->box/1.y", vec![("active", 1)]),
+        ("wire:box/1.x->wire:box/1.x->box/1.y.active", vec![("active", 1)]),
+    ]);
+    let res = validate_state(&state).unwrap_err();
+    assert_eq!(res.rule, "orphan_wire");
+
+    // An inactive wire is a tombstone: dangling endpoints are tolerated.
+    let state = make_state(vec![("wire:box/1.x->box/99.x", vec![("active", 0)])]);
+    assert!(validate_state(&state).is_ok());
+
+    // An op that would create an orphan wire is refused before append: the
+    // candidate is rejected and the document bytes do not change.
+    let state = make_state(vec![("box/1", vec![("x", 0)])]);
+    let before = canonical::serialize(&state.to_json());
+    let mut fwd = BTreeMap::new();
+    fwd.insert(
+        "wire:box/1.x->box/2.x".to_owned(),
+        BTreeMap::from([("active".to_owned(), Some(1))]),
+    );
+    let op = Op {
+        id: "".to_owned(),
+        name: "connect".to_owned(),
+        fwd,
+        inv: BTreeMap::new(),
+        from: 0,
+        to: 0,
+    };
+    let res = validate_op(&state, &op).unwrap_err();
+    assert_eq!(res.rule, "orphan_wire");
+    assert_eq!(canonical::serialize(&state.to_json()), before, "refusal changed bytes");
+
+    // An op that connects an already-active wire is a duplicate: a second
+    // active=1 write would journal a no-op op (fwd == inv) that undo could
+    // only re-apply. The gate refuses it before append.
+    let state = make_state(vec![
+        ("box/1", vec![("x", 0), ("y", 0)]),
+        ("box/2", vec![("x", 0), ("y", 0)]),
+        ("wire:box/1.x->box/2.y", vec![("active", 1)]),
+    ]);
+    let before = canonical::serialize(&state.to_json());
+    let mut fwd = BTreeMap::new();
+    fwd.insert(
+        "wire:box/1.x->box/2.y".to_owned(),
+        BTreeMap::from([("active".to_owned(), Some(1))]),
+    );
+    let op = Op {
+        id: "".to_owned(),
+        name: "connect".to_owned(),
+        fwd,
+        inv: BTreeMap::new(),
+        from: 0,
+        to: 0,
+    };
+    let res = validate_op(&state, &op).unwrap_err();
+    assert_eq!(res.rule, "duplicate_wire");
+    assert_eq!(canonical::serialize(&state.to_json()), before, "refusal changed bytes");
+
+    // Re-activating a tombstone (active=0) is a real connect, not a duplicate.
+    let state = make_state(vec![
+        ("box/1", vec![("x", 0), ("y", 0)]),
+        ("box/2", vec![("x", 0), ("y", 0)]),
+        ("wire:box/1.x->box/2.y", vec![("active", 0)]),
+    ]);
+    let mut fwd = BTreeMap::new();
+    fwd.insert(
+        "wire:box/1.x->box/2.y".to_owned(),
+        BTreeMap::from([("active".to_owned(), Some(1))]),
+    );
+    let op = Op {
+        id: "".to_owned(),
+        name: "connect".to_owned(),
+        fwd,
+        inv: BTreeMap::new(),
+        from: 0,
+        to: 0,
+    };
+    assert!(validate_op(&state, &op).is_ok(), "a tombstone can be re-activated");
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn test_random_connection_sequences() {
+    // Deterministic PRNG — no external dependency, identical on both legs.
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+    }
+    let mut rng = Rng(0x5eed_0000_2026_0807);
+
+    let boxes = ["box/0", "box/1", "box/2"];
+    let pins = ["x", "y"];
+    let mut state = make_state(vec![
+        ("box/0", vec![("x", 0), ("y", 0)]),
+        ("box/1", vec![("x", 0), ("y", 0)]),
+        ("box/2", vec![("x", 0), ("y", 0)]),
+    ]);
+
+    let mut wires: Vec<String> = Vec::new();
+    let mut accepted = 0u32;
+    let mut refused = 0u32;
+
+    for _ in 0..2_000 {
+        let mut fwd = BTreeMap::new();
+        let mut inv = BTreeMap::new();
+        let roll = rng.next() % 10;
+
+        if roll == 9 {
+            // Disconnect an existing active wire, if any.
+            if wires.is_empty() {
+                continue;
+            }
+            let path = wires[(rng.next() % wires.len() as u64) as usize].clone();
+            fwd.insert(path.clone(), BTreeMap::from([("active".to_owned(), None)]));
+            inv.insert(path, BTreeMap::from([("active".to_owned(), Some(1))]));
+        } else {
+            let from = boxes[(rng.next() % boxes.len() as u64) as usize];
+            let from_field = pins[(rng.next() % pins.len() as u64) as usize];
+            let mut to = boxes[(rng.next() % boxes.len() as u64) as usize];
+            let mut to_field = pins[(rng.next() % pins.len() as u64) as usize];
+            let path = match roll {
+                // Orphan: missing node.
+                6 => format!("wire:{from}.{from_field}->box/99.{to_field}"),
+                // Orphan: missing field.
+                7 => format!("wire:{from}.{from_field}->{to}.zz"),
+                // Self-loop.
+                8 => format!("wire:{from}.{from_field}->{from}.{from_field}"),
+                // Valid connection between distinct endpoints.
+                _ => {
+                    let mut guard = 0;
+                    while from == to && from_field == to_field && guard < 8 {
+                        to = boxes[(rng.next() % boxes.len() as u64) as usize];
+                        to_field = pins[(rng.next() % pins.len() as u64) as usize];
+                        guard += 1;
+                    }
+                    if from == to && from_field == to_field {
+                        continue;
+                    }
+                    format!("wire:{from}.{from_field}->{to}.{to_field}")
+                }
+            };
+            fwd.insert(path.clone(), BTreeMap::from([("active".to_owned(), Some(1))]));
+            inv.insert(path, BTreeMap::from([("active".to_owned(), None)]));
+        }
+
+        let op = Op {
+            id: "".to_owned(),
+            name: "connect".to_owned(),
+            fwd,
+            inv,
+            from: 0,
+            to: 0,
+        };
+        let path = op
+            .fwd
+            .keys()
+            .next()
+            .expect("every generated op carries a path")
+            .clone();
+
+        let before = canonical::serialize(&state.to_json());
+        match validate_op(&state, &op) {
+            Ok(()) => {
+                state = apply_op(&state, &op);
+                assert!(validate_state(&state).is_ok(), "accepted op left the state invalid");
+                if roll == 9 {
+                    wires.retain(|w| *w != path);
+                } else {
+                    wires.push(path);
+                }
+                accepted += 1;
+            }
+            Err(refusal) => {
+                assert!(
+                    refusal.rule == "self_wire"
+                        || refusal.rule == "orphan_wire"
+                        || refusal.rule == "duplicate_wire",
+                    "unexpected refusal rule: {}",
+                    refusal.rule
+                );
+                assert_eq!(
+                    canonical::serialize(&state.to_json()),
+                    before,
+                    "refusal changed bytes"
+                );
+                refused += 1;
+            }
+        }
+    }
+
+    // Both paths must actually run — a property test that never refused is a
+    // property test that never tested the gate.
+    assert!(accepted > 0, "no accepted connection in the property run");
+    assert!(refused > 0, "no refused connection in the property run");
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]

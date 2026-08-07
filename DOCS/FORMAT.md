@@ -38,7 +38,7 @@ Each line is a JSON object with the following fields:
 | `seq` | `Integer` | Monotonic, dense sequence number starting at `0`. |
 | `t` | `Integer` | Injected timestamp in milliseconds (never read by the fold). |
 | `w` | `String` | Writer ID: `"human"` \| `"golem"` \| `"import"`. |
-| `kind` | `String` | Event kind: `"set"` \| `"mark_open"` \| `"mark_close"`. |
+| `kind` | `String` | Event kind: `"set"` \| `"remove"` \| `"mark_open"` \| `"mark_close"`. |
 | `payload` | `Object` | Payload specifying the modified path and fields. |
 
 ## 3. Payload Structure
@@ -46,7 +46,9 @@ Each line is a JSON object with the following fields:
 The `payload` object contains:
 
 - `path`: `String` representing the node path address.
-- `fields`: `Object` mapping string keys to `i64` integer values.
+- `fields`: `Object` mapping string keys to `i64` integer values, or to `null` on a
+  `remove` event (see §5). The map is sorted, so a payload has exactly one canonical
+  spelling.
 
 ### Float Rejection:
 Float representations (e.g. `10.5` or `10e2`) are strictly forbidden. Any log containing a decimal point or scientific notation exponent in a numeric literal is invalid and must be rejected during parsing.
@@ -107,6 +109,71 @@ deeper than 64 levels terminates with a named cycle error (`MAX_DEPTH = 64`).
 
 A v0.3.0 wire node (`wire:<from>-><to>` with `active: 1`) is an implicit reference:
 `<to>` follows `<from>` through evaluation, so a wire from `a.x` to `b.x` makes `b.x`
-evaluate to `a.x`'s value. A v0.3.0 motion node (`motion:<target>` with `active: 1`) is
-an implicit `lerp(start, end, Clock, duration)` over its own fields. Neither is
-migrated or rewritten; the stored bytes are the v0.3.0 bytes.
+evaluate to `a.x`'s value. A motion node (`motion:<target>` with `active: 1`) is
+an implicit `lerp(start, end, Clock, duration)` over its own fields, with two
+optional typed tokens (product-horizon: motion timeline editing):
+
+| Field | Meaning | Default |
+|---|---|---|
+| `at` | trigger — the clock offset at which the ramp begins; before it the value holds at `start` | 0 |
+| `curve` | easing token from the closed set: `0` linear, `1` ease_in, `2` ease_out, `3` ease_in_out | 0 |
+
+The phase is clamped to `[0, duration]` after the trigger, the curve eases the
+phase in fixed point (scale 4096, exact integer arithmetic — no float in the
+document model), and the value settles at `end` at `at + duration`. `at < 0`,
+`curve` outside `0..=3`, `duration <= 0`, and a no-op `active: 1` write on a
+live motion are refused by the grammar (`invalid_motion_at`,
+`invalid_motion_curve`, `invalid_motion_duration`, `noop_motion`). Missing
+tokens evaluate as their defaults, so every v0.3.0 motion evaluates exactly as
+it did before this section existed. Neither wires nor motions are migrated or
+rewritten; the stored bytes are the v0.3.0 bytes with optional keys added.
+
+## 5. Removal — the delete verb (additive)
+
+The format journals a delete as its own kind — `"remove"` — not as a null inside a
+`set`. One spelling per fact: a `set` carries only integers, a `remove` only nulls.
+This is an additive kind: the v0.1.0 bytes above parse, fold, and re-serialize
+unchanged; a log without remove events is byte-identical before and after this
+section.
+
+```json
+{"seq":3,"t":1030,"w":"human","kind":"remove","payload":{"path":"box/1","fields":{"x":null}}}
+```
+
+### 5.1 The parse law
+
+Enforced at every boundary that constructs an event (parsing, the wasm `append`
+boundary, and `Payload::check`):
+
+- A `set` event: every field value is an integer. A `set` carrying a null is a
+  malformed log.
+- A `remove` event: every field value is `null`, or the `fields` map is empty.
+  A `remove` carrying an integer is a malformed log.
+- `mark_open` / `mark_close`: the payload is ignored by the fold; the maps are
+  conventionally empty.
+
+### 5.2 The fold
+
+- `remove` deletes the named fields at the payload's path.
+- A node left with no fields is absent — the fold removes it.
+- An empty `fields` map deletes the whole node, regardless of its fields — the one
+  total spelling of "remove this box", and the one a document-replacing proposal uses.
+- Deleting an absent field is a no-op, like setting a value that is already there.
+
+### 5.3 Ops and undo
+
+`coalesce` groups remove events like set events (same writer, same path, < 12ms) and
+names the group `remove:<path>`; a whole-node remove marks every current field of the
+path modified. The inverse patch is derived from the running state — the event carries
+no `old` values, so two machines removing the same field after writing different
+values still write the same bytes (merge dedupe by content). Undo of a removal is a
+re-set of the old values; undo/redo are journaled as ordinary gestures with
+`w: "human"`, so an undone edit survives a reload.
+
+### 5.4 The grammar gate
+
+Removal needs no special rule: `validate_op` applies the op to a candidate state and
+`validate_state` refuses structural breaks — removing an expression root orphans its
+children (`orphan_node`), removing a router's last screen empties it
+(`empty_router`), removing a wire's `active` field breaks it (`missing_active`).
+Removal is gated by the same grammar as every other edit.

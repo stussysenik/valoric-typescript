@@ -50,9 +50,45 @@ export function coalesceEvents(logStr: string): readonly Op[] {
   return JSON.parse(wasm.coalesce_events(logStr)) as readonly Op[];
 }
 
+/** Parses and re-serializes a log canonically — the store's I/O (merge spec).
+ * A torn trailing line is dropped per DOCS/FORMAT.md §1; the output is the
+ * bytes a file or a relay would carry. Same spelling as ts/index.ts's
+ * canonicalizeLog, bound to the web wasm leg. */
+export function canonicalizeLog(logStr: string): string {
+  return wasm.canonicalize_log(logStr);
+}
+
 /** Calculates timing and log analysis metrics from an NDJSON event log. */
 export function analyzeEvents(logStr: string): AnalysisResult {
   return JSON.parse(wasm.analyze_events(logStr)) as AnalysisResult;
+}
+
+/** The typed timeline read — same state, path, and clock produce the same i64
+ * on every leg. The canvas preview proves parity against this (product-horizon
+ * motion timeline editing); the node leg binds the same name in ts/index.ts. */
+export function evalAt(state: State, path: string, clock: number): number {
+  return Number(wasm.eval_at(JSON.stringify(state), path, BigInt(clock)));
+}
+
+/** Hashes an operation, populating its id. The browser leg of ts/index.ts's
+ * hashOp — the golem seam must not pull the node binding into the bundle. */
+export function hashOp(op: Omit<Op, 'id'> | Op): Op {
+  return JSON.parse(wasm.hash_op(JSON.stringify(op))) as Op;
+}
+
+/** Validates an operation against a state. Returns null if valid, or a
+ * Refusal if invalid — the grammar gate, browser leg. */
+export function validateOpAgainstState(state: State, op: Op): Refusal | null {
+  try {
+    wasm.validate_op_against_state(JSON.stringify(state), JSON.stringify(op));
+    return null;
+  } catch (err: any) {
+    try {
+      return JSON.parse(err.message || err) as Refusal;
+    } catch {
+      throw err;
+    }
+  }
 }
 
 /** The session's event log, owned by the WASM core. */
@@ -68,7 +104,7 @@ export class LogEngine {
     w: Writer,
     kind: Kind,
     path: string,
-    fields: Readonly<Record<string, number>>,
+    fields: Readonly<Record<string, number | null>>,
   ): number {
     return this.inner.append(BigInt(t), w, kind, path, JSON.stringify(fields));
   }
@@ -150,6 +186,16 @@ export class HistoryEngine {
 
   public canRedo(): boolean {
     return this.inner.can_redo();
+  }
+
+  /** The active branch, oldest first: [version id, commit label, op name]. */
+  public branch(): readonly (readonly [string, string, string])[] {
+    return JSON.parse(this.inner.branch()) as readonly (readonly [string, string, string])[];
+  }
+
+  /** The folded state at a prior version, without moving the head. */
+  public stateAt(head: string): State {
+    return JSON.parse(this.inner.state_at(head)) as State;
   }
 
   public free(): void {

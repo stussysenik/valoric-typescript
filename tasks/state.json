@@ -10,8 +10,12 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
-  "phase": "merge (v1.0.0) closed 2026-08-03: the format froze and two offline machines agree. Format freeze: core/tests/fixtures/v0.1.0.log (a real mixed-writer session: human drag on box/1, golem proposal on box/2, import on box/3, second human write) pinned by SHA-256 literal 5e0e4aaf... asserted on both legs, plus fixture == serialize_log(same events fresh) so drift in either direction fails the gate. Merge law: core/src/merge.rs merge(a,b) — total order by (t, w, kind, canonical payload) with seq as an order-independent tiebreak among content-identical copies, dedupe by content (seq is density, not identity — T12), dense renumber from 0. Property tests on both legs: commutativity, idempotence, associativity, dedupe, two-machines-same-bytes, LWW conflict with the loser staying in the log, plus a pinned FNV-1a literal for cross-leg byte identity. Store: core/src/store.rs pure in-memory (append/snapshot/load, no file I/O); ts/store.ts is the I/O seam (node fs in tests, Tauri fs in the app); torn trailing line skipped per FORMAT.md §1. Binding: wasm merge_events + canonicalize_log, strict zero-any TS wrappers, durability gate in ts/test-store.ts. Gate: ./verify.sh exit=0 with freeze/merge/store PROVED lines and NOT PROVEN bounded: concurrent appenders to one file, server/relay round trip, conflict UI, power-loss atomicity, wasm32/browser persistence (Tauri seam).",
-  "next": [],
+  "phase": "product-horizon 2026-08-07: Wave E motion slice closed — motion timeline editing (agent D, task 51): the TS seam (ts/motion/index.ts) is the typed boundary — parseMotion refuses tokens outside the closed sets (curve 0..=3, at >= 0, duration > 0), evaluateMotion mirrors core motion_value (FX 4096 fixed point, pinned quarter-point literals), createMotionOp/updateMotionOp/removeMotionOp journal as one gesture via journalOp, gated before append, undoable across the DAG, replayable from a reload; the canvas preview reads the same typed motion the core evaluates (parity pinned against evalAt; the v0.3.0 absence gate keeps the eased read inlined in render.ts). Browser E2E on :4173: create -> edit duration/curve -> undo -> trigger -5 refused invalid_motion_at in the status line, zero bytes -> reload replays byte-exactly; console clean. Then Wave F first slice closed — adapter registries (agent B). ts/adapters/registry.ts is the closed index of every target and provider language: react and flutter are implemented entries; svelte, vue, and next are registered emitters, python a registered provider, haxe a registered research interchange — each with a fixture and a contract. validate_state is a WASM binding with a strict TS wrapper validateState, so a fixture is proven to fold to a grammar-valid state. ts/test-registry.ts (6 tests, a verify.sh leg): pinned closed id set, contract/fixture completeness, fixtures fold validateState-clean, implemented emitters byte-deterministic, importSource refuses the unregistered by name (unregistered_source, zero events), the core spells no target id (word-boundary grep, 13 needles, core/src + core/tests). Also closed in the same window: adversarial corpus + sandbox seam (task 54, both legs with calibrated budgets), structural sharing (ledger §3.3, Rc copy-on-write, T18), IR + Universal checkpoints (factory), second-target decision (Flutter). Remaining product-horizon: the Launch checkpoint is the user's verdict; the workbench face closed 2026-08-07 (agent K) — history was the missing sixth surface (undo/redo were palette/keyboard-only; the spec required 'the history panel can inspect prior heads') and now exists as a right dock with Undo as its one dominant action, prior-head inspection through a pure `History::branch`/`state_at` read seam (both legs, core/tests/history.rs 6 tests, ts/test.ts 25 tests, browser E2E: inspect -> undo journals a remove -> redo -> reload holds). The user's screenshot review of the face remains a parked REVIEW sitting.",
+  "next": [
+    "The user's live verdict on the served face (:4173) — then archive completed openspec changes when the user authorizes it.",
+    "A server/relay round trip and the automatic conflict UI (merge is a pure function; the relay is a later change).",
+    "Svelte/Vue importers behind the registered entry points (a markup reader was drafted and removed in-session; the registry contract for each is the obligation a future emitter/importer must meet — still NOT PROVEN)."
+  ],
   "parked": [
     {
       "sitting": "DECIDE",
@@ -30,8 +34,8 @@
       "item": "Surface face served at index.html (ts/canvas/style.css, ts/canvas/app.ts). Ready for user visual review. No visual gate is self-certifiable; the face is judged by the user."
     },
     {
-      "sitting": "DECIDE",
-      "item": "Emit-react browser runtime gate remains pending: the canonical numeric page imports, edits, and emits deterministic DOM-visible props, but a real browser-rendered running-app assertion still needs a React runtime harness."
+      "sitting": "REVIEW",
+      "item": "Workspace shell (ts/workspace/shell.ts + shell.css) now browser-verified end-to-end (boot, drag at exact integer device coords, localStorage persistence, reopen + undo/redo, canvas pixel probe), but the visual verdict — frame fit, shelf, rail, pages — is the user's. Desktop session via the Tauri seam (default_log_path/save_log/load_log) has not run end-to-end."
     },
     {
       "sitting": "SCHOLAR",
@@ -44,28 +48,32 @@
   ],
   "gates": {
     "verify.sh": {
-      "date": "2026-08-02",
-      "unit": "golem-5.2",
+      "date": "2026-08-07",
+      "unit": "adapter registries (Wave F first slice, agent B): registry.ts closed target index + validateState binding + registry gate leg; verified on a tree that also carries the swarm's Wave E closes (motion timeline editing, adversarial corpus, structural sharing, IR/Universal checkpoints)",
       "exit": 0,
-      "tests": 57,
+      "tests": [
+        "ts/test-registry.ts: 6/6 (pinned closed id set, contract/fixture completeness, fixtures fold validateState-clean, deterministic emit react+flutter, importSource unregistered_source refusal, core target blindness 13 needles)"
+      ],
       "ran": [
-        "pnpm check (oxlint + tsc --noEmit)",
-        "node --experimental-strip-types --test ts/test.ts",
-        "cargo clippy --workspace --all-targets -- -D warnings",
-        "cargo test --workspace",
-        "cargo build --workspace --target wasm32-unknown-unknown",
-        "wasm-pack test --node core",
-        "wasm-pack build core --target web --out-dir pkg-web",
-        "vite serve + curl check on :4173",
-        "golem rejection rate measurement"
+        "full ./verify.sh — exit 0: pnpm check, all TS legs incl. registry PROVED line, cargo clippy/test all green, wasm both legs, flutter emit + build bundle, surface served :4173, golem rejection 10.0% (2/20) unchanged"
       ],
       "skipped": []
+    },
+    "factory": {
+      "date": "2026-08-07",
+      "unit": "product-horizon: Finish the professional workbench face.",
+      "exit": 0,
+      "tests": [],
+      "ran": [
+        "./verify.sh"
+      ]
     }
   },
   "not_proven": [
-    "Structural sharing: the fold rebuilds the whole State on every call.",
-    "The log is in-memory only. Durability, on-disk persistence, and concurrent appenders are untested.",
-    "The face: REVIEW sitting — verified mechanically in a real browser (boot clean, drag/undo/redo work), but the verdict is the user's."
+    "Power-loss atomicity (no fsync policy) and multi-process appenders to one file.",
+    "Desktop persistence end-to-end: the Tauri seam is compiled and seam-tested, but no desktop session has run.",
+    "A server/relay round trip and an automatic conflict UI (merge is a pure function; the relay is a later change).",
+    "The face: REVIEW sitting — verified mechanically in a real browser, but the verdict is the user's."
   ],
   "roadmap": "DOCS/ROADMAP.md"
 }

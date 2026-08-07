@@ -1,0 +1,51 @@
+# CODEX.md — product sprint operating rules
+
+The product sprint optimizes for fast, repeatable engineering feedback, not manual
+browser inspection on every change.
+
+## Distilled default
+
+This agent's loop is distilled from the sessions that closed every change in this
+repo — **GPT-5.6 Luna** remotely, **Fable 5** locally. The sprint inherits their
+habits as law:
+
+- Evidence over assertion: a green line names the leg that ran and prints what it
+  did not prove.
+- Refuse before append: any invalid connection, proposal, or import is a named
+  refusal with zero bytes changed, shown before the append.
+- Smallest vertical slice, tests first, cumulative gate last.
+- Browser only when the behavior cannot be proved below the boundary — then it is
+  real: served page, real gestures, reload, undo.
+- Leave the tree dirty and say what changed; the commit is the user's act.
+
+## Default loop
+
+- Read the active spec and existing implementation before editing.
+- Write focused unit tests for pure logic and boundary parsing first.
+- Add integration tests for persistence, WASM, adapter, and replay seams.
+- Run the smallest relevant test file after each slice, then `pnpm check` and the
+  cumulative `./verify.sh` before declaring the slice complete.
+- Keep tests deterministic: fixed inputs, no random wall-clock dependence, no network,
+  and no browser-only setup unless the behavior cannot be proved below that boundary.
+- Prefer many small state/outcome assertions over one broad end-to-end test.
+
+## Browser and visual verification
+
+- Do not spend Chrome DevTools MCP tokens during the product sprint by default.
+- Use browser tooling only when the user explicitly asks for it, or when a defect is
+  impossible to reproduce through unit/integration tests and build checks.
+- A served-surface check may remain in `verify.sh`, but it is not a visual review.
+- Defer screenshots, console inspection, responsive checks, and interaction replay to
+  the user's requested review pass.
+
+## Scope discipline
+
+- Build the smallest complete vertical slice from the recorded roadmap/spec.
+- Do not add speculative dependencies, target-specific core branches, or placeholder
+  infrastructure.
+- Every new behavior gets a named test and every gate claims only what it actually ran.
+- Record the slice, tests, and any remaining `NOT PROVEN` limits in `tasks/session.log`
+  and `tasks/state.json`.
+
+The repository law remains `CLAUDE.md`; this file changes the default verification
+cadence for the active product sprint only.

@@ -8,7 +8,8 @@ import {
   HistoryEngine,
   validateOpAgainstState,
   RefusalError,
-  type State
+  type State,
+  type Kind
 } from './index.ts';
 import { CanvasView } from './canvas/view.ts';
 import { Gesture } from './canvas/gesture.ts';
@@ -27,6 +28,15 @@ function listRsFiles(dir: string): string[] {
     }
   }
   return out;
+}
+
+/** A three-event gesture over one field, as NDJSON. */
+function gestureLog(path: string, x: number): string {
+  return [
+    JSON.stringify({ seq: 0, t: 1000, w: 'human', kind: 'mark_open', payload: { path, fields: {} } }),
+    JSON.stringify({ seq: 1, t: 1100, w: 'human', kind: 'set', payload: { path, fields: { x } } }),
+    JSON.stringify({ seq: 2, t: 1200, w: 'human', kind: 'mark_close', payload: { path, fields: {} } }),
+  ].join('\n') + '\n';
 }
 
 test('TS Binding: gesture -> op -> undo -> redo integration cycle', () => {
@@ -96,6 +106,34 @@ test('TS Binding: gesture -> op -> undo -> redo integration cycle', () => {
   assert.equal(analysis.per_writer_breakdown.human.ops_count, 1);
 
   // Clean up
+  hist.free();
+});
+
+test('History surface seam: branch lists commits with labels, stateAt folds a prior head without moving it', () => {
+  const hist = new HistoryEngine();
+
+  hist.commit('create box/1', coalesceEvents(gestureLog('box/1', 10))[0]!);
+  hist.commit('move box/1', coalesceEvents(gestureLog('box/1', 20))[0]!);
+
+  // The branch is oldest first, labeled, and the last entry is the head.
+  const branch = hist.branch();
+  assert.equal(branch.length, 2);
+  assert.equal(branch[0]![1], 'create box/1');
+  assert.equal(branch[1]![1], 'move box/1');
+  assert.equal(branch[0]![2], 'gesture:box/1');
+
+  // stateAt folds the earlier head; the current head stays put.
+  const atHead2 = hist.stateAt(branch[1]![0]!);
+  assert.deepEqual(atHead2, { 'box/1': { x: 20 } });
+  const atHead1 = hist.stateAt(branch[0]![0]!);
+  assert.deepEqual(atHead1, { 'box/1': { x: 10 } });
+
+  // Undo moves the head; the stored versions still fold to the same states.
+  hist.undo();
+  assert.deepEqual(hist.state(), {});
+  assert.deepEqual(hist.stateAt(branch[1]![0]!), { 'box/1': { x: 20 } });
+  assert.deepEqual(hist.stateAt(branch[0]![0]!), { 'box/1': { x: 10 } });
+
   hist.free();
 });
 
@@ -462,11 +500,12 @@ test('One fold, three readers: wiring op is visible in canvas and motion readers
   ].join('\n') + '\n';
   hist.commit('op1', coalesceEvents(canvasEvents)[0]!);
 
-  // Create wire in wiring panel
+  // Create wire in wiring panel — from box-1.x to box-1.y, both existing
+  // fields: the typed graph refuses a wire to a field that does not exist.
   const wireEvents = [
-    JSON.stringify({ seq: 3, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box-1.x->box-2.x', fields: {} } }),
-    JSON.stringify({ seq: 4, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box-1.x->box-2.x', fields: { active: 1 } } }),
-    JSON.stringify({ seq: 5, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box-1.x->box-2.x', fields: {} } }),
+    JSON.stringify({ seq: 3, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box-1.x->box-1.y', fields: {} } }),
+    JSON.stringify({ seq: 4, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box-1.x->box-1.y', fields: { active: 1 } } }),
+    JSON.stringify({ seq: 5, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box-1.x->box-1.y', fields: {} } }),
   ].join('\n') + '\n';
   hist.commit('op2', coalesceEvents(wireEvents)[0]!);
 
@@ -544,11 +583,12 @@ test('Undo across verbs: drag -> wire -> motion, 3 undos yield byte-identical ge
   ].join('\n') + '\n';
   hist.commit('op1-drag', coalesceEvents(dragEvents)[0]!);
 
-  // Op 2: Wire
+  // Op 2: Wire — box-1.x to box-1.y, both existing fields (the typed graph
+  // refuses dangling wires).
   const wireEvents = [
-    JSON.stringify({ seq: 3, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box-1.x->box-2.x', fields: {} } }),
-    JSON.stringify({ seq: 4, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box-1.x->box-2.x', fields: { active: 1 } } }),
-    JSON.stringify({ seq: 5, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box-1.x->box-2.x', fields: {} } }),
+    JSON.stringify({ seq: 3, t: 2000, w: 'human', kind: 'mark_open', payload: { path: 'wire:box-1.x->box-1.y', fields: {} } }),
+    JSON.stringify({ seq: 4, t: 2010, w: 'human', kind: 'set', payload: { path: 'wire:box-1.x->box-1.y', fields: { active: 1 } } }),
+    JSON.stringify({ seq: 5, t: 2020, w: 'human', kind: 'mark_close', payload: { path: 'wire:box-1.x->box-1.y', fields: {} } }),
   ].join('\n') + '\n';
   hist.commit('op2-wire', coalesceEvents(wireEvents)[0]!);
 
@@ -607,7 +647,7 @@ test('React adapter: import writes import ops and refuses hook-driven components
   assert.equal(plan.refusals[0]!.reason.includes('hooks:useState'), true);
 
   const events: string[] = [];
-  const append = (kind: 'mark_open' | 'set' | 'mark_close', path: string, fields: Readonly<Record<string, number>>) => {
+  const append = (kind: Kind, path: string, fields: Readonly<Record<string, number | null>>) => {
     events.push(JSON.stringify({ seq: events.length, t: 1000 + events.length, w: 'import', kind, payload: { path, fields } }));
   };
 

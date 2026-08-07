@@ -223,3 +223,180 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
   - **Projection metadata:** React emits wire/motion data as DOM `data-*` attributes (runtime-accessible). Flutter emits them as Dart comments (compile-time only). Both carry the same document paths and values.
 - **Why:** To test the intermediate representation (IR) hypothesis: a single model must drive two completely distinct widget trees and runtimes (React DOM vs. Flutter widget tree) without target-specific adjustments inside the core engine.
 
+
+### T13 — removal: the delete verb in the event format (additive kind)
+- **Date:** 2026-08-07
+- **Status:** `proposed` — implemented and verified; promotion to `agreed` is the user's act.
+- **Decision:**
+  - **The format gains `kind: "remove"` — accept.** The closed kind set grows
+    from {set, mark_open, mark_close} to include remove. Payload shape
+    unchanged: `{path, fields}`, with `null` values naming the fields to
+    delete. An empty `fields` map deletes the whole node. The kernel's ledger
+    verb set is `set | insert | remove` (sibling ledger spec), so the verb
+    itself is inherited; the null spelling is ours.
+  - **No `old` values journaled — accept, deviation from the kernel.** The
+    kernel's `remove` carries `old`; ours derives the inverse patch at
+    coalesce from the running state (the same way a set's `inv` is derived).
+    Journaling `old` adds bytes and splits merge's content-dedupe.
+  - **Parse law — accept:** a `set` event must carry only integers; a `remove`
+    event only nulls (or empty). One spelling per fact; enforced at every
+    event-constructing boundary.
+  - **The freeze holds — accept.** The v0.1.0 fixture contains no remove
+    events and its SHA-256 pin is untouched. An additive kind is the argued
+    format decision T12 requires, not a re-pin.
+  - **Undo/redo are journaled with `w: "human"` — accept.** Undone edits are
+    replayed by a reload as undone, closing the mvp NOT PROVEN line.
+  - **`MERGE_FINGERPRINT` re-pinned — accept, recorded.** The merge generator
+    now emits removals; the law is unchanged, the generator is harder. The
+    re-pin is this change's decision (T12: re-pinning is a decision, never an
+    edit).
+- **Why:** the mvp change (§2.3) refused removal-bearing proposals by name
+  because the format could not journal them. Two consequences: a model
+  proposal cannot replace a document, and an undone edit does not survive
+  reload. This is the deliberate format change the mvp session's bookkeeping
+  called for.
+- **NOT PROVEN, and printed by the gate:** structural delete semantics
+  (removal does not cascade; orphaned subtrees are refused, model retries).
+
+### T14 — responsive by construction: layout belongs to the IR
+- **Date:** 2026-08-07
+- **Status:** `proposed` — the user explicitly requested this direction; promotion to
+  `agreed` is the user's act.
+- **Decision:** Responsive behavior is part of the typed document and its layout
+  algebra, not a shell-only CSS pass. Every layout node and emitted target must carry
+  enough constraints to produce a usable result across phone, tablet, and desktop
+  contexts. Fixed coordinates remain valid document data, but they are not sufficient
+  as the only layout vocabulary.
+- **Implementation law:** the layout layer SHALL model container context, minimum and
+  maximum sizes, flow or stack relationships, alignment, and breakpoint-independent
+  constraints. Emitters SHALL map those constraints to native responsive primitives
+  rather than stamping a desktop screenshot into each target. The shell may provide
+  interaction-specific adaptation, but it must not invent a second responsive model.
+- **Inspiration and boundary:** Tachyons' composable, constraint-oriented utility
+  vocabulary is a reference for the ergonomics, not a dependency and not the document
+  model. The IR remains typed, canonical, replayable, and target-blind.
+- **Acceptance:** one fixture is rendered at 320px, 768px, and 1440px; the preview and
+  each supported emitter preserve readable content, reachable controls, and no
+  horizontal overflow. A refusal is named when a source layout cannot satisfy its
+  constraints; silent clipping is not a valid output.
+- **Why:** responsiveness is a correctness property of generated work. Treating it as
+  polish makes every importer, emitter, and future agent proposal repeat the same
+  solved problem and guarantees drift between preview and output.
+- **NOT PROVEN:** the final constraint vocabulary and the first brownfield fixture.
+
+### T15 — the wire graph is typed: self, orphan, and duplicate connections are refused before append
+- **Date:** 2026-08-07
+- **Status:** `proposed` — promotion to `agreed` is the user's act.
+- **Decision:** A wire is a graph edge, not a free-form ref. The grammar owns its
+  endpoints: an active wire may not self-loop (`self_wire`), may not dangle
+  (`orphan_wire` — endpoint node missing, endpoint field missing, or the endpoint is
+  itself a wire/motion/expression node), and a connect to an already-active wire is a
+  duplicate (`duplicate_wire`). Inactive wires are tombstones and carry no graph
+  claim. Refusals are byte-neutral and named.
+- **Why duplicate_wire exists:** the first version of this change had no duplicate
+  rule. A second `active=1` write on a live wire coalesces into a no-op op
+  (fwd == inv), which the DAG's undo can only re-apply — the wire survived undo in a
+  real browser session. The rule makes the invalid state unrepresentable instead.
+- **Compat note:** the v0.3.0 verb tests wired to fields that did not exist; they now
+  wire between existing fields of one node (feedback is legal). The expr cycle
+  fixture (`wire:a.x->b.x` / `wire:b.x->a.x` without nodes) is eval-only and now
+  explicitly grammar-illegal.
+- **NOT PROVEN:** wires drawn from a source pin to a target pin in the browser are
+  verified mechanically (pixel probe + status text); the visual verdict on the Logic
+  graph is the user's (CLAUDE.md §9).
+
+### T16 — the motion timeline is typed: trigger, curve, and endpoints are closed tokens
+- **Date:** 2026-08-07
+- **Status:** `proposed` — promotion to `agreed` is the user's act.
+- **Decision:** A motion node keeps its v0.3.0 bytes and gains two optional integer
+  tokens: `at` (the trigger — a clock offset; the value holds at `start` before it)
+  and `curve` (the easing, a closed set: 0 linear, 1 ease_in, 2 ease_out,
+  3 ease_in_out). Easing is exact fixed-point integer arithmetic (scale 4096) so the
+  timeline is deterministic and byte-identical on every leg; floats stay
+  unrepresentable in the document model. `end` is the transition target: editing it
+  edits the state transition, `at + duration` is the settle point, and the value
+  holds there.
+- **Why closed tokens:** a stringly-typed motion vocabulary would let every emitter
+  invent its own easing grammar and drift apart (the product-horizon risk table names
+  "Motion becomes stringly typed" as a failure mode). An integer code from a
+  grammar-enforced closed set is the same law as every other document token, and a
+  target emitter can map it to GSAP/Origami/Motion names at its own boundary.
+- **Why noop_motion exists:** the same no-op op failure class that hit wires — a
+  byte-identical active write coalesces into fwd == inv, which the DAG's undo can
+  only re-apply. A no-change motion edit is refused before append.
+- **Compat note:** absent `at`/`curve` evaluate as 0, so every pre-existing v0.3.0
+  motion evaluates exactly as before. Keyframes, springs, loops, and playback rate
+  remain out of scope (sibling clock spec names the same bounds).
+- **NOT PROVEN:** the browser timeline inspector edits (typed controls, refusal
+  naming) are verified mechanically; the visual verdict on the Motion page is the
+  user's (CLAUDE.md §9).
+
+### T17 — the adversarial corpus lives in one file; its budget is per-leg and calibrated
+- **Date:** 2026-08-07
+- **Status:** `proposed` — promotion to `agreed` is the user's act.
+- **Decision:** The adversarial-corpus acceptance (product-horizon: "bounded
+  computation and explicit sandbox seam") lives in exactly one file,
+  `core/tests/adversarial.rs`. A parallel-session draft (`zz_timing.rs`) duplicated
+  the same four tests and was retired; its two `zz_time_*` diagnostics were folded
+  into the one file, native-only. The wall-clock budget is per-leg, calibrated to
+  measured baselines: native debug ~2s → 10s bound; wasm32 debug ~12s idle / ~25s
+  under parallel load → 60s bound. The wasm leg measures with `Date.now()` through a
+  `wasm_bindgen` seam because the wasm32 runtime has no `SystemTime`
+  (`SystemTime::now()` panics — that panic was the gate red, not a benchmark).
+- **Why one file:** the same acceptance proved twice is two places to drift. The
+  duplicate was already drifting (5s vs 10s budget, all-paths vs sampled cycle
+  checks) before it broke the gate. DRY is a gate property: `zz_timing.rs` carried
+  four clippy `-D warnings` failures that `adversarial.rs` had already fixed.
+- **Why per-leg budgets:** one bound calibrated to native fails forever on wasm
+  (12-25s > 10s); one loose enough for wasm would gut the native guard. The budget's
+  job is turning a hang into a named failure on both legs, with documented headroom.
+  A comment claiming "~6s on wasm32" without a measurement was a sentence, not a
+  gate — the gate caught the lie the first time it ran (12.2s, 24.8s).
+- **Why Date.now():** the core never reads a clock (surface.rs proves it on both
+  legs); a test file reading the wall clock to time its own corpus is measurement of
+  the gate, not document state. The system-clock absence rule is about the model.
+
+### T18 — structural sharing in fold: node maps are Rc-backed, copy-on-write
+- **Date:** 2026-08-07
+- **Status:** `proposed` — implemented and verified; promotion to `agreed` is the user's act.
+- **Decision:** `State`'s node maps become `Rc<BTreeMap<String, i64>>` (fold.rs).
+  Deriving a state from another state — `apply_op`, the incremental `fold_from`, or
+  a plain clone — bumps the shared handles and clones only the nodes the new
+  events or op actually touch (`Rc::make_mut`). Untouched nodes are the same
+  allocation in both states, observed mechanically via a doc-hidden
+  `State::node_sharing` instrument (2 handles = one map, two states). The law is
+  unchanged and proven: `fold_from(fold(prefix), suffix)` is byte-identical to
+  `fold(prefix + suffix)`, removals included; apply-op/fold/replay bytes are
+  untouched, so no fingerprint or fixture re-pin (merge/expr/canonical all green
+  on both legs).
+- **Why Rc and not a different structure:** the ledger refuses a document
+  schema, so the node map is the sharing unit. `BTreeMap` clone is deep; `Rc`
+  clone is a bump. The wasm32 leg is single-threaded, so `Rc` is sound there
+  too — the wasm leg runs the identical sharing tests.
+- **Why an instrument on State:** the gate (verify.sh "structural sharing" leg,
+  core/tests/sharing.rs) must observe sharing to prove it; a strong-count read is
+  the observation. It is read-only and doc-hidden — not part of the document model.
+
+### T19 — the history surface reads the DAG, never moves it
+- **Date:** 2026-08-07
+- **Status:** `proposed` — implemented and verified; promotion to `agreed` is the user's act.
+- **Decision:** the workbench face gains a history surface (product-horizon
+  "Finish the professional workbench face"): one dominant action (Undo) beside
+  the active branch, with click-to-inspect prior heads. The seam is pure reads:
+  `History::branch()` lists the active branch (version id, commit label, op
+  name, oldest first) and `History::state_at(head)` folds a prior head from
+  genesis without moving the DAG — undo/redo state, the redo tip, and the
+  current head are untouched by inspection. Commit labels are stored in a
+  side map (`History.names`), never in `Version`, so the pinned version hashes
+  and every fingerprint stay byte-identical. The dock is dumb
+  (ts/workspace/history.ts renders a view and fires api calls); the shell owns
+  the DAG and journals undo/redo through the one journaling law (`journalOp`,
+  removal §4.2) — the keyboard path and the dock path share `undoJournaled`/
+  `redoJournaled`.
+- **Why a dock and not a pane:** the panes are per-page pairs (Layers/
+  Inspector, Palette/Inspector); history is a cross-page surface like the
+  Aspect dock, toggled from every page toolbar, and rides the right edge on
+  narrow viewports (same fixed-position rule as Aspect).
+- **Why reads only:** "inspect prior heads" is a read (product-horizon spec,
+  infinite history); restoring a prior head would be a new op on the log, which
+  is a different feature and stays unspecified.

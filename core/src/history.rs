@@ -55,6 +55,9 @@ pub struct History {
     pub head: String,
     pub tip: String,
     pub state: State,
+    /// Commit labels by version id (the face's history panel reads these; the
+    /// DAG itself stays hash-only so nothing here feeds a pinned literal).
+    pub names: BTreeMap<String, String>,
 }
 
 impl History {
@@ -66,7 +69,7 @@ impl History {
 
     /// Commit a new operation, appending it as a child version under the current head.
     /// Clears the redo tip (forking/branching).
-    pub fn commit(&mut self, _name: &str, op: Op) {
+    pub fn commit(&mut self, name: &str, op: Op) {
         let op_id = op.id.clone();
         self.state = apply_op(&self.state, &op);
         self.ops.insert(op_id.clone(), op);
@@ -84,6 +87,7 @@ impl History {
         let version_id = version.v.clone();
         self.versions.insert(version_id.clone(), version);
         self.children.entry(parent).or_default().push(version_id.clone());
+        self.names.insert(version_id.clone(), name.to_owned());
 
         self.head = version_id;
         self.tip = String::new();
@@ -182,5 +186,57 @@ impl History {
         } else {
             None
         }
+    }
+
+    /// One entry on the active branch, oldest first: the version id, the commit
+    /// label, and the op name it applied. Reads only — the DAG never moves.
+    #[must_use]
+    pub fn branch(&self) -> Vec<(String, String, String)> {
+        let mut chain: Vec<(String, String, String)> = Vec::new();
+        let mut cur = self.head.clone();
+        while !cur.is_empty() {
+            let Some(version) = self.versions.get(&cur) else { break };
+            let label = self.names.get(&cur).cloned().unwrap_or_default();
+            let op_name = version
+                .ops
+                .first()
+                .and_then(|id| self.ops.get(id))
+                .map(|op| op.name.clone())
+                .unwrap_or_default();
+            chain.push((cur.clone(), label, op_name));
+            if let Some(parent) = version.parents.first() {
+                cur = parent.clone();
+            } else {
+                break;
+            }
+        }
+        chain.reverse();
+        chain
+    }
+
+    /// The folded state at a given version, without moving the head. Walks the
+    /// branch from genesis to the target and applies its ops in order; the
+    /// DAG, the current state, and undo/redo are untouched.
+    #[must_use]
+    pub fn state_at(&self, head: &str) -> Option<State> {
+        let mut chain: Vec<&Version> = Vec::new();
+        let mut cur = head.to_owned();
+        while !cur.is_empty() {
+            let version = self.versions.get(&cur)?;
+            chain.push(version);
+            match version.parents.first() {
+                Some(parent) => cur = parent.clone(),
+                None => break,
+            }
+        }
+        chain.reverse();
+        let mut state = State::default();
+        for version in chain {
+            for op_id in &version.ops {
+                let op = self.ops.get(op_id)?;
+                state = apply_op(&state, op);
+            }
+        }
+        Some(state)
     }
 }

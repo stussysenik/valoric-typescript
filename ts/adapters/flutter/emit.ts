@@ -68,6 +68,14 @@ function filePath(path: string): string {
   return `${path}.dart`;
 }
 
+function constraintArgs(layout: Readonly<Record<string, number>> | undefined): string[] {
+  if (layout === undefined) return [];
+  const args: string[] = [];
+  if (typeof layout['min_w'] === 'number') args.push(`minWidth: ${layout['min_w']}.0`);
+  if (typeof layout['max_w'] === 'number') args.push(`maxWidth: ${layout['max_w']}.0`);
+  return args;
+}
+
 function importPath(fromPath: string, toPath: string): string {
   const rel = relative(dirname(fromPath), toPath);
   return rel.startsWith('.') ? rel : `./${rel}`;
@@ -102,6 +110,7 @@ function emitNode(
   const y = fields['y'] ?? fields['top'];
   const w = fields['w'] ?? fields['width'];
   const h = fields['h'] ?? fields['height'];
+  const constraints = constraintArgs(state[`layout:${path}`]);
 
   let childWidget: string;
   if (kids.length === 0) {
@@ -116,6 +125,9 @@ function emitNode(
     const containerArgs: string[] = [];
     if (typeof w === 'number') containerArgs.push(`width: ${w}.0`);
     if (typeof h === 'number') containerArgs.push(`height: ${h}.0`);
+    if (constraints.length > 0) {
+      containerArgs.push(`constraints: BoxConstraints(${constraints.join(', ')})`);
+    }
     if (kids.length > 0) containerArgs.push(`child: ${childWidget}`);
     
     body = `class ${name} extends StatelessWidget {\n  const ${name}({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n${commentBlock}\n    return Container(\n      ${containerArgs.join(',\n      ')}\n    );\n  }\n}\n`;
@@ -129,13 +141,21 @@ function emitNode(
       if (typeof w === 'number') posArgs.push(`width: ${w}.0`);
       if (typeof h === 'number') posArgs.push(`height: ${h}.0`);
       
-      const containerArgs = kids.length > 0 ? `child: ${childWidget}` : '';
-      posArgs.push(`child: Container(${containerArgs})`);
+       const child = `Container(${kids.length > 0 ? `child: ${childWidget}` : ''})`;
+       const constrained = constraints.length > 0
+         ? `ConstrainedBox(constraints: BoxConstraints(${constraints.join(', ')}), child: ${child})`
+         : child;
+       const containerArgs = `child: ${constrained}`;
+       posArgs.push(`child: Container(${containerArgs})`);
       
       body = `class ${name} extends StatelessWidget {\n  const ${name}({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n${commentBlock}\n    return Positioned(\n      ${posArgs.join(',\n      ')}\n    );\n  }\n}\n`;
     } else {
-      const containerArgs = kids.length > 0 ? `child: ${childWidget}` : '';
-      body = `class ${name} extends StatelessWidget {\n  const ${name}({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n${commentBlock}\n    return Container(\n      ${containerArgs}\n    );\n  }\n}\n`;
+       const child = `Container(${kids.length > 0 ? `child: ${childWidget}` : ''})`;
+       const constrained = constraints.length > 0
+         ? `ConstrainedBox(constraints: BoxConstraints(${constraints.join(', ')}), child: ${child})`
+         : child;
+       const containerArgs = `child: ${constrained}`;
+       body = `class ${name} extends StatelessWidget {\n  const ${name}({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n${commentBlock}\n    return Container(\n      ${containerArgs}\n    );\n  }\n}\n`;
     }
   }
 

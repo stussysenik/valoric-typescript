@@ -25,7 +25,7 @@ pub use canonical::{serialize_log, parse_log};
 pub use durable::LogFile;
 pub use event::{Event, Kind, Payload, Writer};
 pub use expr::{EvalError, Node, Operator as ExprOp, decode_tree, encode_tree, eval, eval_at, evaluate};
-pub use fold::{State, fold};
+pub use fold::{State, fold, fold_from};
 pub use grammar::{Refusal, validate_op, validate_state};
 pub use history::{Version, History};
 pub use log::Log;
