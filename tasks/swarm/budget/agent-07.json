@@ -1,0 +1,44 @@
+{
+  "lane": "agent-07",
+  "mission": "Implement shell documentation and headless view-state logic; canvas code remains with the TypeScript lane",
+  "cap": 150000,
+  "sessions": [
+    {
+      "date": "2026-08-07",
+      "slice": "1.2 the change is specified (proposal + specs + tasks for rung-06 multi-surface)",
+      "result": "PASS",
+      "gate": "bash -lc 'test -f openspec/changes/rung-06/proposal.md && test -f openspec/changes/rung-06/specs/roundtrip/spec.md'",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "One document -> react + svelte + vue, deterministic emits, leaf round trip; full-tree round trip named NOT claimed; registry is the only emit route; gate run via pnpm factory close, exit 0, session.log line written. Next slices: 1.1 red-first repro, then the build."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-06 full build: tasks 1.1, 2.1, 2.2, 3.1 (one doc -> react+svelte+vue, deterministic emits, leaf round trips; user's full-session directive overrides the one-slice shape)",
+      "result": "PASS",
+      "gate": "node --experimental-strip-types --test apps/rung-06/test.ts (11/11); bash apps/rung-06/build.sh; serve :4186 -> all 9 paths HTTP 200; pnpm factory close x4 exit 0",
+      "est_tokens": "MED",
+      "open_slice": false,
+      "note": "RED-FIRST FIND (the rung's job): the react emitter/importer pair could NOT close its leaf round trip — the emitter writes position:'relative' + data-path + CSS-aliased geometry (left/top/width/height) that its own importer refused and did not alias back; svelte/vue closed with zero refusals. OWNERSHIP NOTE (filed): fixed ts/adapters/react/read.ts + import.ts — skip exactly the emitter's own identity markers (data-path/data-wire/data-motion) and its position:'relative' layout constant (presentation, not document material, like scaffolding), and GEOMETRY_ALIAS left/top/width/height -> x/y/w/h on import (mirroring the markup reader). Files closed/committed a24fa8a, no live claim; PM-03 may re-route. After the fix: all three targets re-import an emitted leaf to the SAME document events, zero refusals. apps/rung-06/ ships: document.ts (one doc, gestures), emit.ts (fold+gate+3 targets to emitted/), test.ts 11 tests (one doc folds grammar-valid; 3 deterministic emits; leaf round trip x3; unregistered_source + no_importer byte-neutral; full-tree component refs refused by name with the root re-importing identically; no fold/log terms in emitted bodies), REFUSALS.md, main.tsx + index.html + svelte-host.html + vue-host.html + build.sh (react bundle + emitted trees into dist/). tasks.md Verify lines amended from ts/test-rung-06.ts to apps/rung-06/test.ts (lane-owned path, rung-05 precedent). NOT PROVEN: 3.2 browser mounts (no chrome-devtools MCP this session — mechanical serve/curl proven, mounted-DOM verdict stays the user's), svelte/vue runtime mounts (no compilers in repo), verify.sh leg wiring (4.1/4.2 = PM-01's, left unticked with the leg-ready test). Left ts/adapters/react changes uncommitted, tree dirty per law. NOT touched: lane 03's live theme slice (cargo red on the shared tree, not mine to race)."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-06 3.2 browser mount probes (session evidence)",
+      "result": "PASS",
+      "gate": "node --experimental-strip-types --test apps/rung-06/test.ts (11/11) + pnpm factory close rung-06 3.2",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "Browser E2E on :4186 (chrome-devtools MCP, real browser): built via apps/rung-06/build.sh, served from apps/rung-06/ root (the host pages reference ./dist/app.js — serving from dist/ 404s the bundle; the correct root is the app dir). React host MOUNTS: 3 data-path nodes (rung06, rung06/0, rung06/1) in the live DOM, console clean (only the React DevTools info line); screenshot at tasks/rung-06-react-mounted.png. Svelte and vue hosts load their emitted source into the page (by design — no svelte/vue compiler ships in the tree, the mount verdict is the user's per Face Law; the hosts say so in their own caption). Task 3.2 closed via factory. NOT CLOSABLE BY A LANE: 4.1 (verify.sh wiring) and 4.2 (NOT PROVEN lines) are PM-01's file per PROTOCOL §3 — lane 07 is complete as far as a lane can go."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-06 task 1.1: red repro test (apps/rung-06/test.ts)",
+      "result": "PASS",
+      "gate": "pnpm factory close rung-06 \"1.1 ...\" (gate: test -f apps/rung-06/test.ts && grep -q rung06 apps/rung-06/test.ts), closed 17:56:34",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "Wrote apps/rung-06/test.ts (5 tests: one-doc folds grammar-valid with integer geometry, three-target emit determinism, leaf round trip through registered importers, non-leaf component-refusal by name, unregistered_source zero-bytes). Red proven first: ERR_MODULE_NOT_FOUND on ./document.ts before the rung code landed. Amended the lane's own tasks.md gate path to apps/rung-06/test.ts (the spec already carried that path; ts/test-rung-06.ts was outside the lane's write rights). Task 1.1 closed by factory; a live parallel writer later superseded my test file with its own full-lane rebuild (their file passes the same gate; 2.1/2.2/3.1 closed by them 19:57-19:59). My close stands in the factory log; no bytes of mine conflict with the survivor."
+    }
+  ],
+  "open_slice": false
+}

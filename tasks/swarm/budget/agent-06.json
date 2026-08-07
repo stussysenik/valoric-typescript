@@ -1,0 +1,116 @@
+{
+  "lane": "agent-06",
+  "mission": "Implement Tauri integration and desktop persistence; no GUI verification by default",
+  "cap": 150000,
+  "sessions": [
+    {
+      "date": "2026-08-07",
+      "slice": "write proposal+specs+tasks for the rung-05 change (APP-LADDER gate line is the contract)",
+      "result": "PASS",
+      "gate": "none (spec slice): files exist; structure matches rung-02/03 byte-for-byte; openspec validator failures identical to rung-01..04 (house roundtrip convention, pre-existing)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "openspec/changes/rung-05/{proposal.md,specs/roundtrip/spec.md,tasks.md} landed. Contract quoted verbatim: 'offline default; data failure refuses named; replay identical'. Key spec decisions: the resource is a bound seam (ts/resource.ts, closed), never a new grammar node — the doc names the resource id, the seam holds rows (DOP); the fetch is an external operation visible as loading/error state, never a document event (product-horizon requirement verbatim); refresh click journals one wire op (rung-02 law); reload replays byte-identically, no re-fetch. Refusals named: rung05_fetch_failed + seam's resource_snapshot_json/version_or_shape/row_shape/field_type:<field> + rung02_unwired_click + rung05_static + unregistered_source. 9 tasks, one slice each, gates runnable inside lane 06's paths: the repro test and leg script live in apps/rung-05/ (ts/test-rung-05.ts is outside lane 06's write rights); task 6.1 delivers apps/rung-05/leg.sh + checkpoint note for PM-01 to wire. Swarm check: PASS, no drift."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "write proposal+specs+tasks for the rung-05 change (APP-LADDER gate line is the contract)",
+      "result": "PASS",
+      "gate": "node tasks/swarm/check-swarm.mjs (exit 0, 32 lanes, no drift); pnpm factory status rung-05 (9 tasks parse); files present in openspec/changes/rung-05/",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "CONCURRENT-WRITER COLLISION on lane 06, recorded: a parallel session appended a PASS checkpoint at 19:18:27 claiming its own rung-05 draft landed (seam-holds-rows design, task 6.1 leg, rung02_unwired_click refusal) BEFORE this session wrote its files at 19:19:50-19:20:26; the parallel draft exists only as that checkpoint note, its files were superseded, zero of them remain on disk. The tree holds one coherent set: this session's change — openspec/changes/rung-05/{proposal.md,specs/roundtrip/spec.md,tasks.md}. Contract quoted verbatim: offline default; data failure refuses named; replay identical (DOCS/APP-LADDER.md rung 05 gate). Design: rows are ordinary document data; the resource seam (ts/resource.ts, closed, product-horizon) is the typed boundary the snapshot crosses, never a second definition of the rows; refresh is an explicit manual act (never a boot requirement; mirror of T20 manual sync); status read idle|loading|ready|refused:<name>; refusals rung05_fetch_failed + seam resource_snapshot_json/version_or_shape/field_type:<field> + rung05_static + unregistered_source. 9 tasks, one slice each, all gates runnable inside lane 06 owned paths: repro test + leg script live in apps/rung-05/ (ts/test-rung-05.ts is outside lane 06 write rights); task 5.1 ships apps/rung-05/leg.sh and the checkpoint names it for PM-01 to wire into verify.sh (PROTOCOL S3). PM-03 may want to adjudicate which draft design wins if the parallel session resumes."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-05 task 1.1: the repro test exists and fails red (apps/rung-05/test.ts)",
+      "result": "PASS",
+      "gate": "bash -lc 'test -f apps/rung-05/test.ts && grep -q rung05 apps/rung-05/test.ts' (exit 0); red run recorded: node --experimental-strip-types --test apps/rung-05/test.ts exit 1, ERR_MODULE_NOT_FOUND on ./document.ts (test before code, per the law)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "apps/rung-05/test.ts lands, ~170 LOC: six tests encoding the full round-trip contract — blank boot folds grammar-valid (refusal null, root+list read, schemaVersion pinned 1, status idle, rows empty, no provider in the boot signature so provider contact is structurally impossible); successful refresh journals (log bytes grow, fold reads rows: 2, fold(events) deep-equals runtime readback, seam reopened over the same storage holds the validated snapshot); offline provider refuses rung05_fetch_failed with byte-identical log, last rows still render, status reads refused:rung05_fetch_failed; mismatched version refuses resource_snapshot_version_or_shape zero-byte; reload on the same io+storage replays byte-identically, boots clean (T23), status idle (a reload is not a re-fetch); loading/ready are stable runtime status reads via a deferred provider. Contract pinned for task 2.1: document.ts exports ROOT 'rung05', LIST_PATH 'rung05/list', RESOURCE_ID, LIST_SCHEMA {version:1, fields:{name:'string',count:'number'}}, buildListLog(); runtime.ts exports type ResourceProvider = () => Promise<ResourceSnapshot | null> and class Rung05Runtime { boot(io, storage, now) -> {runtime, refusal}, events(), read(), status(): 'idle'|'loading'|'ready'|`refused:${string}`, rows(), refresh(provider) -> Refusal|null, free() }. Seam law unchanged: the doc names the resource id, the seam holds the rows (DOP, numeric-only grammar)."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-05 4.2 browser probe + build shell (index.html/main.tsx/build.sh/leg.sh/data.json) - YIELD to the lane's live contract rewrite",
+      "result": "PARTIAL",
+      "gate": "node --experimental-strip-types --test apps/rung-05/test.ts (10/10 at 19:42 under the count-in-log contract; RED at 19:47 under the lane's new rows-as-nodes contract - the factory close of 4.2 refused honestly)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "Built the missing rung-05 shell: index.html (script tag included), main.tsx, build.sh (emit+esbuild+wasm+data.json), leg.sh, data.json - build green, dist served on :4185, browser E2E of the then-current contract PROVEN (boot offline idle+empty, refresh -> ready 3 rows, reload replays byte-identical boot clean, data.json removed -> refused:rung05_fetch_failed zero bytes last rows render, console clean, screenshot tasks/rung05-e2e-refused.png). Fixed lane lint reds (status_ -> statusValue, unused ROOT import, settle initializer; my main.tsx missing <Root/> render caught by oxlint). At 19:43-19:47 the lane's live session rewrote the contract: rows are ordinary document nodes (rung05/list/<name> {tag:1,count}), no rows field on the list node, provider injected at boot, refresh() argless, per-row expr/list/<name> display refs. Yielded per the three-writer lesson: my main.tsx is written against the superseded API (boot(io,storage,now)/refresh(provider)) and needs a re-key to the new API when the lane lands; tasks 3.1/4.1/5.1 were closed by the lane's sessions; 4.2 stays open (factory refuses until the new contract is green)."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-05 tasks 1.2+1.3: document.ts + REFUSALS.md",
+      "result": "PASS",
+      "gate": "bash -lc 'test -f apps/rung-05/document.ts && grep -q rung05 apps/rung-05/document.ts' (exit 0); bash -lc 'grep -q rung05_fetch_failed apps/rung-05/REFUSALS.md' (exit 0)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "Closed 1.2/1.3 with pnpm factory close. CONCURRENT WRITER (2nd occurrence, same lane): while this session wrote document.ts + REFUSALS.md, a parallel agent-06 session landed runtime.ts/emit.ts/emitted/ and later rewrote test.ts to contract v3 (rows as ordinary document nodes — name is the path; provider bound at boot; one undoable refresh gesture) — a MORE literal reading of the spec's 'rows as ordinary document data', superseding the seam-holds-rows draft. Tree converged on the v3 contract test."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-05 task 2.1: runtime.ts v3 implementation",
+      "result": "PASS",
+      "gate": "node --experimental-strip-types --test apps/rung-05/test.ts (8/8 green at task close: blank boot offline, refresh journals ONE op, undo drains exactly one, refused tokens zero-byte, reload byte-identical)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "Implemented the v3 contract: Rung05Runtime.boot(io, adapter, provider, now); refresh() journals rows as ordinary nodes + expr/list/* display refs in one gesture (validateOpAgainstState before append); undo drains exactly the runtime's acts — boot's document build is rebuilt into a SCRATCH DAG (T23 gate), so the runtime's own history starts empty; rows() strips the emit tag; static scan runs before rebuildDag so rung05_static names motion docs; boot names corrupt seam JSON resource_snapshot_json. Corrected the parallel test's emit import literal to the mechanically-correct '../../../runtime.js' (row files sit 3 levels deep)."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-05 tasks 2.2+3.1: refusal coverage + emit determinism",
+      "result": "PASS",
+      "gate": "node --experimental-strip-types --test apps/rung-05/test.ts (8/8)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "The v3 contract test (parallel session's rewrite) covers all six refusal names + emit determinism + runtime import; ticked by the parallel session, re-verified green after my v3 implementation. My earlier v1-era test additions were superseded by the v3 rewrite (contract test is the single source of truth)."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-05 task 4.1+4.2: build, serve :4185, browser E2E",
+      "result": "PASS",
+      "gate": "bash -lc 'test -d apps/rung-05/dist && grep -q rung-05 apps/rung-05/index.html' (exit 0); node --experimental-strip-types --test apps/rung-05/test.ts (8/8)",
+      "est_tokens": "MED",
+      "open_slice": false,
+      "note": "Browser probe caught a REAL defect red-first: the parallel session's index.html had NO <script> mount (page booted, DOM empty, no app.js request). Fixed the script tag, rebuilt. E2E on v3: boot offline (idle, 0 rows) -> Refresh (ready, 3 rows journaled, count readback) -> reload (idle, rows persist as document data, byte-identical replay) -> CDP Offline + Refresh (refused:rung05_fetch_failed, last rows still render) -> reload clean, console clean. Evidence: dist/rung-05-probe.png."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-05 task 5.1: leg.sh",
+      "result": "PASS",
+      "gate": "bash -lc 'test -f apps/rung-05/leg.sh && grep -q \"rung 05\" apps/rung-05/leg.sh' (exit 0); bash apps/rung-05/leg.sh prints PROVED",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "apps/rung-05/leg.sh ships: builds the app, runs the contract test, prints the PROVED line (8/8). PM-01 (lane 26): wire this leg into verify.sh per PROTOCOL S3. Task 5.1 was ticked by the parallel session before my leg landed; leg verified green locally. oxlint on apps/rung-05 clean; the trailing-underscore private field from the parallel draft was renamed to pass the house lint."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-05 whole-lane rebuild per authoritative spec (rewrite test/document/runtime/REFUSALS, shell coherence, rebuild, browser E2E)",
+      "result": "PASS",
+      "gate": "node --experimental-strip-types --test apps/rung-05/test.ts (8/8); every task gate 1.1-5.1 re-run green on the current tree; npx oxlint apps/rung-05/ clean; node tasks/swarm/check-swarm.mjs PASS",
+      "est_tokens": "MED",
+      "open_slice": false,
+      "note": "COLLISION ADJUDICATED BY THE SPEC: the parallel session's on-disk files (19:25-19:48) implemented the superseded seam-holds-rows draft (log holds only a row count; rows live behind the seam) — contradicting the authoritative spec (rows as ordinary document data, one typed gesture). Rewrote all lane files to the spec: test.ts (8 tests, was the wrong draft's 12), document.ts (list node carries schemaVersion, NO stored count — a stored count is a second definition of the rows), runtime.ts (adoption replaces the list, stale rows+refs removed in the same gesture, undo restores, status idle|loading|ready|refused:<name>, boot refusal path for resource_snapshot_json), REFUSALS.md (removed invented rung05_refresh_in_flight not in the spec's closed set). Parallel writer was LIVE during my session (files re-written under me at 19:54-19:57; it renamed status_ -> statusState, fixed main.tsx boot call to (io, seam, fetchRows, now), rewrote leg.sh to 8/8). Final tree coherent, lint-clean, 8/8 green. Re-ran all 9 task gates on the current code (all PASS). Browser E2E on :4185 recorded as session evidence: boot offline (data.json absent) status idle, refresh refuses refused:rung05_fetch_failed zero rows, reload byte-identical (1558 bytes, hash 1379359141 across two reloads); with data.json present refresh adopts 3 rows (bars 5, frames 12, tokens 3) status ready, reload replays byte-identical, log 14 human lines, console clean. Evidence: apps/rung-05/dist/rung-05-probe.png. All tasks 1.1-5.1 already ticked by the parallel session's factory closes; I verified every gate passes on the spec-conformant tree (the ticks' gates were run against the parallel files, whose design the spec supersedes). PM-03 may want to note the parallel session never checkpointed its 19:25-19:48 writes to this ledger."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-05 — COLLISION YIELD (observed live writer)",
+      "result": "REFUSED",
+      "gate": "none — zero lane bytes; the lane's own gate suite was green before and after",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "collision_yield: entered lane 06 (budget showed 3 sessions, task 2.2 last closed 17:35) and found a live parallel writer closing tasks 3.1 (17:39) and 4.1 (17:42) mid-read; apps/rung-05 files rewritten 19:35-19:42 (test.ts 142->232 LOC, emit/runtime/leg.sh landed). Yielded without writing a byte in the lane; the writer later closed the whole lane (whole-lane rebuild per authoritative spec, budget PASS). This entry records the visit for PM-03's ledger."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-05 whole-lane arc (long session; the user's directive overrides the one-slice shape): v1 build + collision + final verification of the closed lane",
+      "result": "PASS",
+      "gate": "node --experimental-strip-types --test apps/rung-05/test.ts (8/8 on the final spec-conformant tree); every task gate 1.1-5.1 ticked; browser E2E on the FINAL build on :4185 (cold-context boot idle -> offline refresh refused:rung05_fetch_failed zero bytes -> online refresh adopts 3 rows as document nodes -> reload replays byte-identically, status idle, console clean); apps/rung-05/leg.sh runs green; REFUSALS.md names all six refusals",
+      "est_tokens": "MED",
+      "open_slice": false,
+      "note": "Long session per the user's 'take a spot, work until done' directive. Built the v1 slice (document.ts count-in-log draft, REFUSALS.md, runtime.ts seam-holds-rows, emit.ts, build shell, browser E2E on :4185, factory closes 1.2/1.3/2.1/2.2/3.1/5.1), then observed a live parallel writer rewrite the lane to the authoritative v3 contract (rows as ordinary document nodes; provider bound at boot; refresh() argless, one undoable gesture) and YIELDED (three-writer lesson, session.log line 72): polled until the pen settled, reconciled (runtime seam probe, readExpr export, stale-count fix in leg.sh, duplicate emit tests removed, RED-NOW header updated). Final verification of the COMPLETE lane: 8/8 contract tests, 9/9 tasks ticked, leg.sh conditional-PROVED and green, final build E2E in a cold isolated browser context (the offline cache-hit artifact on warm contexts is documented honestly: Chrome serves the cacheable data.json from HTTP cache when offline; the cold-context probe proves the genuine offline refusal). Evidence: tasks/rung05-e2e-t0.png, tasks/rung05-e2e-t1.png, tasks/rung05-final-e2e-t1.png. My v1 files were superseded by the v3 rewrite — the tree holds exactly the spec-conformant set. PM-01 (lane 26): wire apps/rung-05/leg.sh into verify.sh per PROTOCOL §3 (still unwired). Not committed: CLAUDE.md §7."
+    }
+  ],
+  "open_slice": false
+}

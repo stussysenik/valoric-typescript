@@ -1,0 +1,44 @@
+{
+  "lane": "agent-12",
+  "mission": "Read external and sibling sources; maintain readings and proposed decisions; no implementation or GUI work",
+  "cap": 150000,
+  "sessions": [
+    {
+      "date": "2026-08-07",
+      "slice": "rung-11 proposal (lane 12 first slice)",
+      "result": "PASS",
+      "gate": "none (spec-only lane; the proposal is a document, not code)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "openspec/changes/rung-11/proposal.md written in house voice: falsifiable claim up top (generated review names rule+path violations and offers a typed fix through the same gate; refused review changes zero bytes; verdicts recoverable from the log alone), dep tree (golem, rung-08, launch-loop, design-system, T27 L4), refusals named (rung11_prose_review, no mutation, no ungated evals, no second document, no new event kind, no server/human), red-first gate, three open questions with recommendations. Spec + tasks are the next slices of this lane."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-11 spec + tasks (lane completion)",
+      "result": "PASS",
+      "gate": "6/6 tasks closed via pnpm factory (2.1-2.3 review spec, 3.1-3.2 build-lane tasks; 1.1 was the prior session's proposal)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "specs/review/spec.md landed: the five-step review loop (propose -> review -> offer fix -> accept/refuse -> reopen), first reviewed artifact (rung-08 whole-app proposal vs design-system token rules, proposal recommendation 0.8), 6 named refusals (prose_review, mutating_review, fix_invalid, rule_not_mechanical, unknown_rule, unknown_path), 8 round-trip gate clauses (typed rule+path findings, fix validated whole, prose refused byte-neutral, accepted journals w:golem, decisions recoverable from log alone, T23), out-of-scope named (no server, no human-in-the-loop, no new event kind). tasks.md names the build lane's slices in order with per-slice Verify gates and PM-01 hand-off. Lane 12 spec-only mission COMPLETE."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "OPS.md truth fix + dispatch note + settled-surfaces audit (lane 12/11 paths)",
+      "result": "PASS",
+      "gate": "mechanical: ls target/release/valoricd exists, no stale valoric-relay binary spelling in DOCS/ or server/; media-factory gate 4/4 after live dead-export removal; workspace 29/29; launch+checkpoint+persist+svelte-vue+react-harness green; rung-05/06/08 suites green",
+      "est_tokens": "MED",
+      "open_slice": false,
+      "note": "Sweep over the settled surfaces while the ladder + model-contract are live-written (rung-09..12, model-contract: not audited \u2014 live writers, zero bytes touched). FINDING (P3, FIXED): DOCS/OPS.md named the binary valoric-relay and ran target/release/valoric-relay, but the crate's [[bin]] is valoricd (server/Cargo.toml:8; usage string agrees; target/release/valoricd is the artifact) \u2014 lines 19-21 and 44 fixed, and the stale 'lane 32 runs the rung-07 E2E' NOT PROVEN line replaced with the landed truth (live two-device probe CONVERGED, visual verdict stays the user's). Cross-check: the audit-lane sweep-6 checkpoint's P1 (launch/rung-02/rung-08 boots outside try/catch) is CLOSED in-tree \u2014 all three wrap loadDocument and refuse corrupt_log_line with red-first tests; their FINDING 3 (OPS.md) is this session's fix, independently confirmed. Register items verified CLOSED: media-factory dead exports (mediaInput/EXPECTED_DOCUMENT zero matches, gate 4/4 after live removal 23:34-35). Reports: lane-12-dispatch-2026-08-07-2345.md, lane-12-settled-surfaces-audit.md. No commits, no GUI, no screenshots. NOT PROVEN: the live ladder builds and model-contract wedge \u2014 sweep 7 belongs after their checkpoints."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "record the model-contract ruling as T37 (proposed) in DOCS/DECISIONS.md",
+      "result": "PASS",
+      "gate": "grep -c '^### T37' DOCS/DECISIONS.md == 1; T36 was the prior tail",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "T37: model-contract is the sole executable product truth; SPEC-CONTRACT.md governs every future change; a conflict with vision/roadmap docs is a stop condition. Cites the gate (check-spec-contract.mjs model-contract + the verify.sh leg) and the NOT PROVEN list (live-model quality, artifact quality, retention, payment, margin, pre-contract migration). No collision: a parallel lane-12 session appended a different slice (OPS.md audit) to this budget afterward; DECISIONS.md carries exactly one T37."
+    }
+  ],
+  "open_slice": false
+}

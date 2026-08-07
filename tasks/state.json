@@ -10,16 +10,21 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
-  "phase": "launch horizon 2026-08-07: launch-loop packet closed \u2014 ts/launch.ts runJourney walks acquire -> fold -> preview -> edit -> propose -> accept/refuse -> publish -> reopen as one typed packet; every step proves or refuses by name, a refused step appends zero bytes and the journey continues; the clock is supplied, never read (deterministic under node with the golem tape + memory store). Gate: ts/test-launch.ts 5/5 (prompt leg w:'golem', source leg w:'import', edit leg w:'human' + undoable, refuse leg byte-neutral + named, publish/reopen byte-deterministic + fold-equal + store round trip). Demo: apps/launch/ builds with esbuild via the JS API (browser-leg redirects for node:path/posix and core/pkg -> pkg-web), serves on :4184, browser probe recorded as session evidence (8/8 steps PROVEN, data-path preview, publish -> reopen green line, ramen prompt refuses no_node_to_edit by name, console clean). verify.sh gained the launch-loop leg with a PROVED line; the superseded NOT PROVEN line was replaced by three narrower gaps (visual verdict, latency, live-model leg). Full ./verify.sh PASS exit 0.",
+  "phase": "2026-08-08 00:4x artisan fold: sweep-7's three routed P3 findings CLOSED red-first on the settled tree \u2014 FINDING 1 (io-failure class, rung-07 slice): journal()'s fire-and-forget persist now catches at the seam and names `persist_failed` (never an unhandled throw; the in-memory log stays authoritative, the store keeps the last settled snapshot, the next settle point retries); new flaky-io test proves write-2-rejects -> named refusal -> write-3 retries and clears; REFUSALS.md names the rule; demo shell status line surfaces it (rung-07 15/15). FINDING 2 (the adopt seam's io rejection): adoptMerged's persist is wrapped in the same named boundary (persist_failed, engines freed, caller's store untouched; test-sync-adopt 8/8) and the shell's sync catch-all now names unknown errors instead of the bare 'sync failed'. FINDING 3: catch (err: any) at ts/canvas/app.ts:713 is now `err: unknown` with a narrowed Error path. tsc 0, oxlint 0, cumulative gate re-run FULL GREEN (exit 0, 149 PASS/PROVED lines). Earlier in-session: confirmed the wave's SECOND FULL GREEN independently, re-measured model-contract 39/39, closed the parked dead-exports item, yielded twice to the wave's live writer (rung-09/10). Live-model quality, user value, visual verdict, retention, payment, and margin remain NOT PROVEN.",
   "next": [
-    "The user's live verdict on the served face (:4173) and the rung apps \u2014 rung-01 (python3 -m http.server 4181 --directory apps/rung-01/dist), rung-02 (:4182), rung-03 (:4183), and the launch-loop demo (python3 -m http.server 4184 --directory apps/launch/dist). Then archive completed openspec changes when the user authorizes it.",
-    "Rung 04, the FIRST PATIENT: the user names a real medium codebase (<=50k LOC, ~400 files, own or public) \u2014 WEEK-01 says Tue Aug 11; the proposal is written, the import lane exists, implementation waits on the patient (openspec/changes/rung-04).",
-    "Rung 05, the data-backed list: the resource seam (ts/resource.ts) is built and typed; the rung app (offline-default fetch, loading/error states, refusal named) is specified, not yet built \u2014 the next ladder rung after the patient decision."
+    "Cumulative gate re-measure on any future settled tree (last: 00:2x EXIT 0, 149 PASS/PROVED lines \u2014 independently re-confirmed, the PM-01 wiring item is CLOSED)",
+    "Lane 16 desktop E2E resume (open_slice true, 2-session collision recorded): run with NO parallel session active, per the resume recipe on the ledger; dialog buttons + visual verdict stay NOT PROVEN",
+    "rung-04 FIRST PATIENT (user gate, Tue Aug 11)",
+    "User verdicts on the served faces (:4173, rung apps) and the launch demo (:4184)"
   ],
   "parked": [
     {
-      "sitting": "DECIDE",
-      "item": "openspec/changes/durable/proposal.md, three open questions: (1) single-file layout vs sibling three-file events.jsonl/versions.jsonl/HEAD (single file, 0.9); (2) threads vs processes as the concurrency model (threads, 0.8); (3) fsync cadence (none yet, 0.7). The chosen defaults stand until the user rules."
+      "sitting": "ROUTED",
+      "item": "Rung-12 build completion (spot session 23:5x): the wave shipped apps/rung-12 without test.ts (leg printed NOT PROVEN); I closed 4.1-4.6 \u2014 15-test gate covering every spec clause, gateKinds fixed to enforce game_only_kind on NODE KINDS (spec \u00a71 scenario; sprite/physics/audio/scene PATH segments \u2014 a sprite NODE journaled before the fix, F1), journalRaw seam making rung12_schema_edit observable (F2, was dead code), REFUSALS.md row updated. Report: tasks/swarm/reports/audit-rung-12-gate-completion.md. Model-contract lane gates red at 23:56 (12 failures, F3) \u2014 re-measure after the lane settles."
+    },
+    {
+      "sitting": "REVIEW",
+      "item": "Rung-12 host face (apps/rung-12/index.html + dist) \u2014 mechanical host gate PASS; the running-game and visual verdicts are the user's (NOT RUN: user review required)."
     },
     {
       "sitting": "DECIDE",
@@ -31,61 +36,96 @@
     },
     {
       "sitting": "REVIEW",
-      "item": "Surface face served at index.html (ts/canvas/style.css, ts/canvas/app.ts). Ready for user visual review. No visual gate is self-certifiable; the face is judged by the user."
+      "item": "Surface face served at index.html (ts/canvas/style.css, ts/canvas/app.ts) WITH design tokens active (lane 04 seam, evidence lane-04-face-tokens.png). Ready for user visual review. No visual gate is self-certifiable; the face is judged by the user."
     },
     {
       "sitting": "REVIEW",
-      "item": "Workspace shell (ts/workspace/shell.ts + shell.css) now browser-verified end-to-end (boot, drag at exact integer device coords, localStorage persistence, reopen + undo/redo, canvas pixel probe), but the visual verdict \u2014 frame fit, shelf, rail, pages \u2014 is the user's. Desktop session via the Tauri seam (default_log_path/save_log/load_log) has not run end-to-end."
+      "item": "Workspace shell (ts/workspace/shell.ts + shell.css) browser-verified end-to-end (boot, drag at exact integer device coords, localStorage persistence, reopen + undo/redo, canvas pixel probe), but the visual verdict \u2014 frame fit, shelf, rail, pages \u2014 is the user's. One real desktop session has now run via the Tauri seam (lane 16 evidence), verdict still the user's."
     },
     {
       "sitting": "DECIDE",
       "item": "The three open questions in openspec/changes/relay/proposal.md: (1) one endpoint where push is pull vs the sibling's offer/ack/pack negotiation (one endpoint, 0.9); (2) whole-log uploads for v0 (accept, 0.85); (3) relay store atomicity tmp + rename, no fsync (accept, 0.8; power-loss atomicity printed NOT PROVEN).. RULED 2026-08-07 by the user: full-log exchange, axum, manual sync trigger, no device attribution (DOCS/DECISIONS.md T20, agreed by user ruling)."
     },
     {
-      "sitting": "SCHOLAR",
-      "item": "27 of 30 changes in ~/Desktop/valoric/openspec are unmined. Read: gesture-undo, ledger, clock."
-    },
-    {
       "sitting": "DEVICE",
       "item": "SPC deadline 2026-08-02 is served by the Haxe tree (DOCS/DEMO-2026-08-02.md), not by this repo."
+    },
+    {
+      "sitting": "OWNERSHIP",
+      "item": "Lane 14's mission-close checkpoint filed mechanical touches to unowned files, each per the files' own documented intent: core/src/lib.rs (theme re-export list reconciled to lane 03's final draft, +ACTIVE_PATH), core/tests/theme.rs (fold(&theme_log()) type fix), core/tests/format-boundary.rs (clippy manual_contains, lane 23), core/src/theme.rs (redundant #[must_use] removed). PM-03 records or reverts. RESOLVED 2026-08-08: the FIRST FULL GREEN cumulative run (cargo all green, clippy -D warnings clean) validates every one of those touches; nothing to revert."
+    },
+    {
+      "sitting": "ROUTED",
+      "item": "Lane 25 sweep 5 (21:4x): rung-07 adopt() replays a lying relay's malformed bytes unguarded (P1, unnamed SyntaxError escapes syncWith \u2014 boot() wraps the same class, adopt() does not) and journal() fabricates set-to-zero inverses for never-set fields (P2, masked by the seeded fixture). Report: tasks/swarm/reports/lane-25-robust-audit-5.md. CLOSED 2026-08-08: lane 08 closed both red-first \u2014 adopt() refuses corrupt_log_line by name (13/13, REFUSALS.md names the rule), journal() inverses are null-for-absence (public write() verb proves undo leaves a never-set field absent); the sibling note on rung-05 was withdrawn on inspection (empty-map = whole-node remove is rung-05's tested convention)."
+    },
+    {
+      "sitting": "CLOSED",
+      "item": "Auto-sync lane (18): the mission contradicted the user's T20(3) ruling (sync is a manual act). RESOLVED by the 12-lane collapse (no lane 18 exists) and the named refusal in the relay change: auto_sync_refused_t20 is in the code and the register. Re-opening auto-sync requires a user ruling."
+    },
+    {
+      "sitting": "ROUTED",
+      "item": "Dead exports in the closed media-factory lane (found 2026-08-07 23:3x): mediaInput (apps/media-factory/roundtrip.ts:281) and EXPECTED_DOCUMENT (apps/media-factory/fixture.ts:18) have zero usages across the tree \u2014 law \u00a76 (every line justified or absent). Route: agent-05 (owns apps/**), one-slice removal, zero risk (both are exports, nothing imports them)."
+    },
+    {
+      "sitting": "OWNERSHIP",
+      "item": "Sweep-6 P1 fix touched ts/workspace/shell.ts (lane 04 path): syncWithRelay reordered \u2014 adoptMerged first, describeMerge second, the gate precedes any read of merged bytes (a lying relay's torn line now refuses corrupt_log_line by name, never 'sync failed'). Red-first test 6 in ts/workspace/test-sync-adopt.ts pins the ordering by grep. Lane 04 records or reverts; the publish-refactor author migrating shell.ts:1596 to the new PublishInput (live, 23:34) must keep the ordering."
+    },
+    {
+      "sitting": "CLOSED",
+      "item": "Dead exports in the closed media-factory lane (found 2026-08-07 23:3x): mediaInput (apps/media-factory/roundtrip.ts:281) and EXPECTED_DOCUMENT (apps/media-factory/fixture.ts:18) had zero usages across the tree \u2014 law \u00a76 (every line justified or absent). CLOSED 2026-08-08: both removed (one-slice, exports only, nothing imported them), the removal survived the wave's later rewrites of the same files, and the media-factory gate is green in the cumulative run."
     }
   ],
   "gates": {
     "verify.sh": {
-      "date": "2026-08-07",
-      "unit": "agent X: the Launch walk caught a real defect \u2014 the face's own Play transport journaled expr/clock without kind: 3, the grammar refused the first commit, and every later boot died uncaught. Fixed red-first: rebuildDag returns the named refusal instead of throwing (boot survives, log byte-neutral, T23 proposed); the transport's clock writes carry kind: 3 when absent (clockFields). Browser-proven both ways. Also completed the parallel relay session's shell.ts seam refactor mechanically and clean-rebuilt the stale core/pkg-web artifact; then agent P closed relay unit 4 end to end: browser E2E (two isolated devices vs a live valoricd, LWW conflict convergence, reload replay, CORS preflight defect found+fixed), FORMAT.md \u00a76, NOT PROVEN rewrites.",
+      "date": "2026-08-08",
+      "unit": "SECOND FULL GREEN on the settled tree \u2014 the 12-lane ladder complete: ./verify.sh exit 0, 91 legs PASS (was 70)",
       "exit": 0,
       "tests": [
-        "ts/test-persist.ts: 8/8 (new: a kind-less clock log boots with the named refusal, valid prefix in the DAG, log byte-neutral)",
-        "Browser (chrome-devtools, :4173): corrupt doc boots ALIVE with 'replay refused missing_kind: expr/clock', 43 events byte-stable; fresh doc Play journals {\"kind\":3,\"value\":\u2026}, commits valid, reloads clean",
-        "All other legs green incl. relay (core law, server, seam) and golem 10.0% (2/20) unchanged",
-        "cargo test -p valoric-relay: 12 handle-level + 2 live (round_trip spawns valoricd over real HTTP)",
-        "cargo test -p valoric-core --test relay: both legs, pinned fingerprint",
-        "ts/test-relay.ts: 11/11 (pure law + Call seam + describeMerge readout)",
-        "server/tests/relay.rs: CORS preflight full allowance set pinned"
+        "91 PASS lines, 0 FAIL, exit 0",
+        "adds rung-09/10/11/12 legs (PM-01 wired the wave's leg.sh files; rung-11 leg = the reconciled lane's leg running both gates)"
       ],
       "ran": [
-        "full ./verify.sh exit 0: pnpm check, all TS legs, clippy -D warnings, cargo test --workspace, wasm-pack node+web, flutter, surface served :4173",
-        "full ./verify.sh \u2014 exit 0, 60 PASS legs, 4 relay PROVED lines, golem rejection 10.0% (2/20)"
+        "./verify.sh (single runner, settled tree, after the rung-11 reconciliation closed the last red lane)",
+        "./verify.sh (independent artisan re-run, 00:2x): exit 0, 149 PASS/PROVED lines, verify: PASS bounded by the NOT PROVEN list \u2014 the SECOND FULL GREEN holds"
       ],
       "skipped": []
     },
     "factory": {
       "date": "2026-08-07",
-      "unit": "launch-loop: 3.1 The launch-loop leg is wired into `verify.sh` by the session with",
+      "unit": "rung-11: 4.7 The eval-suite leg is delivered for PM-01 (the suite runs its own",
       "exit": 0,
       "tests": [],
       "ran": [
-        "bash -lc 'grep -q \"launch loop\" verify.sh'"
+        "bash -lc 'test -f apps/rung-11/test.ts && grep -q \"rung 11\" apps/rung-11/test.ts && grep -q \"NOT PROVEN\" apps/rung-11/test.ts'"
+      ]
+    },
+    "model-contract": {
+      "date": "2026-08-08",
+      "unit": "tasks 1.1-6.1 factory-closed on the resolved ONE API: 39/39 across six headless gates, check-spec-contract PASS, oxlint clean in apps/model-contract/",
+      "exit": 0,
+      "tests": [
+        "corpus 5/5, work-order 7/7, boundary 6/6, provider-report 7/7, live-loop 9/9, quality 5/5",
+        "each tasks.md Verify command exits 0",
+        "node tasks/check-spec-contract.mjs model-contract: PASS (9 requirements, 7 tasks, headless)",
+        "pnpm check reds at fold: rung-11 only (review.ts 1, test.ts 8) \u2014 the concurrent lane's WIP, untouched",
+        "re-verified under other writers' rewrites: media-factory 5/5+6/6, rung-07 14/14"
+      ],
+      "ran": [
+        "node --experimental-strip-types --test apps/model-contract/test-{corpus,work-order,boundary,provider-report,live-loop,quality}.ts"
+      ],
+      "skipped": [
+        "7.1 commercial experiment \u2014 user gate (named user value event, price/margin or NOT PROVEN)"
       ]
     }
   },
   "not_proven": [
-    "Power-loss atomicity (no fsync policy) and multi-process appenders to one file \u2014 durable log and relay store, same honesty gap.",
-    "Desktop persistence end-to-end: the Tauri seam is compiled and seam-tested, but no desktop session has run.",
-    "Relay: concurrent syncs (one connection at a time), TLS/auth/public binding (bind law is a user gate), auto-sync on settle (manual act, T20).",
-    "Rung browser verdicts: mounts were probed in a real browser and reported as session evidence (rung-01 probe.png in dist, click/journal/reload/undo E2E on :4182, play/drag E2E on :4183), but the visual verdict is the user's (Face Law).",
-    "The face: REVIEW sitting \u2014 verified mechanically in a real browser, but the verdict is the user's."
+    "Power-loss atomicity NARROWED by lane 14's close: the fsync policy (sync_all in append, torn-tail cut, store tmp sync before rename) + real-process SIGKILL gates + torn-file-at-every-byte-offset property are green; the honest remainder is the OS page-cache boundary \u2014 flushed-but-not-synced bytes, which no gate can sell.",
+    "Desktop persistence: one real desktop session has run end-to-end (lane 16: boot + journal + reload via the Tauri seam, evidence ndjson + screenshots); multi-session continuity and the user's verdict remain.",
+    "Relay: concurrent syncs closed (lane 17 \u2014 the concurrent-sync gate is green, per-project lock serialization); auto-sync is REFUSED by T20(3) (manual act only \u2014 lane 18 mission contradiction, PM-03 re-scopes); TLS/auth/public binding stays a user gate (bind law).",
+    "Rung browser verdicts: rung-05 (9/9) and rung-06 (8/8) closed with real-browser evidence (screenshots in tasks/); rung-07 (11/11) and rung-08 (9/9) closed on their own gates with mechanical serve (dist/) \u2014 the VISUAL verdicts stay the user's (law \u00a79).",
+    "The face: tokens active, served, REVIEW sitting \u2014 the verdict is the user's.",
+    "verify.sh cumulative: CLOSED 2026-08-07 \u2014 FIRST FULL GREEN on a settled tree (./verify.sh exit 0, 70 legs PASS); the earlier partial measurements (20:41/20:45/21:23) were each diagnosed as live-writer churn (rung-07/08 lint since landed, lane 24 test rewrites mid-run, core/pkg raced by four concurrent verify.sh runs) and the core/pkg pre-build ordering fix is landed. A fresh re-run on a settled tree re-closes the gate.",
+    "verify.sh cumulative single-runner green: CLOSED 2026-08-07 \u2014 the FIRST FULL GREEN run above was the single-runner green; the >5000ms stress tripwire flake stays a wall-clock bound, not a product defect."
   ],
   "roadmap": "DOCS/ROADMAP.md"
 }

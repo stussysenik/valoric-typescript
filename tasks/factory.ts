@@ -1,6 +1,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { MODE_NAMES, renderModePrompt } from './modes.ts';
 
 export type FactoryTask = { line: number; label: string; checked: boolean };
 
@@ -85,8 +86,14 @@ function main(): void {
     }
     return;
   }
+  if (command === 'mode') {
+    const mode = change;
+    if (mode === undefined) throw new Error(`usage: pnpm factory mode <${MODE_NAMES.join('|')}> <request>`);
+    console.log(renderModePrompt(mode, selector ?? ''));
+    return;
+  }
   if (command !== 'close' || change === undefined || selector === undefined) {
-    throw new Error('usage: pnpm factory status <change> | pnpm factory close <change> <task selector>');
+    throw new Error(`usage: pnpm factory status <change> | pnpm factory mode <${MODE_NAMES.join('|')}> <request> | pnpm factory close <change> <task selector>`);
   }
   closeChange(root, change, selector);
 }

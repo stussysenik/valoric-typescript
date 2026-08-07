@@ -496,3 +496,71 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **Status:** `proposed` — recommendation; promotion to `agreed` is the user's act.
 - **Decision:** the document is one kind of thing — typed, replayable, deterministic data — and every external format is a projection across a named contract, never the storage. Refusals, so they are not re-argued: **MDX as storage** (embedded JSX is code the log cannot see — T7's refusal in a trench coat; MDX is at most an emit target and an import patient whose unmappable JSX is refused by name); **YAML in the log or wire** (config format, not data format; would break RFC 8785 byte-determinism; allowed only where a boring tool demands it — CI, Vercel); **gRPC/proto** (a second schema language describing the same events is a second definition of the document — T1; the wire stays NDJSON over HTTP, T20); **Pydantic** (Python twin of the Zod boundary, second runtime for a validator the set already has, T29); **LangChain/LangGraph before rung 08** (T29 gate stands). The obligation rides on any future text-in-IR decision: old bytes must fold to the same state (T10/T12).
 - **Why:** "the document is data; formats are projections" is the same law as T24 applied to file formats instead of stacks — every format is a surface, and a surface that becomes canonical is a second definition of the document.
+
+### T31 — the swarm protocol: 12 lanes, one tree, a 150k hard cap by construction
+- **Date:** 2026-08-07
+- **Status:** `proposed` — recommendation; promotion to `agreed` is the user's act.
+- **Decision:** the factory may run 12 parallel agent lanes on one tree, under `tasks/swarm/` (MANIFEST.md = the board, PROTOCOL.md = the law, BOOTSTRAP.md = the launch phrase, gen.mjs regenerates dossiers/budgets from the manifest, check-swarm.mjs is the mechanical gate wired into `verify.sh`). Each lane owns named paths (single writer per file; `pnpm factory close` is the one sanctioned shared writer); dependencies are acyclic; every open or parked openspec change has a custodian; a lane that must touch an unowned file files an ownership note in its checkpoint and stops. The **150,000-token session cap is a hard limit enforced by construction**: bounded reads (dossier + budget + own change docs + owned paths only), one slice per session (one unchecked task, red-first, ≤100 LOC), stop-and-checkpoint always, the budget ledger records every session and `check-swarm.mjs` asserts `cap: 150000` on all 12 budgets. A killed session resumes its open slice, never starts a new one. Commits, decision promotions, and face verdicts remain the user's acts (law §7, §9).
+- **Why 12 and not "as many as wanted":** twelve lanes cover specification, core,
+  relay, TypeScript, applications, desktop, shell, tests, cumulative gates, records,
+  dispatch, and scholarship without turning every roadmap item into a permanent
+  process. More lanes increase collision and coordination cost before product value is
+  proven.
+- **Why the cap by construction and not by meter:** no agent can count its own tokens truthfully; a session shaped to fit inside the cap does not need to. The ledger makes the shape auditable, and the gate makes the ledger honest.
+
+### T32 — production is the first domain wedge, not the document boundary
+- **Date:** 2026-08-07
+- **Status:** `proposed` — the founder's domain advantage; promotion to `agreed` is the user's act.
+- **Decision:** The first customer-shaped venue is film, television, and performance production, with production-management tools as the first practical wedge. Valoric remains a universal typed document underneath: production vocabulary is a venue schema and workflow surface, never a second document core.
+- **Why:** a solo founder cannot win a feature-count race against a larger design-tool team. The defensible advantage is lived fluency in filmmaking arts and the people around production management: call sheets, schedules, departments, assets, approvals, continuity, takes, rehearsals, and handoffs can become native product concepts instead of generic cards and prompts. This lets the studio build tools that feel correct to practitioners while the event log, typed refusals, replay, and agent loop compound underneath.
+- **Scope law:** build the first real patient from a production workflow; do not build a generic project-management clone. A production surface may propose new domain concepts only through a named contract and a rung gate. If it needs a new core rule, it stops at the boundary until the document model accepts it.
+- **NOT PROVEN:** that production teams will adopt a Valoric-built tool, which workflow has the highest pull, and whether the first patient is scheduling, continuity, asset tracking, or another production-management seam.
+
+### T33 — the production pipeline is a living document, not a chain of handoffs
+- **Date:** 2026-08-07
+- **Status:** `proposed` — the founder's product principle; promotion to `agreed` is the user's act.
+- **Decision:** Valoric is a superset of handoff. A production pipeline is one connectable document whose stages, intermediaries, artifacts, decisions, and tools remain linked. A person may leave at any intermediary, inspect or edit the current state, branch a new tool or workflow, and rejoin the pipeline without flattening the history into an exported file.
+- **Why:** ordinary handoff transfers an artifact and drops the reasoning, dependencies, partial work, and future editability around it. A typed event log can preserve those relationships while projecting each stage into the most useful surface: brief, schedule, call sheet, rehearsal board, take record, edit decision, delivery package, or a purpose-built helper app. The software keeps building because each accepted step adds a reusable, replayable capability to the document and the corpus.
+- **Scope law:** connectability means typed edges and named contracts, not an uncontrolled integration marketplace. A stage that cannot be represented, replayed, or refused by name is a boundary to investigate, not a hidden sync.
+- **NOT PROVEN:** the first end-to-end pipeline, the right intermediary contracts, and whether production teams prefer joining an existing flow or creating a helper at a stage boundary.
+
+### T34 — Valoric is the modern Quantel: one media manufacturing document
+- **Date:** 2026-08-07
+- **Status:** `proposed` — the founder's product ambition; promotion to `agreed` is the user's act.
+- **Decision:** Valoric's long-term production venue is an integrated media-manufacturing system: ingest, asset management, editorial, edit, graphics, audio, review, newsroom and production coordination, playout, archive, rights, quality control, and delivery are connected projections of one typed document. The system is not a collection of apps joined by export and handoff.
+- **Why:** Quantel's important idea was the integrated media workflow, not any one editing surface. The modern version adds local-first provenance, agents, typed contracts, replayable history, live intermediaries, and software that can be created at any stage of the pipeline. The event log is the connective tissue; each tool is a projection with a named seam.
+- **Scope law:** “all tools” is the destination architecture, not a launch checklist. Build one complete production round trip first, then add adjacent surfaces only when a real workflow needs them. No fake breadth, silent sync, or second source of truth.
+- **NOT PROVEN:** the first media patient, the media storage and codec boundaries, real-time performance requirements, rights model, and the minimum surface set that proves the modern Quantel claim.
+
+### T35 — generation sessions are the first media-factory round trip
+- **Date:** 2026-08-07
+- **Status:** `proposed` — the founder's clarified launch shape; promotion to `agreed` is the user's act.
+- **Decision:** The first complete production round trip is `chat brief -> typed generation -> live document view -> inspect/edit -> review -> publish -> reopen`. Generated projects and apps are the first patient. Individual agent sessions are bounded proposals against a named document head, never alternate document stores.
+- **Why:** This gives the factory a repeatable unit of progress. Each session can be run independently, judged in the GUI, accepted or refused by the type system, and reused as the source for the next session. The corpus compounds through accepted work, refusals, provenance, remixes, and review outcomes rather than through one unbounded generation call.
+- **Scope law:** Model quality, including DeepSeek V4 Flash or any successor, is not a correctness claim. The core still proves validation, zero-byte refusal, append-only history, deterministic publish, and replay. No new language runtime or second schema is introduced for session work.
+- **NOT PROVEN:** which model performs best, how much critical design/development data is required, the first real media patient after generated projects and apps, and the production surfaces needed beyond this loop. See `DOCS/MEDIA-FACTORY.md` and `openspec/changes/media-factory/`.
+
+### T36 — production applications are projections of the universal builder
+- **Date:** 2026-08-07
+- **Status:** `proposed` — the founder's strategic extension; promotion to `agreed` is the user's act.
+- **Decision:** Valoric should build and operate Notion-, Airtable-, newsroom-, asset-, review-, scheduling-, and coordination-class production applications from the same typed document substrate. The Xcode-like environment is the product: structure, resources, views, behavior, live preview, tests, review, and delivery meet without export handoffs.
+- **Why:** The surface can compound capability instead of accumulating disconnected apps. A tool created for one stage becomes a reusable projection for another, and an agent can create a helper at any named boundary while the core preserves provenance and replay.
+- **Scope law:** “Swallow everyone” is a strategic direction, not a feature-count claim. Each application family must earn support through a complete edit -> run -> review -> publish -> reopen round trip and a named typed contract. No incumbent is replaced by rhetoric, and no second document model is introduced to fake breadth.
+- **NOT PROVEN:** which application family follows generated projects and apps, the minimum resource/query model for Airtable-class systems, the collaboration and permissions model, and whether one universal surface can meet specialist production expectations. See `DOCS/MEDIA-FACTORY.md`.
+
+### T37 — model-contract is the sole executable product truth; SPEC-CONTRACT.md governs every future change
+- **Date:** 2026-08-07
+- **Status:** `proposed` — the operating-model correction; promotion to `agreed` is the user's act.
+- **Decision:** For model-assisted building, `openspec/changes/model-contract/` is the only executable product specification — the provider seam, the typed proposal packet, staged work orders, human approval, byte-neutral refusals, bounded repair, corpus evidence, and economics gates. `openspec/SPEC-CONTRACT.md` is the authoring contract for every future change: proposal with the strongest objection and NOT PROVEN claims, `specs/<capability>/spec.md` with ADDED Requirements and one Scenario per requirement, and `tasks.md` with one headless `Verify:` command per task. A conflict between a vision or roadmap document and these two files is a stop condition: record it, resolve it in the change, then build.
+- **Why:** the factory proved it can generate machinery faster than it can prove a person finishes useful work with it. Freezing one executable truth ends the ambiguity over what model-assisted building must be, and the spec contract keeps every future change implementable, headless-gated, and reviewable without chat context.
+- **Gate:** `node tasks/check-spec-contract.mjs model-contract` PASS; the spec-contract leg in `verify.sh` requires model-contract and prints every other open change's contract status honestly (PASS, user-review sitting, or migration backlog).
+- **NOT PROVEN:** live-model quality, artifact quality, retention, willingness to pay, gross margin, and the migration of pre-contract changes to the authoring contract.
+
+### T38 — phased commits: a closed phase is committed when it closes, so every agent starts clean
+- **Date:** 2026-08-08
+- **Status:** `agreed` — user-promoted in session.
+- **Decision:** Under `DOCS/GIT-PROTOCOL.md`, a phase (a lane's closed slice of an OpenSpec change) is committed by the agent when its named gates exit 0 on a settled tree — one phase, one conventional commit. The next agent starts a phase on a clean tree. In-flight lane churn is never committed; the agent yields instead. Committing remains the user's act everywhere the protocol does not delegate it.
+- **Why:** agents spent the Aug 2–8 arc working on top of a 90-file uncommitted delta, colliding on paths with no checkpoint boundary between them. A phase commit is the boundary between agents — it makes the next session start from the previous session's proven state, and it makes `main` gate-green by construction instead of by hope.
+- **Supersedes:** CLAUDE.md §7's blanket "Claude never commits" for the gated case, by the user's explicit request. The default (never commit) still holds outside the protocol.
+- **Gate:** the baseline split of the Aug 2–8 delta into the §6 phase commits; each future phase commit is verified the same way.
+- **NOT PROVEN:** that phase commits alone end lane collisions (worktree use for multi-agent phases is the complement), and the remote flow (push/PR/release stays the user's act).

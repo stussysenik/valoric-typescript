@@ -2,6 +2,12 @@
 
 This file contains the local developer mandate for Gemini, extending the global mandate located at `~/.gemini/GEMINI.md`.
 
+Shared execution contract: read `AGENTS.md` and `DOCS/AGENT-REASONING.md` first. Translate
+the user's intention from `-1 -> 0` before selecting a mode or editing files, then move
+from `0 -> 1` through a red gate, smallest correct change, focused verification, and
+checkpoint. Preserve the rules below as Gemini's surface-specific constraints; they do
+not replace the shared product, trust, economics, or evidence harness.
+
 ---
 
 ## 1. Constructive Data Modeling (Positive Space)
@@ -36,4 +42,3 @@ For a full specification of how these principles apply to the project, see the c
 - **Side Panel System:** Dual collapsible side panels (`Layers`/`Inspector` or `Palette`/`Inspector`) with half-height controls and crisp typography.
 - **Timeline & Playhead:** Motion mode enforces a deterministic timeline dock at the canvas base with playhead dragging and track frame sync.
 - **UI Aesthetics & Pure Logic Segregation:** Modern glassmorphism dark-mode aesthetics using design tokens (`var(--paper-*)`, `var(--ink-*)`, `var(--blue-*)`, `var(--amber-*)`). UI components MUST remain dumb, dispatching typed actions down to `LogEngine` / `HistoryEngine`.
-

@@ -10,6 +10,20 @@ executable by parallel agents.
 without a handoff.** The launch is successful when a stranger completes that loop and
 would show the result to another person.
 
+## Hard lint: the factory must serve a need
+
+The launch is not a successful agent demo when it only proves that a prompt can pass a
+grammar gate. The launch packet must name one user, one urgent job, one concrete artifact,
+one return trigger, and one payment hypothesis. `DOCS/AGENT-REASONING.md` is the review
+contract for every launch packet and factory session.
+
+The 24/7 claim means asynchronous continuity, not unbounded autonomous mutation. While
+the user is away, the factory may research, generate, test, compare, and prepare a typed
+proposal. It must stop at the declared approval boundary. A return packet shows the
+before/after artifact, evidence, refusals, unresolved questions, provider cost, and one
+next recommendation. Publish, spending, protected decisions, and history destruction are
+never implicit.
+
 The decade-scale vision remains the horizon. This month proves one loop, not sixteen
 venues.
 
@@ -100,6 +114,11 @@ compensate for them.
 3. **Quality loss**: visual, responsive, and functional defects in the artifact.
 4. **Factory loss**: blocked agents, duplicate work, scope drift, and unverifiable output.
 5. **Growth loss**: signup abandonment, failed activation, no sharing, and no return.
+
+The launch must also report the business loop: time to useful preview, time to publish,
+return-to-review rate, accepted-proposal rate, repair time after refusal, artifact-share
+rate, cost per completed artifact, and gross-margin risk. Unknown values are `NOT PROVEN`,
+not optimistic assumptions.
 
 The primary activation event is **a user publishes a working artifact they would show
 someone**. Account creation, prompt submission, and generated LOC are not activation.

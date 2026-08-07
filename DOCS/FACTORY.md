@@ -81,6 +81,25 @@ Two rules that keep gates honest:
 **No visual gate is ever self-certified.** An agent may build the surface, serve it, and
 stop — never assert that it looks right.
 
+### Default verification boundary
+
+The factory does not open GUIs, call Chrome DevTools MCP, run browser automation, serve
+pages for inspection, or capture screenshots by default. Those actions require an
+explicit user request in the current session. Every implementation task must instead
+close with a headless deterministic gate: unit tests, pure integration tests, type
+checks, lint, replay/convergence properties, or byte-identical artifact assertions.
+Visual and browser evidence is a user-review artifact and is marked `NOT RUN` until
+requested.
+
+### Implementation-ready specs
+
+Every new change is implementation-ready before a student starts. Its spec must name
+the user outcome, canonical state, boundaries, refusal cases, deterministic scenarios,
+and non-goals. Its tasks must be independently owned, one-slice sized, and each task
+must include an exact headless `Verify:` command. A missing scenario, missing refusal,
+ambiguous ownership, or GUI-only gate is a spec defect; the student stops and the
+teacher repairs the spec instead of improvising.
+
 ## The queue and the sittings
 
 `tasks/state.json` carries two lists and they are not the same kind of thing.

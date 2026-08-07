@@ -1,7 +1,12 @@
 # CODEX.md — product sprint operating rules
 
-The product sprint optimizes for fast, repeatable engineering feedback, not manual
-browser inspection on every change.
+The product sprint optimizes for fast, repeatable headless engineering feedback, not
+manual browser inspection on every change.
+
+Shared harness: `AGENTS.md` and `DOCS/AGENT-REASONING.md`. First distill raw intent
+(`-1 -> 0`); then execute one verified product slice (`0 -> 1`). Treat gates, user
+outcomes, trust, cost, and artifact quality as the reward signal. Do not confuse planning,
+building, review, and visual certification.
 
 ## Distilled default
 
@@ -31,12 +36,15 @@ habits as law:
 
 ## Browser and visual verification
 
-- Do not spend Chrome DevTools MCP tokens during the product sprint by default.
-- Use browser tooling only when the user explicitly asks for it, or when a defect is
-  impossible to reproduce through unit/integration tests and build checks.
-- A served-surface check may remain in `verify.sh`, but it is not a visual review.
-- Defer screenshots, console inspection, responsive checks, and interaction replay to
-  the user's requested review pass.
+- Do not invoke Chrome DevTools MCP, browser automation, GUIs, screenshots, or
+  served-surface inspection unless the user explicitly asks for it in the current
+  session.
+- Default gates are unit tests, pure integration tests, type checks, lint, replay,
+  deterministic artifact comparisons, and static contract checks.
+- A historical served-surface check may remain in `verify.sh`, but agents must not
+  launch it as a visual review and must report `NOT RUN: user review required`.
+- Screenshots, console inspection, responsive interaction, and visual verdicts belong
+  exclusively to a user-requested review session.
 
 ## Scope discipline
 

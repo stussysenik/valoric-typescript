@@ -9,7 +9,17 @@ The event log is serialized as a sequence of lines, where each line represents e
 - **Newline Separated:** Every line is terminated by a newline character (`\n`).
 - **No Internal Newlines:** An event's JSON representation must contain no newlines, carriage returns, or spaces outside of JSON strings.
 - **Strict RFC 8785 Canonicalization:** Each line must be a byte-stable JSON string formatted according to RFC 8785. Keys are sorted lexicographically, whitespace is stripped, and numbers are formatted without exponents or decimal points.
-- **Torn File Tolerance:** If the log is cut off midway through a write (e.g. power failure), any trailing line that fails to parse as a valid JSON object is ignored, and the log is read up to the last successful line.
+- **Torn File Tolerance:** If the log is cut off midway through a write (e.g.
+  power failure), a FINAL line with no trailing newline that fails to parse is
+  a torn tail — a crash artifact — and is ignored; the log is read up to the
+  last successful line.
+- **Corrupt Complete Line:** a NEWLINE-terminated line that fails to parse, or
+  an unparseable line followed by further content, is damage, not a crash
+  artifact. The strict parse (`parse_log_strict` — the fold, the load, and the
+  relay seams) refuses by name with the line position; the caller changes no
+  byte. The tolerant `parse_log` (the in-memory store's reopen path, fed by
+  the app's own writes) stops at the last valid line. The two parses must
+  never disagree about what counts as a torn tail.
 
 ## 2. Event Structure
 
@@ -186,11 +196,12 @@ format (openspec/changes/relay). A sync is one HTTP request:
 - `POST /v0/sync/<project>` with the client's canonical NDJSON log as the
   body (`content-type: application/x-ndjson`).
 - **The parse law:** a body is accepted only if it is byte-stable under
-  parse→re-serialize — `body == serialize_log(parse_log(body))`. A torn
-  tail, a mid-file malformed line, or a non-canonical spelling is refused
-  `400 relay_malformed` and changes no byte of the store. `parse_log` stops
-  at the first malformed line, so the re-serialized body is a strict prefix
-  of the original exactly when the original is not canonical.
+  parse→re-serialize — `body == serialize_log(parse_log_strict(body))`. A
+  torn tail, a corrupt complete line, or a non-canonical spelling is refused
+  `400 relay_malformed` and changes no byte of the store. The strict parse
+  refuses a corrupt complete line by name (a strict prefix trick would hide
+  the damage behind the truncation); a torn tail is skipped, so a body cut
+  mid-write still syncs its readable prefix.
 - **A push is a pull:** the 200 response is the merged canonical NDJSON log
   (`serialize_log(merge(stored, received))`), so an empty push clones the
   project and a re-sync of a converged pair changes zero bytes.
@@ -200,3 +211,27 @@ format (openspec/changes/relay). A sync is one HTTP request:
 - The relay never reads a wall clock; `t` is data already recorded in the
   events. Project ids are letters, digits, `-`, `_` — a relay refuses
   anything else by name.
+
+## 7. Release boundaries
+
+**The v0.1.0 fixture is frozen: `core/tests/fixtures/v0.1.0.log` — a real
+mixed-writer session (human drag gesture, golem proposal, import, second human
+write) pinned by a SHA-256 literal and asserted on both legs.** The claim a
+third party can falsify: any release that adds to this format — §4.1
+expressions, §4.4 wires/motion, §5 removal were all additive — leaves the
+fixture parsing, folding, and re-serializing byte-identically.
+
+The freeze is enforced by gates, not sentences:
+
+- `cargo test -p valoric-core --test format-boundary` — native leg: parse,
+  fold, re-serialize of the fixture are stable; a drifted fixture is caught;
+  a torn tail is skipped. Runs on the wasm32 leg too, pinned by FNV-1a
+  literals (the wasm leg cannot drift from native).
+- `node --experimental-strip-types --test ts/test-format-boundary.ts` — the
+  wasm-binding mirror: `canonicalizeLog(fixture) == fixture` and the folded
+  state is pinned. A future emit target that reads this format is measured
+  against the same bytes.
+
+**NOT PROVEN:** nothing in this section survives a non-additive change — a
+release that rewrites an existing construct must re-pin the fixture and say
+so in the release notes; the freeze catches the drift, it does not bless it.

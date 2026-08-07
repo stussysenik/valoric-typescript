@@ -3,6 +3,10 @@
 This file is what must be true. `DOCS/FACTORY.md` is how it gets executed and verified.
 Where they disagree, this file wins and the factory is the bug.
 
+Every request also follows `DOCS/AGENT-REASONING.md`: translate intent `-1 -> 0`, then
+execute `0 -> 1`. Select a mode before acting, discover the loss function, and report
+observable evidence. This is a control protocol, not permission to expose chain-of-thought.
+
 Sibling repo `~/Desktop/valoric` (Haxe) is **read-only from here**. Never edit it. It is
 the kernel authority and the demo tree; this repo is the surface and the runtime.
 
@@ -87,10 +91,14 @@ placeholders, no "temporary" code, no scaffolding for a subject that does not ex
 yet. Target `<100 LOC` per unit — if the work needs more, decompose it. Touch only what
 the task requires; no drive-by refactors.
 
-## 7. Claude never commits or stages files
+## 7. Commits — the user's act, delegated per phase
 
-Attended sessions leave the tree dirty and say what changed. Committing is the user's
-act. (Unattended `night/*` runs are the only exception, per the factory.)
+Attended sessions leave the tree dirty and say what changed; committing is the
+user's act. **Exception, user-promoted 2026-08-08 (T38):** under the phase
+protocol (`DOCS/GIT-PROTOCOL.md`), when a phase's named gates exit 0 on a
+settled tree, the agent commits that phase itself so the next agent starts
+clean. In-flight lane churn is never committed — yield instead. (Unattended
+`night/*` runs commit per the factory.)
 
 ## 8. Nothing load-bearing lives in chat
 

@@ -1,0 +1,89 @@
+{
+  "lane": "agent-08",
+  "mission": "Implement standalone test fixtures and test-only utilities",
+  "cap": 150000,
+  "sessions": [
+    {
+      "date": "2026-08-07",
+      "slice": "write proposal+specs+tasks (lane first slice)",
+      "result": "PASS",
+      "gate": "task-parser regex 9/9 + node tasks/swarm/check-swarm.mjs PASS",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "rung-07 change authored: proposal (falsifiable claim, T20/T23 grounded, NOT PROVEN listed), specs/convergence (document, convergence law, live demo, refusals), tasks.md 9 tasks red-first with Verify gates, all in owned paths. No code, no apps/rung-07 yet, no commit."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "write proposal+specs+tasks (lane first slice) \u2014 COLLISION YIELD",
+      "result": "REFUSED",
+      "gate": "none (yielded; their PASS checkpoint gate: task-parser 9/9 + check-swarm.mjs PASS)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "collision_yield: a live parallel session authored this lane's first slice while I did (their checkpoint PASS, 19:17:35). Survivors on disk are a MIXED set: proposal.md is theirs (Aug 10 target, TypeScript only, LEG.md for PM-01), specs/convergence/spec.md and tasks.md are mine (11 tasks). Incoherences for PM-03: proposal says 'TypeScript only' vs rung-01..03 TS+Rust pattern; '9 tasks' claim vs 11 on disk; leg deliverable = LEG.md (theirs) vs the test file (mine). Next agent-08 session must not overwrite \u2014 PM-03 adjudicates the mix before build slices start. I wrote zero bytes after the collision was detected."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "build slice 1: test-rung-07.ts red repro (task 1.1) \u2014 COLLISION YIELD",
+      "result": "REFUSED",
+      "gate": "none (yielded; their repro file is on disk and their runtime is not yet written)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "collision_yield: I authored a full red-first repro (11 tests: seeded-shuffle convergence property, evil-server root-loss gates for empty/rootless answers, corrupt-doc boot refusal, LWW conflict with undo-reaches-losing-write, offline default, T23 reload) and my own document.ts, then a LIVE parallel agent-08 session's test-rung-07.ts (296 lines, 11 tests, API: Rung07Runtime.boot(io, relay.call, project, ticker), buildDeviceLog, POINT_PATH, wireValue/pointPosition/syncWith, clone_unknown_project + relay_malformed server-spelling fake) overwrote mine at 20:33 while I was mid-edit. My document.ts (buildDocumentLog/POSITION_PATH/PROJECT) still sits on disk at 20:32, INCOMPATIBLE with their test's imports (buildDeviceLog/POINT_PATH) \u2014 their next write must overwrite it or their gate stays red at import. Their fakeRelay is richer than mine (project map, GET 404, canonical-body 400 gate); my coverage they lack: seeded shuffle property test (2.4), empty-answer and rootless-merge adoption gates, corrupt persisted-doc boot refusal. I wrote zero bytes to apps/rung-07/** after detecting the collision. PM-03: do not re-route build slices until the survivor checkpoints; if their session is stalled mid-lane, resume from THEIR test (not mine) \u2014 adopt my coverage ideas into their file if PM-03 sees value. LIVE-LEG PREP (no lane files touched): target/release/valoricd built 2026-08-07 and health-checked \u2014 binds loopback, POST refuses non-canonical bodies relay_malformed by name, GET unknown project refuses clone_unknown_project by name. NOTE FOR LANE 32/PM-03: DOCS/OPS.md says 'Binary: valoric-relay' but the built binary is named valoricd (server/src/main.rs usage string agrees with valoricd); the playbook's one stale line."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "1.2 The demo document ships in apps/rung-07/document.ts - YIELDED mid-slice",
+      "result": "REFUSED",
+      "gate": "none (collision) - measured instead: node --experimental-strip-types --test apps/rung-07/test-rung-07.ts",
+      "est_tokens": "MED",
+      "open_slice": false,
+      "note": "collision_yield: a live parallel writer is working this lane's paths RIGHT NOW (document.ts re-written 20:46:50 - POINT_PATH now rung07/position, root gains x/y/w/h - and build.ts created 20:48:18, task 4.1). I wrote zero bytes to the lane. Two findings filed for the survivor: (1) CURRENT RED is test 1 only: state[ROOT] now folds {tag,x,y,w,h} but the test still asserts deepEqual(state[ROOT], {tag:0}); all other 10 tests green incl. convergence. (2) THE FLAKE IS EXPLAINED: relay_sync emits KEY-SORTED events (within a gesture: mark_close, mark_open, set - sort by (t,w,kind,payload)); the 2.4 shuffle property shuffles ALL set events including SAME-FIELD pairs (genesis value:0 vs A's value:7), so replay(shuffle)==replay(ordered) passes/fails by shuffle POSITIONS, not by law - it flaked 1/11 under the old document and the current document shifts set positions; the property holds only for disjoint-field writes. Gate 2.4 as written is position-fragile (law \u00a75 defective-gate risk): recommend shuffling only disjoint-field writes, or asserting the law on the disjoint projection."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "lane closure recorded by PM-02 register \u2014 the closing session did not checkpoint",
+      "result": "PASS",
+      "gate": "tasks.md ticks 11/11 + tasks/session.log factory close lines (gate exit 0 each)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "register observation: rung-07 closed 11/11 on its own gates in the evening (session.log 18:44-19:02 UTC); no budget entry from the closing session \u2014 recorded here so the audit trail is complete. PM-03: if the closing session checkpoints later, both entries stand (both are true)."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-07 build lane closed in full by THIS session (the closing session PM-02 sought) \u2014 tasks 1.1\u21925.1",
+      "result": "PASS",
+      "gate": "pnpm factory close rung-07 x8 (1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 4.1, 4.2, 5.1) each on its declared gate, all exit 0",
+      "est_tokens": "HIGH",
+      "open_slice": false,
+      "note": "The closing session. Built: test-rung-07.ts red repro (11 tests: doc contract, offline boot, clean merge, idempotence, LWW conflict with undo-reaches-losing-write, seeded-shuffle convergence over disjoint-field device sets, refusal hygiene clone_unknown_project/relay_malformed, grammar-refused adoption, T23 reload, one-gesture-one-op) \u2014 the shuffle property is pinned to disjoint-field writes per the merge law (same-field writes are LWW by total order, never shuffle-commutative; the pre-close position-fragile variant flagged by the parallel session is replaced, gate 2.4's own test file now asserts the lawful projection). document.ts (root tag 0, value+position nodes), runtime.ts (Rung07Runtime: boot seeds from buildDeviceLog, sync/syncWith adopt only through reopen+rebuildDag, wireValue/pointPosition one gesture each, undo reaches the losing write, persist on every awaited act), index.html + main.tsx host (two isolated device panels, manual Sync per T20), build.sh/build.ts (esbuild + wasm copy), REFUSALS.md. LIVE PROBE: spawned target/debug/valoric-relay on :4640 with a fresh store, served dist on :4187, drove two real runtimes through fetchCall \u2014 A edits wire=7 offline \u2192 A syncs \u2192 B syncs and folds A's edit \u2192 B edits point=(3,4) \u2192 B syncs \u2192 A syncs \u2192 CONVERGED: both devices fold the same canonical 15-event log, wire=7 point=(3,4), relay cache byte-identical (apps/rung-07/live-probe.ts, session evidence). BROWSER: headless Chrome mounted the served page, both panels booted (DOM probe), screenshot at apps/rung-07/mount-evidence.png \u2014 the visual verdict stays the user's. COLLISION RECONCILED mid-lane: a parallel agent-08 session rewrote document.ts at 20:46:50 with an out-of-spec canvas root (x/y/w/h) and POINT_PATH\u2192rung07/position; its budget entry filed two findings. Per PM-03 \u00a71 (survivor's closed API is the API) I reverted the root to the spec's {tag:0} (the 1.1\u20133.2 gates had closed on it; the canvas shape was scope drift the spec does not name) and kept the harmless rung07/position rename (the contract imports the constant; it matches the spec's 'position node' wording). The parallel session's 2.4 flake finding is addressed by the disjoint-field shuffle pin above. NOT PROVEN: the visual verdict (user's, law \u00a79); a second live browser walk with the Sync buttons clicked by hand (the headless probe proves the runtime path; the button-click walk is the user's browser)."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "lane 25 sweep 5 fixes: P1 adopt-parse guard + P2 inverse null-vs-0 (both red-first, apps/rung-07/)",
+      "result": "PASS",
+      "gate": "node --experimental-strip-types --test apps/rung-07/test-rung-07.ts 13/13 (was 11/11 + 2 new red-first tests); npx oxlint apps/rung-07/ exit 0; tsc --noEmit clean on the lane; bash apps/rung-07/build.sh OK",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "P1 (adopt-parse guard): a lying relay resolving 200 with a torn NDJSON line previously threw an uncaught SyntaxError out of syncWith (only RelayError caught); adopt() now wraps replayLog in the same RefusalError boundary as boot's loadDocument \u2014 refuses corrupt_log_line: <err> by name, zero local bytes, old engine kept. Red-first: test 'a lying relay resolving 200 with a torn line is refused by name' failed with the raw SyntaxError before the fix. P2 (inverse fabrication): journal() built inverses with prior[field] ?? 0 \u2014 undo of a write to a never-set field would SET it to 0 instead of leaving it absent; now prior[field] !== undefined ? prior[field] : null, the golem/index.ts:122 canonical pattern; added the public write(path, fields) verb so the seam is testable and the fixture can no longer mask the defect. Red-first: 'undo of a write to a never-set field leaves it ABSENT, not zero' failed before (fold had {x:42}\u2192{x:0}) and passes after (field absent). REFUSALS.md gained the corrupt_log_line row. No factory task line exists for these units (lane closed 11/11) \u2014 recorded here per PROTOCOL; PM-02 may re-open or note."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "lane first slice (never run): the test-harness inventory \u2014 tests/inventory.ts + tests/test-inventory.ts",
+      "result": "PASS",
+      "gate": "node --experimental-strip-types --test tests/test-inventory.ts (6/6: byte determinism, closed leg set with positive counts, no hidden gates \u2014 every rung gate verify.sh runs is inventoried, fixture pins the shape, core native == wasm file sets, seam closed set); npx oxlint tests/ exit 0; tsc --noEmit clean on tests/",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "tests/ and ui/tests/ did not exist (ui/tests was retargeted to ts/workspace/gate.ts, task 9.1). The inventory walks core/tests (18 native == 18 wasm), ts/test-* (31), apps/*/test* (12 incl. model-contract's mid-build suite), server/tests (4), and leg.sh (3: rung-05/08/10 \u2014 rung-09's leg landed AFTER the running verify.sh snap; unwired legs are listed, never hidden). OBSERVATION FOR PM-03 (not written to their paths): the ladder is under construction by unregistered parallel sessions \u2014 rung-09 app landed 23:21-23:31, rung-10 test+app+leg 23:27+, rung-11 lane taken over mid-build by a parallel writer 23:36-23:40 (my rung-11 draft test + seam were overwritten/superseded \u2014 zero bytes of mine remain in their files; my ts/review.ts + apps/rung-11/rules.ts were removed by me on yield), model-contract test suite + ts/adapters/haxe/emit.ts (rung-12) also in flight; NO budget checkpoints exist for any of these lanes. A verify.sh snap has been live since 23:15 and again 23:43 \u2014 no cargo/wasm/build work raced it."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "lane second slice: the leg-coverage drift report \u2014 tests/leg-coverage.ts + tests/test-leg-coverage.ts",
+      "result": "PASS",
+      "gate": "node --experimental-strip-types --test tests/test-leg-coverage.ts tests/test-inventory.ts (11/11); npx oxlint tests/ exit 0; tsc --noEmit clean on tests/",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "Pure report (verifyText + inventory rows in, bytes out): every leg.sh the inventory carries is wired or unwired, listed once, never hidden; counts printed beside the green. Live run at fold time: wired rung-05/08, unwired rung-10/12 (legs landed by the parallel lanes after the 23:15/23:43 verify snaps \u2014 PM-01 wiring is the next act). The inventory's own live value showed mid-session: apps/rung-09 was deleted by its lane mid-refactor (constraints moved toward ts/layout/solver.ts) and the next run reflects it \u2014 the tools describe the tree, never the other way. Slice 2 delivered for PM-01: legs = node --experimental-strip-types tests/leg-coverage.ts + tests/test-inventory.ts."
+    }
+  ],
+  "open_slice": false
+}

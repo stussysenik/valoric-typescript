@@ -1,0 +1,62 @@
+{
+  "lane": "agent-11",
+  "mission": "Route ownership, audit robustness, and maintain reports without product-code writes",
+  "cap": 150000,
+  "sessions": [
+    {
+      "date": "2026-08-07",
+      "slice": "proposal: rung-10 published artifact hardening",
+      "result": "PASS",
+      "gate": "proposal lands at openspec/changes/rung-10/proposal.md; seam references verified against ts/publish.ts, launch-loop spec, rung-01, APP-LADDER rung 10, VISION-A4 (read-only); no gate script exists for a proposal-only slice",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "Proposal freezes the contract: version is document data (no caller-spelled runtimeVersion), same-version byte determinism with a pinned pack fingerprint (relay's method), preview fold-equality as a gate, runnable projection from the unpacked artifact alone, refusal list written not guessed, existing four pack refusals reused. Build is a later lane; specs + tasks are the lane's next slices."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-10 spec + tasks (lane completion)",
+      "result": "PASS",
+      "gate": "6/6 tasks closed via pnpm factory (2.1-2.3 pack spec, 3.1-3.2 build-lane tasks; 1.1 was the prior session's proposal)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "specs/pack/spec.md landed: version is document data (never caller-spelled; runtimeVersion literal moves into the document), deterministic pack pinned by fingerprint (twice + RELAY_FINGERPRINT independent seed), preview agreement is fold-equality, runnable projection (host page from unpacked artifact alone), refusal list (3 new: publish_version_not_document_data, publish_fingerprint_mismatch, publish_preview_drift + 4 existing seam refusals reused), round-trip gate clauses, out-of-scope named (no accounts/CDN/signing/hosting; T26). tasks.md names the build lane's slices in order with per-slice Verify gates and PM-01 hand-off. Fixed my own 1.1 gate bug (demanded a refusal name the proposal doesn't carry -> RELAY_FINGERPRINT). Lane 11 spec-only mission COMPLETE."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "sweep 6: boot-time parse refusals across launch/rung-02/rung-08 (audit lane)",
+      "result": "PASS",
+      "gate": "mechanical probes: canonicalizeLog throws a non-Error string (byte offset, unknown-writer); loadDocument maps it to corrupt_log_line; workspace adopt + shell mountDocument + rung-05 boot verified as the model implementations",
+      "est_tokens": "MED",
+      "open_slice": false,
+      "note": "COLLISION YIELD 2026-08-07: a parallel lane-11 session overwrote lane-11-robust-audit-6.md with its own sweep-6 (shell sync ordering P1, media-factory STAGE_STEPS drift, prefixThrough duplication) — that file is theirs; this checkpoint carries my sweep inline. FINDING 1 (P1): launch/rung-02/rung-08 boots call loadDocument OUTSIDE their try/catch — a corrupt complete line rejects boot with an unhandled RefusalError while each doc comment promises boot-never-throws and the REFUSALS.md tables name boot_corrupt_log; zero gate coverage (no test feeds a corrupt complete line to any of the three boots). FINDING 2 (P2): rule-name drift on the parse class across seams (loadDocument corrupt_log_line vs rung-07 adopt corrupt_log_line:<detail> vs workspace adopt raw err.message). FINDING 3 (P3): DOCS/OPS.md names binary valoric-relay while server/Cargo.toml [[bin]] is valoricd (built binary + usage string verified). CHECKED CLEAN: adopt.ts, shell mountDocument, rung-05 boot, launch-demo prefixThrough (canonical journey log only). Observation: ts/canvas/binding.ts, ts/publish.ts, apps/rung-11/*, ts/test-rung-11.ts, ts/adapters/haxe/emit.ts were mid-write by live sessions (23:25-23:42) — audit did not touch them."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "settled-surfaces audit input (lane 12 session, lane 11 reports path — no product-code writes)",
+      "result": "PASS",
+      "gate": "mechanical probes cited in reports/lane-12-settled-surfaces-audit.md; no code touched",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "Collision-aware: the lane-11 sweep-6/7 files and the rung-12 gate-completion report are live writers' files — not overwritten. Filed two reports under lane-12 names to avoid the lane-11-robust-audit-N series: dispatch map (live-writer ownership: model-contract + rung-09..12 claimed, register folded 23:30) and the settled-surfaces audit. P3 doc defect (OPS.md binary name) fixed in DOCS/** by the lane-12 session. Cross-check on the sweep-6 P1 (launch/rung-02/rung-08 boot parse): CLOSED in-tree, all three boots wrap loadDocument (red-first tests landed 23:35-37). Register: media-factory dead-export parked item CLOSED (removed 23:34-35 by live writer, gate 4/4)."
+    },
+    {
+      "date": "2026-08-08",
+      "slice": "sweep 7: the io-failure class, the rung-07 fixes, the model-contract convergence, rung-12 first audit (lane 11 spot session)",
+      "result": "PASS",
+      "gate": "read-only sweep; report at tasks/swarm/reports/lane-11-robust-audit-7.md; zero product-code writes (lane 11 law)",
+      "est_tokens": "MED",
+      "open_slice": false,
+      "note": "YIELDED apps/model-contract to its live writer (three-writer lesson; agent-01 precedent) and audited around it. FINDINGS: P3 io-failure class on three surfaces (rung-07 journal() void this.persist() unhandled rejection; shell persist() void saveDocument — localStorage quota real; launch.ts store.write escapes runJourney unnamed, launch-demo run() has finally but no catch), P3 shell sync catch-all still prints unnamed 'sync failed' for non-RelayError (adoptMerged saveDocument can reject), P3 app.ts:713 catch(err:any). VERIFIED CLEAN: rung-07 P1/P2 fixes complete (corrupt_log_line boundary, null-for-absence inverses, REFUSALS row, every syncProject call site gate-first); media-factory editRestoresPriorState suspicion was a FALSE POSITIVE (edit leg is a single bare set, from==to); model-contract converged in-lane and closed 6/7 (39/39, refusals.ts now the used single source of truth, type lie gone); rung-12 first audit clean (</script> escape fixed, kind gate, REFUSALS chain, host holds one fold). ADJUDICATED: auto-sync user gate (unchanged), lane-14 touches reconciled, rung-09 collision resolved by yield then REVERSED to TS mid-audit, rung-11 in flight (agent-05). NOT DONE: cumulative verify.sh (tree not settled; PM-01 open slice), user gates. Not committed (law 7)."
+    },
+    {
+      "date": "2026-08-08",
+      "slice": "sweep 8: the pack seam's unnamed parse + rungs 09-12 and model-contract surfaces (lane 11 spot session)",
+      "result": "PASS",
+      "gate": "read-only sweep; mechanical probe (crafted artifact bytes) proved the P1; report at tasks/swarm/reports/lane-11-robust-audit-8.md; zero product-code writes (lane 11 law); no unit tests run (user's verification boundary)",
+      "est_tokens": "MED",
+      "open_slice": false,
+      "note": "FINDING 1 (P1, BREACH-3 class): apps/rung-10/pack.ts:127 parses the manifest region UNGUARDED — a well-sized non-JSON manifest escapes unpackPinned as a raw SyntaxError, while REFUSALS.md:21 promises publish_invalid_manifest and the canonical twin ts/publish.ts:148-154 wraps the same parse (probe: pack -> SyntaxError 'Unexpected token x'; publish -> Error publish_invalid_manifest). Gate coverage is a sentence: test.ts:150's /publish_invalid_manifest|publish_truncated/ alternation runs a TRUNCATED fixture (truncation fires first) — the construct is untested, while ts/test-publish.ts:127 pins it by name. Route: lane 05, mirror the twin's guard, red-first with the probe bytes. FINDING 2 (P3, FINDING-2 class): quality.ts:153 uses err.message as the refusal rule — masked today because seam names == messages; a non-seam error leaks a raw message as a fake rule; route lane 05, known-name map + publish_refused fallback. FINDING 3 (P3, observation): runModelLoop rethrows non-RefusalError provider failures (live-loop.ts:183-186) — provider io rejection is an unhandled rejection, spec names no provider-io refusal, no test covers a rejecting provider; a decision, not a defect. CHECKED CLEAN: ts/publish.ts (the canonical pack), rung-12 runtime boot rule (corrupt_log_line exact, lane-05 fix holds) + host escape, rung-11 review/eval boundaries (fully named, deterministic), rung-09 solver/emit (named refusals only), model-contract parse seam, theme.rs (no panic/unwrap/unsafe). NOT AUDITED: model-contract packet/work-order/corpus/refusals/tape + rung-11 suite/document/runtime line-level; core/server out of scope. Cumulative verify.sh NOT run (live pnpm check in flight at audit time; PM-01's act). Not committed (law 7)."
+    }
+  ],
+  "open_slice": false
+}

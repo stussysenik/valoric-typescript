@@ -446,5 +446,789 @@
     "tool": "factory",
     "rationale": "3.1 The launch-loop leg is wired into `verify.sh` by the session with",
     "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:16:38.566Z",
+    "intent": "Close rung-06 task",
+    "tool": "factory",
+    "rationale": "1.2 The change is specified: proposal + specs + tasks land under",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:17:18.963Z",
+    "intent": "Close design-system task",
+    "tool": "factory",
+    "rationale": "1.1 Write `DESIGN.md`: token scales (color, type, spacing, radius, motion),",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:17:22.484Z",
+    "intent": "Close design-system task",
+    "tool": "factory",
+    "rationale": "1.2 **Gate:** `DESIGN.md` exists; the canvas spec's UI task list names it as",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:19:52.461Z",
+    "intent": "Close workspace task",
+    "tool": "factory",
+    "rationale": "5.3 Timeline panel (bottom, resizable): time ruler with real time",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:20:08.124Z",
+    "intent": "Close relay task",
+    "tool": "factory",
+    "rationale": "5.1 `server/tests/concurrent.rs` — the red-first repro for the spec's",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:26:11.636Z",
+    "intent": "Close rung-05 task",
+    "tool": "factory",
+    "rationale": "1.1 The repro test exists and fails red: `apps/rung-05/test.ts`",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:26:42.161Z",
+    "intent": "Close ledger task",
+    "tool": "factory",
+    "rationale": "11.1 `core/tests/format-boundary.rs` freezes the v0.1.0 fixture: parse, fold,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:28:55.600Z",
+    "intent": "Close durable task",
+    "tool": "factory",
+    "rationale": "4.1 Relay store atomicity across store instances: a red-first test races",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:34:16.145Z",
+    "intent": "Close workspace task",
+    "tool": "factory",
+    "rationale": "5.4 Play ▶ button in toolbar: advances evaluation time (v0: toggles",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:35:21.032Z",
+    "intent": "Close rung-05 task",
+    "tool": "factory",
+    "rationale": "1.2 The list document ships in `apps/rung-05/document.ts`: one root,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:35:30.508Z",
+    "intent": "Close rung-05 task",
+    "tool": "factory",
+    "rationale": "1.3 The refusal list ships in `apps/rung-05/REFUSALS.md` naming every",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:35:42.924Z",
+    "intent": "Close rung-05 task",
+    "tool": "factory",
+    "rationale": "2.1 `apps/rung-05/runtime.ts` boots offline-default: with no provider",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:35:51.870Z",
+    "intent": "Close rung-05 task",
+    "tool": "factory",
+    "rationale": "2.2 A refused token (offline provider → `rung05_fetch_failed`; bad",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:39:50.851Z",
+    "intent": "Close rung-05 task",
+    "tool": "factory",
+    "rationale": "3.1 The emitted list renders the folded rows deterministically",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:42:00.307Z",
+    "intent": "Close rung-05 task",
+    "tool": "factory",
+    "rationale": "4.1 The rung app builds and serves mechanically (HTTP 200, host page).",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:43:54.929Z",
+    "intent": "Close rung-05 task",
+    "tool": "factory",
+    "rationale": "5.1 The rung leg ships as `apps/rung-05/leg.sh` (builds the app, runs",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:44:07.741Z",
+    "intent": "Close golem task",
+    "tool": "factory",
+    "rationale": "6.1 `ts/gl-rate.ts` — the rejection-rate leg as a reusable module: injectable",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:47:53.796Z",
+    "intent": "Close product-horizon task",
+    "tool": "factory",
+    "rationale": "Launch checkpoint: one user completes prompt/import -> edit -> agent -> history -> publish.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:48:33.290Z",
+    "intent": "Close workspace task",
+    "tool": "factory",
+    "rationale": "10.1 Command registry: hierarchical string ids for every existing",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:49:04.242Z",
+    "intent": "Close ledger task",
+    "tool": "factory",
+    "rationale": "11.2 `ts/test-format-boundary.ts` mirrors the freeze through the wasm binding:",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:49:36.854Z",
+    "intent": "Close ledger task",
+    "tool": "factory",
+    "rationale": "11.3 `DOCS/FORMAT.md` gains a §7 \"Release boundaries\" section naming the fixture",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:51:04.226Z",
+    "intent": "Close rung-09 task",
+    "tool": "factory",
+    "rationale": "2.1 `specs/roundtrip/spec.md` ships the round-trip contract: the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:51:06.304Z",
+    "intent": "Close rung-09 task",
+    "tool": "factory",
+    "rationale": "2.2 The spec names every refusal the build lane must implement:",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:51:09.545Z",
+    "intent": "Close rung-09 task",
+    "tool": "factory",
+    "rationale": "2.3 **Gate:** the spec's round-trip clauses are testable red-first",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:51:39.919Z",
+    "intent": "Close rung-09 task",
+    "tool": "factory",
+    "rationale": "3.1 `tasks.md` names the build lane's slices in order: the constraint",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:51:42.387Z",
+    "intent": "Close rung-09 task",
+    "tool": "factory",
+    "rationale": "3.2 **Gate:** the build lane's first slice is a red-first repro test",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:54:13.833Z",
+    "intent": "Close rung-10 task",
+    "tool": "factory",
+    "rationale": "2.1 `specs/pack/spec.md` ships the pack contract: version is document",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:54:17.863Z",
+    "intent": "Close rung-10 task",
+    "tool": "factory",
+    "rationale": "2.2 The spec names every refusal the build lane must implement:",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:54:19.961Z",
+    "intent": "Close rung-10 task",
+    "tool": "factory",
+    "rationale": "2.3 **Gate:** the spec's round-trip clauses are testable red-first",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:54:21.695Z",
+    "intent": "Close rung-10 task",
+    "tool": "factory",
+    "rationale": "3.1 `tasks.md` names the build lane's slices in order: version-as-data",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:54:23.977Z",
+    "intent": "Close rung-10 task",
+    "tool": "factory",
+    "rationale": "3.2 **Gate:** every build-lane slice names its own `Verify:` command",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:56:01.109Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "2.1 `specs/review/spec.md` ships the review contract: the five-step",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:56:04.635Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "2.2 The spec names every refusal the build lane must implement:",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:56:07.622Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "2.3 **Gate:** the spec's round-trip clauses are testable red-first",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:56:10.416Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "3.1 `tasks.md` names the build lane's slices in order: the reviewer",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:56:20.220Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "3.2 **Gate:** every build-lane slice names its own `Verify:` command",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:56:34.429Z",
+    "intent": "Close rung-06 task",
+    "tool": "factory",
+    "rationale": "1.1 The rung's repro test exists and fails red: `apps/rung-06/test.ts`",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:56:53.281Z",
+    "intent": "Close rung-05 task",
+    "tool": "factory",
+    "rationale": "4.2 Browser probe recorded as session evidence: real browser boots",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:57:42.730Z",
+    "intent": "Close rung-12 task",
+    "tool": "factory",
+    "rationale": "2.1 `specs/game/spec.md` ships the game contract: the game document",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:57:45.913Z",
+    "intent": "Close rung-12 task",
+    "tool": "factory",
+    "rationale": "2.2 The spec names every refusal the build lane must implement:",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:57:49.142Z",
+    "intent": "Close rung-12 task",
+    "tool": "factory",
+    "rationale": "2.3 **Gate:** the spec's round-trip clauses are testable red-first",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:57:51.761Z",
+    "intent": "Close rung-12 task",
+    "tool": "factory",
+    "rationale": "3.1 `tasks.md` names the build lane's slices in order: the game scene",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T17:57:54.520Z",
+    "intent": "Close rung-12 task",
+    "tool": "factory",
+    "rationale": "3.2 **Gate:** every build-lane slice names its own `Verify:` command",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:01:19.579Z",
+    "intent": "Close workspace task",
+    "tool": "factory",
+    "rationale": "10.6 Shell state as one statechart (D45): page region + parallel",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:01:24.867Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "2.1 `specs/apple/spec.md` ships the venue-13 contract: doc → App",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:01:38.681Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "2.2 `specs/cad/spec.md` ships the venue-14 contract: geometry +",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:01:41.112Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "2.3 `specs/commerce/spec.md` ships the venue-15 contract: rendered",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:01:43.290Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "2.4 `specs/hardware/spec.md` ships the venue-16 contract: the freeze",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:01:45.265Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "2.5 **Gate:** each venue spec names its refusals and its round-trip",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:01:47.441Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "3.1 `tasks.md` names each venue's build lane slices in order — the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:01:49.547Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "3.2 **Gate:** every build-lane slice names its own `Verify:` command",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:02:36.489Z",
+    "intent": "Close rung-06 task",
+    "tool": "factory",
+    "rationale": "2.1 `apps/rung-06/` ships: the one document (canonical log, built",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:03:13.963Z",
+    "intent": "Close rung-06 task",
+    "tool": "factory",
+    "rationale": "2.2 Refusal list: `apps/rung-06/REFUSALS.md` names every construct the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:03:20.290Z",
+    "intent": "Close rung-06 task",
+    "tool": "factory",
+    "rationale": "3.1 The three emitted apps build and serve mechanically: the gate leg",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:03:44.222Z",
+    "intent": "Close design-system task",
+    "tool": "factory",
+    "rationale": "4.1 Name the shell's view states (hover, selected, dragging, pressed,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:03:46.107Z",
+    "intent": "Close design-system task",
+    "tool": "factory",
+    "rationale": "4.2 **Gate:** a grep gate proves no view-state write to the log; a teardown",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:04:36.283Z",
+    "intent": "Close durable task",
+    "tool": "factory",
+    "rationale": "4.2 The fsync policy: `LogFile::append` syncs before returning (a record",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:05:35.189Z",
+    "intent": "Close durable task",
+    "tool": "factory",
+    "rationale": "4.3 Real-process gates: a child whose appends returned is SIGKILLed and",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:09:31.667Z",
+    "intent": "Close workspace task",
+    "tool": "factory",
+    "rationale": "8.2 Scan test runs as part of the workspace gate; any failure prints",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:11:30.174Z",
+    "intent": "Close rung-06 task",
+    "tool": "factory",
+    "rationale": "3.2 Browser mount probes (session evidence): a real browser loads each",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:18:09.818Z",
+    "intent": "Close design-system task",
+    "tool": "factory",
+    "rationale": "2.1 A `theme:` node: parametric token maps as integer fields (packed color",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:18:11.244Z",
+    "intent": "Close design-system task",
+    "tool": "factory",
+    "rationale": "2.2 **Gate:** theme folds from the log; switch is one undoable op; the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:22:08.611Z",
+    "intent": "Close workspace task",
+    "tool": "factory",
+    "rationale": "8.1 Mechanical scan test per page at 1440×900: alignment",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:22:38.927Z",
+    "intent": "Close durable task",
+    "tool": "factory",
+    "rationale": "4.4 Relay store torn-file property: a store file truncated at every byte",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:25:06.722Z",
+    "intent": "Close rung-06 task",
+    "tool": "factory",
+    "rationale": "4.1 The rung leg is wired into `verify.sh` by PM-01 and prints",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:25:16.817Z",
+    "intent": "Close rung-06 task",
+    "tool": "factory",
+    "rationale": "4.2 The rung's `NOT PROVEN` lines print what the gate did not prove",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:27:12.115Z",
+    "intent": "Close design-system task",
+    "tool": "factory",
+    "rationale": "3.1 `ts/design/tokens.ts` — the token seam; canvas render/painter resolve",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:27:33.788Z",
+    "intent": "Close design-system task",
+    "tool": "factory",
+    "rationale": "3.2 **Gate:** grep over `ts/` — no hex literal, no `px` literal outside the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:32:43.315Z",
+    "intent": "Close design-system task",
+    "tool": "factory",
+    "rationale": "5.1 Serve the face with tokens active and hand the user the review sitting.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:33:03.825Z",
+    "intent": "Close workspace task",
+    "tool": "factory",
+    "rationale": "9.2 Gate prints `NOT PROVEN:` for visual quality (live review) and",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:34:10.914Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "1.1 The repro test exists and fails red: `apps/rung-07/test-rung-07.ts`",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:38:22.480Z",
+    "intent": "Close workspace task",
+    "tool": "factory",
+    "rationale": "9.1 Retarget `ui/tests/audit.py` + shell tests: bottom-rail switcher,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:44:01.219Z",
+    "intent": "Close rung-08 task",
+    "tool": "factory",
+    "rationale": "2.1 `apps/rung-08/` ships a prompt corpus (>= 1 prompt naming a",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:44:30.492Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "1.2 The demo document ships in `apps/rung-07/document.ts`: two nodes",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:44:35.610Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "2.1 `apps/rung-07/runtime.ts` journals both devices' edits through the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:44:40.247Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "2.2 Offline is the default: with the server unreachable, a sync",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:44:45.338Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "2.3 LWW is named, never hidden: after both devices sync, the merged",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:44:52.282Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "2.4 The convergence property holds on the demo's streams:",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:44:56.981Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "3.1 Clean merge: A wires the value, B points the position, both",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:45:03.405Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "3.2 Same-field conflict: A and B both wire the value; after both sync,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:49:31.398Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "4.1 The rung app builds and serves mechanically (HTTP 200, host page).",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:55:18.676Z",
+    "intent": "Close media-factory task",
+    "tool": "factory",
+    "rationale": "1.1 The repro test exists and fails red: `apps/media-factory/test-media-factory.ts`",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:58:26.532Z",
+    "intent": "Close rung-08 task",
+    "tool": "factory",
+    "rationale": "2.2 The red-first repro test exists and fails red before the rung",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:58:33.835Z",
+    "intent": "Close rung-08 task",
+    "tool": "factory",
+    "rationale": "3.1 A refused proposal changes zero bytes and names the construct",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:58:41.490Z",
+    "intent": "Close rung-08 task",
+    "tool": "factory",
+    "rationale": "3.2 An accepted proposal journals as ONE `w:\"golem\"` gesture",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:59:01.213Z",
+    "intent": "Close rung-08 task",
+    "tool": "factory",
+    "rationale": "4.1 `emitReactFiles` over the accepted state is deterministic",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:59:10.737Z",
+    "intent": "Close rung-08 task",
+    "tool": "factory",
+    "rationale": "4.2 Reload replays byte-identically and boots clean (T23); the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T18:59:15.629Z",
+    "intent": "Close rung-08 task",
+    "tool": "factory",
+    "rationale": "5.1 The rung app builds and serves mechanically (HTTP 200, host",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:01:13.811Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "4.2 Browser probe recorded as session evidence: two isolated device",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:01:16.775Z",
+    "intent": "Close rung-08 task",
+    "tool": "factory",
+    "rationale": "5.2 The T29 record states which way the discipline gate went",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:02:33.689Z",
+    "intent": "Close rung-07 task",
+    "tool": "factory",
+    "rationale": "5.1 The rung leg is delivered for PM-01 (lane 26 owns `verify.sh`;",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:08:00.000Z",
+    "intent": "PM-02 register fold (late-evening checkpoint merge)",
+    "tool": "register",
+    "rationale": "Fold rung-05/06/07/08 closures, theme storm settlement, durable close, relay concurrency, format-freeze, desktop E2E, auto-sync T20 refusal, media-factory unallocated construction into next/parked/not_proven; append session.log + SESSION.md",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:19:20.566Z",
+    "intent": "Close deploy task",
+    "tool": "factory",
+    "rationale": "1.1 `proposal.md` ships: the four tiers (T0 control plane, T1",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:19:32.109Z",
+    "intent": "Close deploy task",
+    "tool": "factory",
+    "rationale": "2.1 `specs/deploy/spec.md` ships the tier contract: T0–T3 allocation",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:19:47.102Z",
+    "intent": "Close deploy task",
+    "tool": "factory",
+    "rationale": "2.2 **Gate:** the spec names every refusal the build lane must print and",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:19:59.521Z",
+    "intent": "Close deploy task",
+    "tool": "factory",
+    "rationale": "3.1 `tasks.md` names the build lane's slices in order — the T0 image +",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:20:11.098Z",
+    "intent": "Close deploy task",
+    "tool": "factory",
+    "rationale": "3.2 **Gate:** every build slice names its own `Verify:` command and the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:34:58.058Z",
+    "intent": "Close media-factory task",
+    "tool": "factory",
+    "rationale": "1.1 `apps/media-factory/roundtrip.ts` ships the generated-project round-trip",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:35:05.218Z",
+    "intent": "Close media-factory task",
+    "tool": "factory",
+    "rationale": "2.1 `apps/media-factory/stages.ts` ships typed stage metadata and refusal",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:36:35.945Z",
+    "intent": "Close media-factory task",
+    "tool": "factory",
+    "rationale": "3.1 The launch workbench status rail reads the round-trip report: one row",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:37:00.442Z",
+    "intent": "Close media-factory task",
+    "tool": "factory",
+    "rationale": "4.1 DOCS/MEDIA-FACTORY.md records the codec, rights, storage, and throughput",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T19:37:25.242Z",
+    "intent": "Close media-factory task",
+    "tool": "factory",
+    "rationale": "5.1 Serve the media workbench and stop: the served page is handed to the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T21:50:00.000Z",
+    "intent": "register fold (21:45): theme RESOLVED, rung-07/08 + deploy closures, media-factory allocation, PM-01 core/pkg fix, lane 25 sweep 5 findings routed",
+    "tool": "pm-02 (lane 27)",
+    "rationale": "5+ checkpoints accumulated since the evening fold; PM-03 flagged the register as the next service slice; every claim verified against disk before folding",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T22:00:00.000Z",
+    "intent": "Shape the model-assisted building contract",
+    "tool": "apply_patch",
+    "rationale": "Make the model contract the sole executable product truth for the next wedge and separate tape evidence from live-provider evidence",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T22:15:00.000Z",
+    "intent": "Correct factory to twelve agents and headless verification",
+    "tool": "apply_patch",
+    "rationale": "Make future specs implementation-ready, remove lane ownership collisions, and reserve GUI/MCP verification for explicit user review",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T22:10:32.063Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "4.1 `apps/rung-11/test.ts` exists and fails red against the missing",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T22:10:33.204Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "4.2 The review loop shell: propose -> review -> offer fix -> accept |",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T22:10:34.379Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "4.3 The offered fix is a typed proposal validated WHOLE by the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T22:10:35.540Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "4.4 The first eval suite: the rung-08 whole-app proposal reviewed",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T22:10:36.689Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "4.5 The whole exchange is reconstructable from the log alone: what",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T22:10:37.556Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "4.6 The rung app builds and hosts mechanically (HTTP 200, host page);",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T22:10:38.427Z",
+    "intent": "Close rung-11 task",
+    "tool": "factory",
+    "rationale": "4.7 The eval-suite leg is delivered for PM-01 (the suite runs its own",
+    "result_code": "0"
   }
 ]

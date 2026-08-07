@@ -1,0 +1,26 @@
+{
+  "lane": "agent-10",
+  "mission": "Record checkpoints and state; never invent implementation claims",
+  "cap": 150000,
+  "sessions": [
+    {
+      "date": "2026-08-07",
+      "slice": "rung-09 proposal (first slice; spec + tasks are next slices)",
+      "result": "PASS",
+      "gate": "bash -lc 'test -f openspec/changes/rung-09/proposal.md && grep -q \"layout solved\" openspec/changes/rung-09/proposal.md && grep -q \"rung09_constraint_kind\" openspec/changes/rung-09/proposal.md && grep -q \"## Open questions\" openspec/changes/rung-09/proposal.md && grep -q \"## What closes it\" openspec/changes/rung-09/proposal.md' — plus node tasks/swarm/check-swarm.mjs PASS (no drift)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "proposal.md landed (122 lines) mirroring rung-11/12 byte-for-byte in structure (Status/Why/refuses/gate/open questions/closes). Contract quoted verbatim from APP-LADDER rung 09: 'layout solved deterministically per projection; constraint refusals named'; doctrine grounded in VISION-A4 matrices law (constraints are events, solver cold, matrices derived), T14 (layout belongs to the IR), T30 (projections), T10 (expr trees as layout rules), T12 (LWW), T28 (Clojure lab solver prototype as R&D venue). Refusals named: rung09_constraint_kind, rung09_solved_geometry, rung09_layout_unsolvable, rung09_physics. Open questions: solver home (rec. core Rust, 0.8), rung closed set (ladder's three kinds, 0.8), under-determined defaults (0.7), theme-node interaction (rec. not required, 0.9). openspec validate fails identically to rung-07/08/10/11/12 (pre-existing house convention, proposal-only dirs)."
+    },
+    {
+      "date": "2026-08-07",
+      "slice": "rung-09 spec + tasks (lane completion)",
+      "result": "PASS",
+      "gate": "6/6 tasks closed via pnpm factory (2.1-2.3 spec, 3.1-3.2 tasks; 1.1 was the prior session's proposal)",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "specs/roundtrip/spec.md landed: the constraint document (closed set equal/proportional/min-max as ordinary integer fields, no new event kind), the cold solver (deterministic per projection, i64-only, never journals, T30 derived geometry), 8 named refusals (constraint_kind, solved_geometry, layout_unsolvable, physics, orphan_constraint, constraint_on_constraint, underdetermined, unregistered_source), 8 round-trip gate clauses, emit clause (CSS derived from solve). tasks.md names the build lane's slices in order (grammar gate, solver, refusals, emit, red-first ts/test-rung-09.ts, T23 clean boot, leg.sh + PM-01 hand-off). Lane 10 spec-only mission COMPLETE: proposal + spec + tasks all closed. The build lane starts from this frozen contract."
+    }
+  ],
+  "open_slice": false
+}

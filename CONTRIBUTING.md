@@ -49,6 +49,42 @@ A release is derived, never authored: semantic-release reads the commits on
 commits never release. `feat`/`fix` on `main` always do — one issue, one PR,
 one release entry.
 
+## The message itself
+
+A commit is the release note and the history. It says what was worked, not
+how. One slice per commit: one issue, one worktree, one PR, one message.
+
+**Subject — `type(scope): what was worked`**
+
+- Say what was worked as the outcome, not the mechanics: `feat(canvas):
+  gesture, timing and view shell`, never `feat(canvas): add pointerdown
+  handler, refactor render loop`.
+- The scope is the layer that changed: `core`, `relay`, `canvas`, `verbs`,
+  `golem`, `gate`, ... — a name the next session can find.
+- One slice. Two ideas in a subject is two commits or a too-big scope.
+- ≤ 72 characters, lowercase after the colon, no trailing period. commitlint
+  enforces all three.
+
+| Subject | Verdict |
+|---|---|
+| `feat(relay): relay server, launch app, markup and svelte/vue adapters` | the standard |
+| `feat(relay): add express server, install deps, wire CORS` | mechanics, not work |
+| `fix(parse): torn tail refuses instead of panicking` | the defect and the behavior |
+| `fix(parse): change condition to != null` | how, not what |
+
+**Body — only when the subject is not enough**
+
+- The why: the falsifiable claim the commit makes true, its derivation
+  (CLAUDE.md §12). `NOT PROVEN` lines ride in the body beside the green claim
+  (CLAUDE.md §11).
+- Mechanics, file lists, and diff recaps are not content. The diff is the
+  diff. If the subject covers the slice, the body is empty.
+- Blank line before the body, wrapped at 72 — commitlint enforces both.
+
+The body of `a24fa8a` earned its lines: the surface stack was one slice too
+big for a subject alone. A body that restates the subject in longer words is
+noise and is deleted.
+
 ## Issues
 
 - **Bug**: repro-first (issue template). The failing repro ships with the
@@ -61,8 +97,10 @@ one release entry.
 
 ## Agents
 
-- Agents never commit or stage in attended sessions. They leave the tree
-  dirty and say what changed; committing is the user's act (CLAUDE.md §7).
+- Agents commit a closed phase themselves when its gates are green on a
+  settled tree — one phase, one commit, per `DOCS/GIT-PROTOCOL.md` (T38).
+  Otherwise they never commit or stage in attended sessions; committing is
+  the user's act (CLAUDE.md §7).
 - A claim a gate did not run is printed `NOT PROVEN` in the same breath
   (CLAUDE.md §11).
 - One slice per session: failing repro, smallest fix, same repro green,

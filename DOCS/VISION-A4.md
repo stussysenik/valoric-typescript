@@ -62,6 +62,12 @@ proves it on disk.
 - The **agentic software factory**: design consultation and creation, remote, at any
   time, with the human's mood and energy as the scheduling constraint. The farm works
   while the human sleeps; the human engages when sharp. This is the 24/7 Pentagram.
+- **The behavioral contract:** the farm receives a named need, creates a bounded work
+  order, proposes against a named document head, runs its gates, and returns a review
+  packet. It may prepare work while the user is away, but it never silently publishes,
+  spends uncapped budget, changes protected decisions, or destroys history. `NOT BUILT`
+  until queue durability, idempotent retries, cancellation, cost accounting, and a real
+  return-to-review behavior are proven.
 - **Quality is gate-shaped, not hand-shaped:** every lane ships with its provisioned
   eval suite the way every `verify.sh` leg ships with its test. A green gate beside an
   honest `NOT PROVEN` is worth more than a green gate that implies more than it tested.
@@ -82,7 +88,9 @@ proves it on disk.
   assets, CAD (STEP/DWG), Unreal scenes as venues. Hard limit: up to ~50k LOC / ~400
   files / ~200 components per import. Every unmappable construct is a named refusal.
   Every studio's codebase is a patient; the patient's mouth is the market.
-- **Emit lanes:** react, flutter, svelte, vue (built); game lane via Haxe → Lua/Unreal;
+- **Emit lanes:** react, flutter, svelte, vue (built); game lane via Haxe (rung 12 built —
+  deterministic target-blind emit, gate-green 4.1–4.6; OpenFL-on-HTML5 run and the
+  visual verdict NOT PROVEN — user gates; Haxe → Lua/Unreal `NOT BUILT`, ladder wins);
   Apple lane via App Intents (the farm's hands inside the OS); commerce lane of
   rendered, unreal-class sites; CAD/BIM viewports for architects and engineers.
 - **Every output is a function call:** artifacts are typed contracts with versioned
@@ -100,6 +108,15 @@ proves it on disk.
   like the web. You don't donate money; you donate the machine that makes creation
   free.
 
+### Economic hard lint
+
+The tier names are a hypothesis, not revenue evidence. Before expanding venues, the
+factory must name the first paying wedge, the value event that causes payment, the unit
+that is metered, the provider-cost ceiling, and the expected gross-margin floor. The
+first experiment should test whether a user pays for a completed artifact, reliable
+overnight progress, or expert judgment. `NOT PROVEN` until a real user completes and
+repeats one of those value events.
+
 ## 7. The discipline (unchanged from the law)
 
 - TypeScript + Rust, closed set for the core (T1, amended by contract per T24).
@@ -115,8 +132,10 @@ proves it on disk.
 
 The paper is done when every `NOT BUILT` above is struck by a gate in `verify.sh`, and
 the tree answers the falsifiable form: *an edit made in any verb is the same event on
-the same log, and the other two see it immediately.* Until then, this paper is the
-check: every session works toward it, and nothing ships that fights it.
+the same log, and the other two see it immediately.* The factory is not commercially
+proven by internal gates alone: one named user must complete, repeat, and pay for a
+value event, with queue reliability and gross-margin evidence. Until then, this paper
+is the check: every session works toward it, and nothing ships that fights it.
 
 **The decade closes with the sentence this paper opens with — proposed, typed, judged,
 shipped, by one document and a factory that never sleeps.**

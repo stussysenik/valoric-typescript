@@ -5,3 +5,5 @@ dist/
 *.log
 !tasks/session.log
 .DS_Store
+
+src-tauri/evidence-*
