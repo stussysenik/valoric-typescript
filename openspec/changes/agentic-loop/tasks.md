@@ -23,19 +23,19 @@ planning).
 
 ## 2. corpus-journal — one record per generation and per reveal (batch 1)
 
-- [ ] 2.1 `tasks/corpus/test-journal.mjs` exists and fails red against
+- [x] 2.1 `tasks/corpus/test-journal.mjs` exists and fails red against
       the missing module: it names the lane, imports `journal.mjs`, and
       maps every round-trip clause in
       `specs/corpus-journal/spec.md` to an assertion (kind fields,
       mechanism-or-refusal, byte determinism, counts agree).
   - Verify: `bash -lc 'test -f tasks/corpus/test-journal.mjs && grep -q "corpus-journal" tasks/corpus/test-journal.mjs && grep -q "journal.mjs" tasks/corpus/test-journal.mjs'`
-- [ ] 2.2 `tasks/corpus/journal.mjs` ships the journal: one deterministic
+- [x] 2.2 `tasks/corpus/journal.mjs` ships the journal: one deterministic
       record per generation (`gateResult`, named refusals, `userVerdict`
       with `pending` default, counts, model, archetype) and per reveal
       (claim + `mechanism`), the refusals `loop_unmechanized` /
       `loop_unknown_kind` / `loop_unreadable`, and idempotent append.
   - Verify: `node --test tasks/corpus/test-journal.mjs`
-- [ ] 2.3 **Gate:** the round trip holds — every record parses back to
+- [x] 2.3 **Gate:** the round trip holds — every record parses back to
       identical bytes and the counts agree; a reveal with no mechanism
       refuses with zero bytes.
   - Verify: `bash -lc 'grep -q "loop_unmechanized" tasks/corpus/journal.mjs && grep -q "userVerdict" tasks/corpus/journal.mjs'`
