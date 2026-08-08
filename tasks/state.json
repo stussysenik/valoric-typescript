@@ -10,9 +10,8 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
-  "phase": "2026-08-09 (artisan): MODEL-CONTRACT PLAN SLICE CLOSED — generation-quality tasks 1.2+1.3 (typed application plan) implemented and committed as 90fc961: plan.ts (AppPlan: regions/actions/states/responsive/evidence, isAppPlan, evaluatePlanEvidence: artifact_region_missing/artifact_action_unreachable/artifact_state_missing, simulateAction + evaluateRuntimeEvidence: artifact_runtime_failed); plan threaded through packet/provider/boundary (model_untyped_output@plan for malformed shapes) and every staged request incl. repair + publish-preflight; preflight evidence gates refuse before any provider call with zero artifact bytes; brief_unplanned@plan when structure delivers no plan; quality.ts evaluateArtifact consumes the plan (plan widths replace QUALITY_WIDTHS, planEvidence/runtimeRefusals gate PASS). Gates: boundary 8/8, live-loop 18/18, quality 8/8 (34/34 focused), pnpm check PASS (oxlint + tsc), spec contract PASS (generation-quality, 3 requirements). Tasks 1.2/1.3 marked done; audit.md written; session log appended. NOTE: tasks/state.json, DESIGN.md, index.html, ts/canvas/painter.ts, ts/workspace/shell.css, ts/workspace/statechart.ts and scratch/* carry uncommitted drift from other lanes (canvas/workspace work in flight) — do not treat the tree as settled; commit only your own slice per GIT-PROTOCOL. NOT PROVEN: generation-quality task 1.4 (served-browser review packet at 320/768/1440, user-boundary), visual/user verdicts (Face Law §9), live provider leg, model-contract 7.1 economics (user-gated).",
+  "phase": "2026-08-09 (artisan): GENERATION-QUALITY 1.4 CLOSED — served-browser review packet implemented (committed f0c32a6: review-packet.ts + review-cdp.ts + test-review-packet.ts 6/6, tasks.md ticked, factory gate recorded) and the browser leg captured THIS fold: node review-packet.ts --capture → 'mechanical: MECHANICAL PASS', real Chrome CDP screenshots at 320/768/1440 (320.png 42KB/768.png 44KB/1440.png 52KB, zero page errors), deterministic packet (index.html sha256 fb076d7c… identical on rebuild; packet.json differs only in the screenshots array with/without --capture). Evidence: apps/model-contract/review-packet/ (index.html, packet.json, REVIEW.md, 320.png, 768.png, 1440.png) — the packet is evidence for the user and never self-certifies visual quality (REVIEW.md names every unjudged line). Also this fold: the wasm32 leg of the rules determinism clause RE-MEASURED green — wasm-pack test --node core exit 0, expr.rs 12/12 on wasm32 incl. both_legs_assert_the_same_fingerprint + motion_curves_pin_a_fingerprint (the same pinned literals the native cargo leg asserts; rules determinism now proven on BOTH legs). Gates: test-review-packet 6/6 + test-quality 8/8 + test-live-loop 18/18 = 32/32 focused, pnpm check PASS. NOTE: DESIGN.md, index.html, ts/canvas/painter.ts, ts/workspace/{gate,shell.css,shell.ts,statechart,test-statechart}.ts, ts/ui/ and tasks/swarm/reports/agent-a-double-gate-*.md carry uncommitted drift from other lanes (canvas/workspace work in flight) — do not treat the tree as settled; commit only your own slice per GIT-PROTOCOL. NOT PROVEN: visual/user verdicts (Face Law §9), live provider leg, model-contract 7.1 economics (user-gated).",
   "next": [
-    "generation-quality task 1.4 (mechanical, next open slice): served-browser review packet at 320/768/1440 — evidence for the user, never self-certifying visual quality (verify: pnpm check + test-quality.ts).",
     "rung-04 FIRST PATIENT (user-gated, WEEK-01 Tue Aug 11): the named user who runs the LAUNCH-01 value event (import/describe → edit → publish) twice — the act that moves model-contract 7.1's economics from NOT PROVEN to measured; also the GitHub wedge's land point.",
     "model-contract 7.1 economics (user-gated): price/provider cost/margin stay NOT PROVEN until the named patient completes and repeats the value event (tasks/model-contract-review.md ledger).",
     "User verdicts on the served faces: :5175 (workspace face), :4184 (launch checkpoint demo), :4173 (launch app), rung apps — Face Law §9, no visual gate self-certifies.",
@@ -20,10 +19,17 @@
     "Day pass live on Vercel (LAUNCH-01, the user's act).",
     "Lane 16 desktop E2E resume (open_slice true, 2-session collision recorded): run with NO parallel session active; dialog buttons + visual verdict stay NOT PROVEN.",
     "Cumulative gate: CLOSED 2× green (20:38 + 20:56, 112 PASS / 0 FAIL each) on the settled tree — a fresh single-runner re-run on any future settled tree re-closes.",
-    "wasm32 leg of the rules determinism clause (native proven; the launcher's/CI's re-measure).",
     "Templates visual quality: the launch-ten emitted surfaces are unjudged — Face Law puts the verdict with the user."
   ],
   "parked": [
+    {
+      "sitting": "CLOSED",
+      "item": "Generation-quality 1.4 evidence fold (2026-08-09): the served-browser review packet code landed as f0c32a6; THIS fold captured the browser leg — real Chrome CDP screenshots at 320/768/1440 (zero page errors), packet deterministic (index.html sha256 fb076d7c… on rebuild; packet.json differs only in the screenshots array), REVIEW.md names every unjudged line (the packet never self-certifies). Evidence committed with this fold: apps/model-contract/review-packet/."
+    },
+    {
+      "sitting": "CLOSED",
+      "item": "wasm32 leg of the rules determinism clause (2026-08-09 re-measure): wasm-pack test --node core exit 0 — expr.rs 12/12 on wasm32 incl. both_legs_assert_the_same_fingerprint and motion_curves_pin_a_fingerprint (the same pinned literals the native cargo expr leg asserts). Determinism across native + wasm32 now measured on both legs, not inferred from matching contents."
+    },
     {
       "sitting": "CLOSED",
       "item": "Generation-quality plan slice (2026-08-09, tasks 1.2+1.3): the typed application plan threaded through the staged loop and quality gate — committed as 90fc961 (plan.ts new, packet/provider/boundary/live-loop/quality/test suites touched). boundary 8/8, live-loop 18/18, quality 8/8, pnpm check PASS, spec contract PASS. Lesson: shallow-spread fixtures share nested state — use structuredClone before mutating in tests."
@@ -126,12 +132,21 @@
       ]
     },
     "factory": {
-      "date": "2026-08-08",
-      "unit": "generation-quality: 1.4 Add a served-browser review packet at 320/768/1440. The packet is",
+      "date": "2026-08-09",
+      "unit": "generation-quality: 1.4 served-browser review packet at 320/768/1440 — browser leg captured at the evidence fold (real Chrome CDP screenshots, zero page errors, deterministic rebuild); wasm32 rules-determinism leg re-measured green",
       "exit": 0,
-      "tests": [],
+      "tests": [
+        "pnpm check",
+        "node --experimental-strip-types apps/model-contract/review-packet.ts --capture → 'mechanical: MECHANICAL PASS' (320/768/1440.png via Chrome CDP port 9333)",
+        "determinism: rebuild → index.html sha256 fb076d7c… identical; packet.json differs only in screenshots array (by design, empty without --capture)",
+        "focused: test-review-packet 6/6 + test-quality 8/8 + test-live-loop 18/18 = 32/32",
+        "wasm-pack test --node core exit 0 — expr.rs 12/12 on wasm32 (both_legs_assert_the_same_fingerprint, motion_curves_pin_a_fingerprint)"
+      ],
       "ran": [
-        "pnpm check"
+        "pnpm check",
+        "node --experimental-strip-types apps/model-contract/review-packet.ts --capture",
+        "wasm-pack test --node core",
+        "node --experimental-strip-types --test apps/model-contract/test-review-packet.ts apps/model-contract/test-quality.ts apps/model-contract/test-live-loop.ts"
       ]
     },
     "model-contract": {

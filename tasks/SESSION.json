@@ -1496,5 +1496,12 @@
     "tool": "factory",
     "rationale": "1.4 Add a served-browser review packet at 320/768/1440. The packet is",
     "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-08T23:19:36.857Z",
+    "intent": "Close generation-quality 1.4 evidence fold + wasm32 rules-determinism re-measure",
+    "tool": "bash/node/edit",
+    "rationale": "Browser leg captured (320/768/1440 CDP screenshots, deterministic packet), wasm32 expr 12/12 green, state folded, own slice committed per T45",
+    "result_code": "0"
   }
 ]

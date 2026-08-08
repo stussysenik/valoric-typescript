@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valoric review packet — landing-06</title>
+<style>
+:root {
+  --bg: #0e0e10; --surface: #17171c; --surface2: #1f1f26;
+  --border: #2c2c35; --borderStrong: #3a3a45;
+  --text: #ededf0; --textDim: #9a9aa6; --textFaint: #63636e;
+  --accent: #5c7cff; --danger: #ff5c5c;
+  --type-label: 12px; --type-body: 13px; --type-caption: 11px;
+  --sp-4: 4px; --sp-8: 8px; --sp-12: 12px; --sp-16: 16px; --sp-24: 24px;
+  --radius-card: 4px; --stroke-hairline: 1px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--type-body) ui-monospace, SFMono-Regular, Menlo, monospace; }
+main { padding: var(--sp-16); }
+header { border: var(--stroke-hairline) solid var(--border); border-radius: var(--radius-card); padding: var(--sp-12); background: var(--surface); }
+h1 { font-size: var(--type-body); margin: 0 0 var(--sp-8); text-transform: uppercase; letter-spacing: 0.08em; color: var(--textDim); }
+.verdict { color: var(--accent); }
+.verdict.fail { color: var(--danger); }
+.not-proven { color: var(--textFaint); margin: var(--sp-8) 0 0; font-size: var(--type-caption); }
+canvas { display: block; width: 100%; margin-top: var(--sp-12); background: var(--bg); border: var(--stroke-hairline) solid var(--border); border-radius: var(--radius-card); }
+.evidence { margin-top: var(--sp-12); display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--sp-64), 1fr)); gap: var(--sp-8); }
+.panel { border: var(--stroke-hairline) solid var(--border); border-radius: var(--radius-card); padding: var(--sp-8); background: var(--surface); font-size: var(--type-caption); color: var(--textDim); }
+.panel strong { display: block; margin-bottom: var(--sp-4); color: var(--textFaint); font-size: var(--type-label); }
+.refusal { color: var(--danger); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>served-browser review packet — landing-06</h1>
+    <span class="verdict">MECHANICAL PASS</span>
+    <p class="not-proven">visual verdict at 320/768/1440 is the user's (Face Law §9)<br>copy quality and human usefulness are the user's<br>this packet captures evidence; it never self-certifies visual quality</p>
+  </header>
+  <canvas id="surface" height="120"></canvas>
+  <section class="evidence">
+    <div class="panel"><strong>RESPONSIVE</strong><div>320px: solves</div><div>768px: solves</div><div>1440px: solves</div></div>
+    <div class="panel"><strong>INTERACTION</strong><div>a click on btn/order lights shop.ordered through wire:btn/order.pressed->shop.ordered</div></div>
+    <div class="panel"><strong>PLAN</strong><div>regions · actions · states evidenced</div></div>
+    <div class="panel"><strong>RUNTIME</strong><div>wires resolve · actions fire</div></div>
+    
+  </section>
+</main>
+<script>
+const PALETTE = { bg: "#0e0e10", surface2: "#1f1f26", border: "#2c2c35", text: "#ededf0", textDim: "#9a9aa6", textFaint: "#63636e", accent: "#5c7cff" };
+const WIDTHS = [320,768,1440];
+const SCENES = [{"width":320,"boxes":[{"path":"btn/order","x":40,"y":180,"w":200,"h":40,"label":"btn/order · pressed 0","action":true},{"path":"shop","x":20,"y":40,"w":280,"h":120,"label":"shop · hours 9 · ordered 0","action":false}],"refusal":null},{"width":768,"boxes":[{"path":"btn/order","x":40,"y":180,"w":200,"h":40,"label":"btn/order · pressed 0","action":true},{"path":"shop","x":40,"y":40,"w":280,"h":120,"label":"shop · hours 9 · ordered 0","action":false}],"refusal":null},{"width":1440,"boxes":[{"path":"btn/order","x":40,"y":180,"w":200,"h":40,"label":"btn/order · pressed 0","action":true},{"path":"shop","x":40,"y":40,"w":280,"h":120,"label":"shop · hours 9 · ordered 0","action":false}],"refusal":null}];
+const canvas = document.getElementById('surface');
+const ctx = canvas.getContext('2d');
+function draw() {
+  const width = Math.max(1, window.innerWidth);
+  const scene = SCENES.reduce((best, candidate) => Math.abs(candidate.width - width) < Math.abs(best.width - width) ? candidate : best, SCENES[0]);
+  canvas.width = width;
+  const projected = scene && scene.refusal === null ? scene : null;
+  canvas.height = projected ? projected.boxes.reduce((max, b) => Math.max(max, b.y + b.h), 0) + 40 : 120;
+  ctx.fillStyle = PALETTE.bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!projected) { ctx.fillStyle = PALETTE.textFaint; ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText('no responsive projection at this width', 12, 20); return; }
+  ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+  for (const box of projected.boxes) {
+    ctx.fillStyle = PALETTE.surface2;
+    ctx.fillRect(box.x, box.y, box.w, box.h);
+    ctx.strokeStyle = box.action ? PALETTE.accent : PALETTE.border;
+    ctx.lineWidth = box.action ? 2 : 1;
+    ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+    ctx.fillStyle = box.action ? PALETTE.accent : PALETTE.text;
+    ctx.fillText(box.label, box.x + 8, box.y + 16);
+  }
+}
+draw();
+window.addEventListener('resize', draw);
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "kind": "served-browser-review-packet",
+  "projectId": "landing-06",
+  "widths": [
+    320,
+    768,
+    1440
+  ],
+  "surface": {
+    "file": "index.html",
+    "bytes": 5131,
+    "sha256": "fb076d7c695423309b0c4ab6d58a4d83e859f1048b4fd33cc081cd7d70749266"
+  },
+  "mechanical": {
+    "structure": true,
+    "planEvidence": [],
+    "runtimeRefusals": [],
+    "widths": {
+      "320": "ok",
+      "768": "ok",
+      "1440": "ok"
+    },
+    "interaction": {
+      "works": true,
+      "detail": "a click on btn/order lights shop.ordered through wire:btn/order.pressed->shop.ordered"
+    },
+    "publishDeterministic": true,
+    "reopenFolds": true
+  },
+  "screenshots": [],
+  "pageErrors": [],
+  "verdict": "MECHANICAL PASS",
+  "notProven": [
+    "visual verdict at 320/768/1440 is the user's (Face Law §9)",
+    "copy quality and human usefulness are the user's",
+    "this packet captures evidence; it never self-certifies visual quality"
+  ]
+}
