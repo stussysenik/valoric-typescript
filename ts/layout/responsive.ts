@@ -18,6 +18,8 @@ interface Constraint {
   readonly insetR: number;
 }
 
+const CONSTRAINT_FIELDS = new Set(['min_w', 'max_w', 'inset_l', 'inset_r']);
+
 function integer(fields: Readonly<Record<string, number>>, name: string, fallback: number): number | null {
   const value = fields[name] ?? fallback;
   return Number.isInteger(value) && value >= 0 ? value : null;
@@ -29,6 +31,9 @@ function constraints(state: State): readonly Constraint[] | LayoutRefusal {
     if (!path.startsWith('layout:')) continue;
     const target = path.slice(7);
     if (target === '') return { rule: 'layout_constraint_malformed', path };
+    if (Object.keys(fields).some((field) => !CONSTRAINT_FIELDS.has(field))) {
+      return { rule: 'layout_constraint_malformed', path };
+    }
     const minW = integer(fields, 'min_w', 1);
     const maxW = integer(fields, 'max_w', Number.MAX_SAFE_INTEGER);
     const insetL = integer(fields, 'inset_l', 0);
@@ -58,6 +63,15 @@ export function resolveResponsiveScene(scene: Scene, state: State, width: number
   const parsed = constraints(state);
   if ('rule' in parsed) return { kind: 'refusal', refusal: parsed };
   const byPath = new Map(parsed.map((constraint) => [constraint.path, constraint]));
+  const scenePaths = new Set(scene.boxes.map((box) => box.path));
+  for (const constraint of parsed) {
+    if (!scenePaths.has(constraint.path)) {
+      return {
+        kind: 'refusal',
+        refusal: { rule: 'layout_constraint_malformed', path: `layout:${constraint.path}` },
+      };
+    }
+  }
   const boxes: DrawableBox[] = [];
   for (const box of scene.boxes) {
     const constraint = byPath.get(box.path);

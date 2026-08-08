@@ -35,6 +35,30 @@ test('unsatisfiable responsive constraints return a named refusal instead of cli
   });
 });
 
+test('orphan responsive constraints refuse instead of being silently ignored', () => {
+  const result = renderResponsiveScene({
+    'box/card': { x: 0, y: 0, w: 100, h: 100 },
+    'layout:box/missing': { min_w: 100 },
+  }, 320);
+
+  assert.deepEqual(result, {
+    kind: 'refusal',
+    refusal: { rule: 'layout_constraint_malformed', path: 'layout:box/missing' },
+  });
+});
+
+test('unknown responsive fields refuse instead of disappearing from the projection', () => {
+  const result = renderResponsiveScene({
+    'box/card': { x: 0, y: 0, w: 100, h: 100 },
+    'layout:box/card': { min_w: 100, gap: 8 },
+  }, 320);
+
+  assert.deepEqual(result, {
+    kind: 'refusal',
+    refusal: { rule: 'layout_constraint_malformed', path: 'layout:box/card' },
+  });
+});
+
 test('the same canonical state resolves identically for target adapters', () => {
   const react = renderResponsiveScene(state, 768);
   const flutter = renderResponsiveScene(state, 768);

@@ -71,3 +71,29 @@ test('projects: ids are readable and unique at the MVP scale', () => {
   assert.match(a, /^p-[0-9a-z]+-[0-9a-z]+$/, 'time base + short random tail');
   assert.notEqual(a, b);
 });
+
+test('projects: a rejecting store NEVER throws into the UI — the act settles in memory, the refusal is named (the sweep-9 FINDING-1 class on the write path)', () => {
+  const backing = storage();
+  const original = backing.setItem;
+  backing.setItem = () => {
+    throw new Error('quota exceeded');
+  };
+  backing.removeItem = () => {
+    throw new Error('remove failed');
+  };
+  const store = projectStore(backing);
+  const project = store.create('one');
+  assert.equal(project.name, 'one', 'the act returns its project');
+  assert.deepEqual(store.list(), [project], 'the in-memory list is authoritative');
+  assert.equal(store.writeRefusal(), 'projects_write_failed', 'the refusal is named');
+  store.rename(project.id, 'two');
+  assert.deepEqual(store.list(), [{ id: project.id, name: 'two' }], 'rename settles in memory too');
+  store.remove(project.id);
+  assert.deepEqual(store.list(), [], 'remove settles in memory too');
+  assert.equal(store.writeRefusal(), 'projects_write_failed', 'the refusal stays named');
+  backing.setItem = original;
+  const again = store.create('recovered');
+  assert.equal(store.writeRefusal(), null, 'the next settled write clears the refusal');
+  assert.deepEqual(store.list(), [again], 'the settled in-memory list is written through on the next act');
+  assert.deepEqual(JSON.parse(backing.getItem(PROJECTS_KEY) ?? '[]'), [{ id: again.id, name: 'recovered' }], 'the disk snapshot catches up');
+});

@@ -858,3 +858,12 @@ Not committed: CLAUDE.md §7 — the tree is dirty and the commit is the user's 
 - Collided with the venue wave on rung-13 (and two other artisan sessions did the same on 13/14/16); yielded all four lanes per the three-writer lesson. The wave landed: rung-13 13/13, rung-14 12/12 (DECISION.md names the geometry extension), rung-15 16/16, rung-16 12/12; factory closed all 32 venue tasks — venues is FULLY CLOSED.
 - PM-01: wired the four venue legs + templates/leg.sh into verify.sh (audit-11 deduped a double-writer duplicate). Fixed agent-09's stranded PARTIAL budget checkpoint (open_slice:true per the register's resume contract).
 - CUMULATIVE RE-MEASURE: ./verify.sh EXIT 0, 161 PASS/PROVED lines — the first green with the venues wired and the first with the templates depth gate. verify: PASS bounded by the NOT PROVEN list.
+
+## 2026-08-08 03:30 — night loop session phase 1: cumulative verify gate green, phased commit
+
+- Re-measured cumulative `./verify.sh` on the settled tree: exit 0 (159 PASS/PROVED lines). All venue legs (13-16) and templates depth gate passed clean.
+- Ran `pnpm check`: 0 warnings, 0 errors (oxlint + tsc clean).
+- Reconciled templates PM-03 dual-design: removed stale unreferenced `templates/hero-01/` and `openspec/changes/templates/specs/template/` directories, consolidating on one canonical spec dir (`specs/templates/spec.md`) and one closed registry (`templates/registry.ts`).
+- Verified responsive layout suite (`ts/test-responsive.ts` 5/5) across 320px, 768px, 1440px viewports with named refusals.
+- Verified workspace suite (`ts/workspace/test-*.ts` 49/49) across all statechart, scan, and workspace gate checks.
+- Phased commit per T38 protocol: committed all phase changes in two commits (`961fd45` and `807a234`).

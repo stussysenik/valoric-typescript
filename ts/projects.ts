@@ -16,12 +16,22 @@ export interface ProjectStore {
   lastOpen(): string | null;
   remember(id: string): void;
   docKey(id: string): string;
+  /** The last storage write refusal, or null when the last act settled. */
+  writeRefusal(): string | null;
 }
 
 /** The list key, the last-open key, and the per-document key prefix. */
 export const PROJECTS_KEY = 'valoric:projects';
 export const LAST_KEY = 'valoric:last';
 export const DOC_PREFIX = 'valoric:doc:';
+
+/** The one named refusal of the project chrome: a storage write that throws
+ * (quota, private mode, a Tauri invoke error) never escapes into the UI —
+ * the act settles in the in-memory list, the disk keeps its last settled
+ * snapshot, and the next settled write retries the full list (each act
+ * writes the whole list). The read side of the same law already refuses as
+ * `[]` (the sweep-9 FINDING-1 fix, parseList). */
+export const PROJECTS_WRITE_FAILED = 'projects_write_failed';
 
 /** A fresh id needs no collision machinery at the MVP scale: time base + a
  * short random tail, both readable in a debugger. */
@@ -57,41 +67,66 @@ function parseList(raw: string | null): Project[] {
  * a fake in the gate). A corrupt list reads as empty — the project list is
  * chrome, not the document; a corrupt list must not crash the app. Removing a
  * project removes its document: a removed project must not leave its log
- * behind on disk. */
+ * behind on disk. A write that throws is the same crash class refused by
+ * name: the in-memory list is authoritative for the session, the disk keeps
+ * its settled snapshot, the next settled act retries the whole list. */
 export function projectStore(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = globalThis.localStorage): ProjectStore {
-  const writeList = (projects: readonly Project[]): void => {
-    storage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+  let projects: Project[] | null = null;
+  let refusal: string | null = null;
+
+  const list = (): Project[] => (projects ??= parseList(storage.getItem(PROJECTS_KEY)));
+
+  const writeList = (next: Project[]): void => {
+    projects = next;
+    try {
+      storage.setItem(PROJECTS_KEY, JSON.stringify(next));
+      refusal = null;
+    } catch {
+      refusal = PROJECTS_WRITE_FAILED;
+    }
+  };
+
+  const guard = (act: () => void): void => {
+    try {
+      act();
+      refusal = null;
+    } catch {
+      refusal = PROJECTS_WRITE_FAILED;
+    }
   };
 
   return {
-    list: () => parseList(storage.getItem(PROJECTS_KEY)),
+    list,
 
     create: (name) => {
       const project: Project = { id: newId(), name };
-      writeList([...parseList(storage.getItem(PROJECTS_KEY)), project]);
+      writeList([...list(), project]);
       return project;
     },
 
     rename: (id, name) => {
-      const projects = parseList(storage.getItem(PROJECTS_KEY)).map((p) =>
+      writeList(list().map((p) =>
         p.id === id ? Object.assign({}, p, { name }) : p,
-      );
-      writeList(projects);
+      ));
     },
 
     remove: (id) => {
-      writeList(parseList(storage.getItem(PROJECTS_KEY)).filter((p) => p.id !== id));
-      if (lastOpen(storage) === id) storage.setItem(LAST_KEY, '');
-      storage.removeItem(`${DOC_PREFIX}${id}`);
+      writeList(list().filter((p) => p.id !== id));
+      if (lastOpen(storage) === id) {
+        guard(() => storage.setItem(LAST_KEY, ''));
+      }
+      guard(() => storage.removeItem(`${DOC_PREFIX}${id}`));
     },
 
     lastOpen: () => lastOpen(storage),
 
     remember: (id) => {
-      storage.setItem(LAST_KEY, id);
+      guard(() => storage.setItem(LAST_KEY, id));
     },
 
     docKey: (id) => `${DOC_PREFIX}${id}`,
+
+    writeRefusal: () => refusal,
   };
 }
 
