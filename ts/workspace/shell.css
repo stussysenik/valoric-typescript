@@ -140,7 +140,7 @@
   --wb-bezel-phone-radius: 12px;
   --wb-bezel-tablet-color: #8C8C8C;
   --wb-bezel-tablet-radius: 8px;
-  --wb-ctl: 24px;
+  --wb-ctl: 28px;
   --wb-frame-desktop-h: 900px;
   --wb-frame-desktop-w: 1440px;
   --wb-frame-phone-h: 812px;
@@ -149,22 +149,22 @@
   --wb-frame-tablet-w: 834px;
   --wb-gutter: 24px;
   --wb-margin-page: 24px;
-  --wb-margin-panel: 8px;
+  --wb-margin-panel: 16px;
   --wb-page-design-panel1: 240px;
   --wb-page-design-panel2: 240px;
-  --wb-page-design-toolbar: 40px;
+  --wb-page-design-toolbar: 48px;
   --wb-page-logic-panel1: 240px;
   --wb-page-logic-panel2: 240px;
-  --wb-page-logic-toolbar: 40px;
+  --wb-page-logic-toolbar: 48px;
   --wb-page-motion-panel1: 240px;
   --wb-page-motion-panel2: 240px;
-  --wb-page-motion-toolbar: 40px;
-  --wb-panel-title-row: 24px;
+  --wb-page-motion-toolbar: 48px;
+  --wb-panel-title-row: 36px;
   --wb-popover: 280px;
   --wb-preview: 192px;
   --wb-rail-icon-only: 40px;
   --wb-rail: 56px;
-  --wb-row: 24px;
+  --wb-row: 32px;
   --wb-side-dock-max: 360px;
   --wb-side-dock-min: 200px;
   --wb-side-dock: 240px;
@@ -172,10 +172,10 @@
   --wb-slot-min: 96px;
   --wb-slot: 192px;
   --wb-stage-min: 480px;
-  --wb-status-bar: 24px;
+  --wb-status-bar: 32px;
   --wb-timeline-max: 320px;
   --wb-timeline-min: 96px;
-  --wb-toolbar: 40px;
+  --wb-toolbar: 48px;
   
   /* Weight */
   --weight-black: 900;
@@ -252,7 +252,7 @@ body.light-mode {
 .history-title {
   font-weight: var(--weight-med);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -268,7 +268,7 @@ body.light-mode {
   color: var(--color-text);
   border-radius: var(--radius-s);
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   transition: all 0.2s var(--motion-ease);
 }
@@ -317,13 +317,13 @@ body.light-mode {
 }
 
 .history-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: var(--weight-med);
   color: var(--color-text);
 }
 
 .history-op {
-  font-size: 10px;
+  font-size: 12px;
   font-family: var(--type-mono);
   color: var(--color-text-dim);
   margin-top: 2px;
@@ -340,7 +340,7 @@ body.light-mode {
 }
 
 .history-inspector-title {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: var(--weight-bold);
   color: var(--color-text-faint);
   text-transform: uppercase;
@@ -349,13 +349,13 @@ body.light-mode {
 
 .history-inspected-line {
   font-family: var(--type-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-dim);
   line-height: 1.4;
 }
 
 .history-empty {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-faint);
   padding: var(--space-group-pad);
   text-align: center;
@@ -535,7 +535,7 @@ html, body {
 }
 
 .ctl .word {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: var(--weight-med);
   line-height: 1;
 }
@@ -565,7 +565,7 @@ html, body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--type-sans);
-  font-size: 12px;
+  font-size: 13px;
   padding: 2px 4px;
   cursor: pointer;
 }
@@ -629,7 +629,7 @@ html, body {
 }
 
 .pt .name {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--weight-bold);
   text-transform: uppercase;
   letter-spacing: var(--track-tight);
@@ -649,7 +649,7 @@ html, body {
 }
 
 .rows .hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-faint);
   text-align: center;
   padding: var(--space-group-pad);
@@ -657,7 +657,7 @@ html, body {
 
 /* Palette categories */
 .palette-category {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-dim);
   padding: 6px 8px;
   border-radius: var(--radius-s);
@@ -710,7 +710,7 @@ html, body {
 }
 
 .stage .label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--weight-med);
   color: var(--color-text-faint);
   margin-bottom: var(--space-micro);
@@ -824,7 +824,7 @@ html, body {
 }
 
 .timeline .tl-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--weight-bold);
   text-transform: uppercase;
   letter-spacing: var(--track-tight);
@@ -870,7 +870,7 @@ html, body {
   position: absolute;
   top: 2px;
   left: 4px;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--color-text-faint);
   font-family: var(--type-mono);
 }
@@ -894,7 +894,7 @@ html, body {
   flex-shrink: 0;
   padding: 0 var(--wb-margin-panel);
   font-family: var(--type-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-faint);
   border-right: 1px solid var(--color-border);
   white-space: nowrap;
@@ -937,7 +937,7 @@ html, body {
 }
 
 .motion-status {
-  font-size: 11px;
+  font-size: 12px;
   font-family: var(--type-mono);
   color: var(--red-60, #c0392b);
   min-height: 1em;
@@ -1084,7 +1084,7 @@ html, body {
   background: var(--color-bg);
   border-top: 1px solid var(--color-border);
   font-family: var(--type-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-faint);
   user-select: none;
 }
@@ -1149,7 +1149,7 @@ html, body {
   background: var(--color-accent-soft);
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-s);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-accent-pressed);
 }
 
@@ -1176,7 +1176,7 @@ html, body {
 
 .wiring-connection-text {
   font-family: var(--type-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-dim);
 }
 
@@ -1218,13 +1218,13 @@ html, body {
 
 .motion-layer-name {
   font-family: var(--type-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-dim);
 }
 
 .motion-layer-duration {
   font-family: var(--type-mono);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--color-text-faint);
 }
 
@@ -1247,7 +1247,7 @@ html, body {
 }
 
 .motion-field-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: var(--weight-med);
   color: var(--color-text-faint);
   text-transform: uppercase;
@@ -1263,7 +1263,7 @@ html, body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--type-mono);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .motion-field-input:focus {
@@ -1302,7 +1302,7 @@ html, body {
   border-radius: var(--radius-s);
   padding: 0 8px;
   font-family: var(--type-sans);
-  font-size: 12px;
+  font-size: 13px;
   background: var(--color-bg);
   color: var(--color-text);
 }
@@ -1326,7 +1326,7 @@ html, body {
   background: transparent;
   text-align: left;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-dim);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1361,7 +1361,7 @@ html, body {
   align-items: center;
   gap: var(--space-inline);
   padding: 6px 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .publish-label {
@@ -1382,7 +1382,7 @@ html, body {
   color: var(--color-accent);
   background: none;
   border: none;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   padding: 2px 4px;
   border-radius: var(--radius-s);
@@ -1424,7 +1424,7 @@ canvas.wiring-mode {
   border-radius: var(--radius-s);
   padding: 0 6px;
   font-family: var(--type-sans);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: var(--weight-med);
   background: var(--color-bg);
   color: var(--color-text);
@@ -1433,7 +1433,7 @@ canvas.wiring-mode {
 
 .live, .sync-line {
   font-family: var(--type-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--semantic-text-primary);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
@@ -1462,7 +1462,7 @@ canvas.wiring-mode {
 /* The boot refusal — a document the grammar refuses is named on every page
    toolbar; the face survives, the log is byte-neutral (persist 4.2). */
 .boot-refusal {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--danger, #c94b4b);
   white-space: nowrap;
   margin-right: var(--space-inline);
@@ -1481,7 +1481,7 @@ canvas.wiring-mode {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow-pop, 0 2px 8px rgba(0, 0, 0, 0.12));
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text);
 }
 
@@ -1506,7 +1506,7 @@ canvas.wiring-mode {
 .project-title {
   font-weight: var(--weight-med);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: 13px;
   padding-bottom: var(--space-micro);
   border-bottom: 1px solid var(--color-border);
 }
@@ -1537,7 +1537,7 @@ canvas.wiring-mode {
 
 .project-name {
   flex: 1;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-dim);
   cursor: pointer;
   white-space: nowrap;
@@ -1546,7 +1546,7 @@ canvas.wiring-mode {
 }
 
 .project-remove {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-faint);
 }
 
@@ -1589,12 +1589,12 @@ canvas.wiring-mode {
 .aspect-title {
   font-weight: var(--weight-med);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .aspect-status {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-faint);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1620,7 +1620,7 @@ canvas.wiring-mode {
   border-radius: var(--radius-s);
   padding: 6px 8px;
   font-family: var(--type-sans);
-  font-size: 12px;
+  font-size: 13px;
   resize: none;
   background: var(--color-bg);
   color: var(--color-text);
@@ -1637,7 +1637,7 @@ canvas.wiring-mode {
   background: var(--semantic-grammar);
   color: #fff;
   border-radius: var(--radius-s);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: var(--weight-med);
   justify-content: center;
 }
@@ -1663,7 +1663,7 @@ canvas.wiring-mode {
 }
 
 .aspect-chip {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-dim);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -1697,13 +1697,13 @@ canvas.wiring-mode {
 }
 
 .aspect-empty {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-faint);
   padding: var(--space-inline) 0;
 }
 
 .aspect-intro {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-faint);
   padding-bottom: var(--space-micro);
   border-bottom: 1px solid var(--color-border);
@@ -1714,7 +1714,7 @@ canvas.wiring-mode {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 4px 6px;
   border-radius: var(--radius-s);
   background: var(--color-surface);
@@ -1761,7 +1761,7 @@ canvas.wiring-mode {
   background: var(--semantic-grammar);
   color: #fff;
   border-radius: var(--radius-s);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: var(--weight-med);
   justify-content: center;
   padding: 0 12px;
@@ -1774,7 +1774,7 @@ canvas.wiring-mode {
 
 .aspect-reject {
   border-radius: var(--radius-s);
-  font-size: 12px;
+  font-size: 13px;
   justify-content: center;
   padding: 0 12px;
 }
@@ -1790,19 +1790,19 @@ canvas.wiring-mode {
 }
 
 .aspect-refusal-rule {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--semantic-refusal);
   font-weight: var(--weight-med);
 }
 
 .aspect-refusal-path {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-dim);
   overflow-wrap: anywhere;
 }
 
 .aspect-error {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--semantic-refusal);
   overflow-wrap: anywhere;
 }
@@ -1838,7 +1838,7 @@ canvas.wiring-mode {
 .history-title {
   font-weight: var(--weight-med);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .history-actions {
@@ -1852,7 +1852,7 @@ canvas.wiring-mode {
   color: #fff;
   border: none;
   border-radius: var(--radius-s);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: var(--weight-med);
   padding: 4px 12px;
   cursor: pointer;
@@ -1873,7 +1873,7 @@ canvas.wiring-mode {
   color: var(--color-text-dim);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-s);
-  font-size: 12px;
+  font-size: 13px;
   padding: 3px 10px;
   cursor: pointer;
 }
@@ -1918,7 +1918,7 @@ canvas.wiring-mode {
 }
 
 .history-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: var(--weight-med);
   color: var(--color-text);
   white-space: nowrap;
@@ -1928,7 +1928,7 @@ canvas.wiring-mode {
 
 .history-op {
   font-family: var(--type-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-faint);
   white-space: nowrap;
   overflow: hidden;
@@ -1942,7 +1942,7 @@ canvas.wiring-mode {
 }
 
 .history-inspector-title {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--weight-med);
   color: var(--color-text-dim);
   padding: var(--space-micro) var(--wb-margin-panel);
@@ -1955,7 +1955,7 @@ canvas.wiring-mode {
 
 .history-inspected-line {
   font-family: var(--type-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-dim);
   padding: 2px 0;
   white-space: nowrap;
@@ -1964,7 +1964,7 @@ canvas.wiring-mode {
 }
 
 .history-empty {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-faint);
   padding: var(--space-micro) var(--wb-margin-panel);
 }
@@ -2014,7 +2014,7 @@ canvas.wiring-mode {
 
   .top .dev select {
     height: 36px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .top .ctl .word {
@@ -2093,35 +2093,6 @@ canvas.wiring-mode {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
-}
-
-/* ===========================================================================
-   Premium Enhancements & Monochrome Mode
-   =========================================================================== */
-
-/* Glassmorphism */
-.pane, .top, #rail, .timeline, .pt, .tl-header {
-  background: rgba(14, 14, 16, 0.75) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-/* Micro-animations */
-.ctl {
-  transition: background-color var(--motion-fast) var(--motion-ease),
-              color var(--motion-fast) var(--motion-ease),
-              transform var(--motion-fast) var(--motion-ease) !important;
-}
-.ctl:hover {
-  transform: translateY(-1px) scale(1.02);
-}
-.ctl:active {
-  transform: translateY(1px) scale(0.98);
-}
-
-.pane {
-  transition: width var(--motion-base) var(--motion-ease), height var(--motion-base) var(--motion-ease);
 }
 
 /* Monochrome Mode (Essentialism) */

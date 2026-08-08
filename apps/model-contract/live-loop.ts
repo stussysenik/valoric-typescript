@@ -29,9 +29,11 @@ import {
   MODEL_UNTYPED_OUTPUT,
   PROVIDER_DOWN,
   REPAIR_EXHAUSTED,
+  BRIEF_UNPLANNED,
 } from './refusals.ts';
 import { approvalRefusal, budgetSpendExhausted, deadlinePassed, recommendNextAction, validateWorkOrder, type WorkOrder } from './work-order.ts';
 import { planBrief, type BriefPlan } from './brief.ts';
+import { evaluatePlanEvidence, evaluateRuntimeEvidence, type AppPlan } from './plan.ts';
 
 /** The fixed manual baseline the repair gate compares against: a human fixes a
  * refused proposal in four minutes or the repair claim is not proven. */
@@ -98,6 +100,10 @@ export interface LoopReport {
   /** The measured refusal-to-accepted-repair time, in the clock's units. */
   readonly repairTicks: number | null;
   readonly repairIsCheaperThanManual: boolean;
+  /** The typed application plan threaded through every staged request — the
+   *  structure packet produced it, the fold was checked against it before
+   *  publish. Null when no structure plan was ever produced. */
+  readonly plan: AppPlan | null;
 }
 
 /** Journal one typed packet through the same gesture seam the rest of the
@@ -152,8 +158,12 @@ function headOf(hist: HistoryEngine): string | null {
 }
 
 /** One session iteration: the provider seam, the boundary, the scope and
- * grammar gates, and the bounded repair loop. Returns the typed outcome;
- * every refusal is recorded here, once. */
+ *  grammar gates, and the bounded repair loop. Returns the typed outcome;
+ *  every refusal is recorded here, once. `plan` is the plan the structure
+ *  session produced (null until then) — every request carries the SAME plan,
+ *  threaded, never re-derived; `planRequired` gates the structure session:
+ *  a packet that produces no plan, or a plan naming no region, refuses
+ *  `brief_unplanned` and repairs like any gate refusal. */
 async function runSession(
   input: LoopInput,
   state: State,
@@ -163,6 +173,8 @@ async function runSession(
   unresolved: string[],
   tick: () => number,
   sourceHead: string | null,
+  plan: AppPlan | null,
+  planRequired: boolean,
   repairStart: { readonly value: () => number | null; readonly set: (t: number) => void },
 ): Promise<{ readonly accepted: boolean; readonly packet: ProposalPacket | null; readonly refusal: Refusal | null; readonly endedBy: string | null }> {
   let attempt = 0;
@@ -185,7 +197,7 @@ async function runSession(
       // Sequential by contract: the next packet depends on the refusal of the previous one.
       // eslint-disable-next-line no-await-in-loop
       packet = await proposeStaged(
-        { brief: input.brief, briefPlan: briefPlan as BriefPlan, stage: attempt === 0 ? stage : 'repair', sourceHead: sourceHead ?? 'genesis', sourceState: state },
+        { brief: input.brief, briefPlan: briefPlan as BriefPlan, plan, stage: attempt === 0 ? stage : 'repair', sourceHead: sourceHead ?? 'genesis', sourceState: state },
         input.provider,
       );
     } catch (err) {
@@ -214,12 +226,14 @@ async function runSession(
       return { accepted: false, packet, refusal, endedBy: MODEL_STAGE_ORDER };
     }
     const scope = scopeRefusal(input.workOrder, packet);
+    const planRefusal: Refusal | null =
+      planRequired && (packet.plan === null || packet.plan.regions.length === 0) ? { rule: BRIEF_UNPLANNED, path: 'plan' } : null;
     const validation = packet.validation;
     // valid=false implies a non-empty refusals list by construction
     // (validateOperations pushes every refusal at the boundary); the
     // fallback names the shape violation with a registered rule, never a
     // fabricated name.
-    const gateRefusal = scope ?? (validation.valid ? null : validation.refusals[0] ?? { rule: MODEL_UNTYPED_OUTPUT, path: packet.id });
+    const gateRefusal = scope ?? planRefusal ?? (validation.valid ? null : validation.refusals[0] ?? { rule: MODEL_UNTYPED_OUTPUT, path: packet.id });
     if (gateRefusal !== null) {
       if (repairStart.value() === null) repairStart.set(tick());
       refusals.push({ packetId: packet.id, refusal: gateRefusal, reason: '' });
@@ -263,6 +277,7 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
   const proposals: ReturnToReview['proposals'] = [];
   let endedBy: string | null = null;
   let repairTicks: number | null = null;
+  let currentPlan: AppPlan | null = null;
   const repairStart = { value: null as number | null };
   const tick = (): number => input.clock();
   const head = (): string | null => headOf(hist);
@@ -276,8 +291,10 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
     for (const stage of ['structure', 'content', 'design', 'behavior'] as const) {
       const headBefore = head();
       // The sessions run in the fixed stage order: each reads the head the previous one wrote.
+      // The structure session produces the application plan; every session
+      // after it receives the SAME plan, threaded by the loop.
       // eslint-disable-next-line no-await-in-loop
-      const outcome = await runSession(input, foldEvents(engine.events()), stage, cost, refusals, unresolved, tick, headBefore, {
+      const outcome = await runSession(input, foldEvents(engine.events()), stage, cost, refusals, unresolved, tick, headBefore, currentPlan, stage === 'structure', {
         value: () => repairStart.value,
         set: (t: number) => {
           repairStart.value = t;
@@ -295,6 +312,7 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
         repairTicks = tick() - repairStart.value;
         repairStart.value = null;
       }
+      if (stage === 'structure') currentPlan = outcome.packet.plan;
       for (const op of outcome.packet.operations) {
         journalGesture(engine, tick(), op);
         hist.commit(op.name, op);
@@ -303,11 +321,19 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
       stages.push({ stage, packetId: outcome.packet.id, accepted: true, refusal: null, headBefore, headAfter });
       proposals.push({ stage, packetId: outcome.packet.id, accepted: true, refusal: null });
       evidence.push(`${stage} accepted op ${outcome.packet.id} at head ${headAfter ?? 'genesis'}`);
+      if (stage === 'structure') {
+        currentPlan = outcome.packet.plan;
+        evidence.push('structure produced the application plan: ' + (currentPlan === null ? 'none' : `${currentPlan.regions.length} region(s), ${currentPlan.actions.length} action(s), ${currentPlan.states.length} state(s), ${currentPlan.responsive.join('/')} widths`));
+      }
     }
   }
 
   // The publish preflight: a session with NO operations declares the artifact
   // deterministic and reopenable. Nothing journals; the gate reads twice.
+  // The plan evidence gates run FIRST — a fold that does not evidence the
+  // plan's regions, actions, or states, or that fails the runtime evaluation
+  // (unbound wire, unsatisfiable layout, action that does not fire), refuses
+  // publish by name BEFORE the provider call and BEFORE any artifact bytes.
   let publishDeterministic = false;
   let reopenFolds = false;
   let artifact: Uint8Array | null = null;
@@ -319,10 +345,31 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
       refusals.push({ packetId: null, refusal: gate, reason: 'the gate stops the preflight before the provider call' });
       unresolved.push(`publish-preflight: ${gate.rule} at ${gate.path}`);
     } else {
-      let preflight: ProposalPacket;
-      try {
-        preflight = await proposeStaged({ brief: input.brief, stage: 'publish-preflight', sourceHead: head() ?? 'genesis', sourceState: foldEvents(logBeforePreflight) }, input.provider);
-      } catch (err) {
+      const preview = foldEvents(logBeforePreflight);
+      const planRefusals = currentPlan === null
+        ? [{ rule: BRIEF_UNPLANNED, path: 'plan' }]
+        : evaluatePlanEvidence(preview, currentPlan);
+      const runtimeRefusals = currentPlan === null ? [] : evaluateRuntimeEvidence(preview, currentPlan);
+      const evidenceRefusals = planRefusals.length > 0 ? planRefusals : runtimeRefusals;
+      if (evidenceRefusals.length > 0) {
+        // Publish refuses by name with the missing plan path — every failed
+        // plan item is recorded, the first names the endedBy, and NO provider
+        // call and NO artifact byte exists behind a refused publish.
+        for (const refusal of evidenceRefusals) {
+          refusals.push({ packetId: null, refusal, reason: 'the folded document does not evidence the application plan' });
+        }
+        const first = evidenceRefusals[0]!;
+        endedBy = first.rule;
+        unresolved.push(`publish-preflight: ${first.rule} at ${first.path}`);
+      } else {
+        const briefPlan = planBrief(input.brief);
+        let preflight: ProposalPacket;
+        try {
+          preflight = await proposeStaged(
+            { brief: input.brief, briefPlan: 'text' in briefPlan ? briefPlan : { text: input.brief, wordCount: 0, paragraphs: [], headings: [] }, plan: currentPlan, stage: 'publish-preflight', sourceHead: head() ?? 'genesis', sourceState: preview },
+            input.provider,
+          );
+        } catch (err) {
         if (err instanceof RefusalError) {
           endedBy = err.refusal.rule;
           refusals.push({ packetId: null, refusal: err.refusal, reason: 'the preflight output is not the required packet' });
@@ -343,7 +390,6 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
           refusals.push({ packetId: preflight!.id, refusal: { rule: MODEL_PREFLIGHT_OPS, path: 'packet.operations' }, reason: 'a preflight session proposes nothing' });
           unresolved.push(`publish-preflight: ${MODEL_PREFLIGHT_OPS}`);
         } else {
-          const preview = foldEvents(logBeforePreflight);
           try {
             const packet = { projectId: input.workOrder.project, target: input.target, log: logBeforePreflight, assets: {}, preview };
             const first = createPublishArtifact(packet);
@@ -372,6 +418,7 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
             unresolved.push(`publish-preflight: ${rule}`);
           }
         }
+      }
       }
     }
   }
@@ -426,5 +473,6 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
     returnToReview,
     repairTicks,
     repairIsCheaperThanManual,
+    plan: currentPlan,
   };
 }
