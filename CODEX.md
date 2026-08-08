@@ -27,6 +27,8 @@ habits as law:
 
 ## Default loop
 
+- Read `tasks/corpus/` and the last lessons delta before acting — a session
+  that acts without reading is guessing (`CLAUDE.md` §15).
 - Read the active spec and existing implementation before editing.
 - Write focused unit tests for pure logic and boundary parsing first.
 - Add integration tests for persistence, WASM, adapter, and replay seams.
@@ -56,6 +58,10 @@ habits as law:
 - Every new behavior gets a named test and every gate claims only what it actually ran.
 - Record the slice, tests, and any remaining `NOT PROVEN` limits in `tasks/session.log`
   and `tasks/state.json`.
+- Close the loop at session end: journal every reveal with the mechanism it
+  changes (`prompt | gate | spec-requirement | refusal-rule | brief`); a
+  reveal without a mechanism is refused (`loop_unmechanized`). A lesson lands
+  as a red-first diff to that mechanism, never a prose note (`CLAUDE.md` §15).
 
 The repository law remains `CLAUDE.md`; this file changes the default verification
 cadence for the active product sprint only.

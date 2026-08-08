@@ -32,7 +32,31 @@ For a full specification of how these principles apply to the project, see the c
 
 ---
 
-## 3. Workspace Layout & Tool Placement Mandate (Resolve D24 Model)
+## 3. The Learning Loop (Surface Constraint)
+
+The loop closes or the tree does not compound. `CLAUDE.md` §15 is the law;
+`openspec/changes/agentic-loop/proposal.md` is the specification.
+
+- **Reward is recorded.** Journal every generation and every conversation reveal
+  in `tasks/corpus/` with gate result, named refusals (rule + path), the user's
+  verdict, and the mechanism it changes. A reveal without a mechanism is refused
+  (`loop_unmechanized`); prose-only learning is a defect.
+- **Evidence before generation.** Read the corpus and the last lessons delta before
+  proposing, planning, or generating — acting without reading is guessing.
+- **Learning lands as a diff.** A lesson changes the named mechanism — spec
+  requirement, gate, refusal rule, or prompt — through the openspec machinery,
+  red-first. A DECISIONS entry stays `proposed` until a lessons delta cites the
+  diff that lands it.
+- **Plan from the delta.** Propose `tasks/state.json` `next[]` from the lessons
+  delta (worst refusal class first, blocking `NOT PROVEN`, worst gate trend),
+  never from session taste. The user confirms the ordering.
+- **Dogfood.** The factory's own surfaces are built through the pipeline it governs;
+  a generated artifact is judged by running it through the gates and reading the
+  measurement, not by the description of it.
+
+---
+
+## 4. Workspace Layout & Tool Placement Mandate (Resolve D24 Model)
 
 - **Unified Three-Page Surface:** The surface is structured around three dedicated pages (`Design`, `Logic`, `Motion`) powered by a persistent bottom rail navigation.
 - **Toolbar Control Clustering:** Every page toolbar MUST strictly group tools into three functional clusters:

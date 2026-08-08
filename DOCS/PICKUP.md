@@ -12,6 +12,9 @@ Conversation history is assumed lost. Disk is the only memory (`CLAUDE.md` §8).
 
 1. **`tasks/state.json`** — where the build stands right now. `next` is the queue; it
    only ever contains units an agent can actually close.
+1b. **`tasks/corpus/` + the last lessons delta** — what the tree has learned since your
+   last session. Read it before acting: acting without reading is guessing
+   (`CLAUDE.md` §15).
 2. **`openspec/changes/<change>/tasks.md`** — the numbered work for the change named in
    `next`. Every task carries its own gate.
 3. **`./verify.sh`** — run it before you believe anything. It exits non-zero on failure
@@ -109,6 +112,7 @@ the spec, never improvised around in code.
 | What colors, sizes, spacing? | `DESIGN.md` + `ts/design/tokens.ts` |
 | What apps, which order? | `DOCS/APP-LADDER.md` |
 | How does the generative loop work? | `DOCS/GENERATIVE-LOOP.md` |
+| What did the loop learn? | `tasks/corpus/` + `openspec/changes/agentic-loop/` |
 | What is the product strategy? | `DOCS/PRODUCT-STRATEGY.md` |
 | How do parallel agents work? | `DOCS/LAUNCH-FACTORY.md` |
 

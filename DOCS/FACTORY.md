@@ -24,6 +24,7 @@ result to disk before it ends, so the next pass resumes from files alone.
 | `DOCS/DECISIONS.md` | Who decided what, when, at what confidence | any role; **only the user** promotes to `agreed` |
 | `DOCS/READINGS.md` | What evidence a claim rests on | scholar |
 | `openspec/changes/*/` | What exactly gets built | teacher |
+| `tasks/corpus/` | What the loop learned, with rewards (gate result, named refusals, user verdict) and the mechanism each reveal changes | every pass (`generation` \| `reveal`) |
 | `tasks/state.json` | Where the build stands right now | every pass |
 | `tasks/session.log` | What happened, in order | every pass |
 
@@ -137,3 +138,4 @@ Re-deriving a settled verdict is how a queue turns into a stream of questions.
 | A 200-file diff nobody can review | One commit per unit, one `session.log` line each |
 | An agent asserting the face looks right | No visual gate is self-certifiable |
 | The same verdict re-derived every session | Verdicts written to disk with a date |
+| A lesson dies with the session | Reveals journaled with a named mechanism; prose-only learning is a defect (`CLAUDE.md` §15) |

@@ -131,6 +131,18 @@ The corpus is not training data — it is evidence. Each outcome answers:
 - Did the user accept the face?
 - What was refused and why?
 
+### Reveal journaling — the loop's second input
+
+Conversations are corpus inputs too. Every reveal — a verdict, a finding, a
+user turn that changes anything — is a record of kind `reveal` carrying the
+mechanism it changes: `prompt | gate | spec-requirement | refusal-rule |
+brief`. A reveal that names no mechanism is refused (`loop_unmechanized`);
+prose-only learning is a defect. Landing a lesson is a red-first diff to the
+named mechanism through the openspec machinery — a spec requirement, a gate,
+a refusal rule, or a prompt — never a note. Sessions read the corpus and the
+last lessons delta before acting; acting without reading is guessing
+(`CLAUDE.md` §15). The full contract: `openspec/changes/agentic-loop/`.
+
 ## Corpus contract: the learning
 
 The corpus lives at `tasks/corpus/` (one JSON file per generation outcome).
@@ -191,3 +203,7 @@ emit the same events, pass the same gates, and feed the same corpus.
 - The structured brief type is specified here, not implemented
 - The flywheel has not been observed in practice
 - The acceptance rate across models has not been measured
+- The loop's mechanics (reward journaling, the lessons delta, the dogfooding
+  rollout, evidence-driven planning) are proposed in
+  `openspec/changes/agentic-loop/` and made law in `CLAUDE.md` §15; their
+  implementation is NOT BUILT
