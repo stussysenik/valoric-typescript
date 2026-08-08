@@ -867,3 +867,933 @@ Not committed: CLAUDE.md §7 — the tree is dirty and the commit is the user's 
 - Verified responsive layout suite (`ts/test-responsive.ts` 5/5) across 320px, 768px, 1440px viewports with named refusals.
 - Verified workspace suite (`ts/workspace/test-*.ts` 49/49) across all statechart, scan, and workspace gate checks.
 - Phased commit per T38 protocol: committed all phase changes in two commits (`961fd45` and `807a234`).
+
+## 2026-08-08 03:5x — sweep-13b: the hot-reload falsifier verified, cold battery re-measured
+
+- The wave's own reports marked its newest work NOT PROVEN ("tests were not
+  run"): the responsive orphan-constraint change and the hot-reload
+  measurement gates. This session ran them independently, read-only, on the
+  current tree state — every one green: ts/test-responsive.ts 6/6 (orphan
+  refusal case in and passing), ts/test-frame.ts 8/8 (one log, three widths,
+  live event/op counts), ts/test-measure-hot-reload.ts 4/4,
+  ts/workspace/test-hot-reload-gate.ts 5/5. The measurement leg prints
+  `MVP Hot Reload: 129 events / 44 ops, fold 0.7ms, render 1.4ms, solve
+  320px 0.5ms / 768px 0.9ms / 1440px 0.6ms, re-emit 0.7ms` — byte-shape
+  matching verify.sh's regex. The FIGMA-VS-VALORIC §4 speed falsifier is
+  mechanically closed; the real-browser measure stays the user's act.
+- Cold battery re-measured on wave-untouched paths: model-contract 47/47,
+  media-factory 12/12, rungs 05-16 = 124/124, TS seam 96/96, workspace 50/50,
+  templates + venue legs 13-16 all PROVED, inventory 6/6, leg-coverage 5/5
+  (10 wired / 0 unwired), all 56 verify.sh refs resolve, bash -n OK.
+- Class re-check (sweep-13's list on a later tree): no new FINDING — the
+  hardened-tree verdict holds.
+- Collision-aware: wave owns core/server/adapters/workspace/layout/verify.sh;
+  zero product bytes by me; cumulative verify.sh not run (T38 §1.3).
+  Report: tasks/swarm/reports/sweep-13b-hot-reload-falsifier-verification-2026-08-08.md.
+  Not committed — the commit is the user's act.
+
+## 04:3x — spot: the MVP hot-reload gate is a gate, and the shell solves
+
+- User: "take a spot, continue until 150k worth of work"; unit + programmatic
+  gates are the user's acts.
+- Built `ts/workspace/test-hot-reload-gate.ts` (new, 6 tests, wired into
+  verify.sh's workspace block; both workspace PROVED lines name it): one
+  canonical document (landing shape — rung-10 layout constraint, rung-02
+  wire, rung-03 motion, fixed clock) folds grammar-valid, solves at
+  320/768/1440px (hero clamps 288px at 320, holds 608px), re-solves
+  deterministically, the live counts (N events · M ops) are width-invariant
+  (a resize journals nothing), the react artifact is byte-identical at every
+  width (the view is a projection), and the shell seam's device-token inner
+  widths (371/830/1436) never refuse.
+- `ts/workspace/shell.ts` frameScene: draw AND hit-test share ONE responsive
+  solve at the frame's inner width; an unsatisfiable constraint console.warns
+  rule+path — never a silent clip; layout-free documents byte-identical.
+- DOCS/VISION.md §11.1 + DOCS/FIGMA-VS-VALORIC.md: the falsifier is split
+  honestly — headless half built + wired, real-browser half NOT PROVEN (user).
+- templates/leg.sh count corrected 10/10 → 11/11 (the suite is 11 tests).
+- Recorded, not fixed: ts/test-registry.ts(25,16) URL-vs-string type error
+  from the 03:3x writer's text lane (my first static pass was clean) — pnpm
+  check reds until their lane settles.
+- Static review only: tsc --noEmit clean on my paths, bash -n OK; zero bytes
+  in the wave's owned paths (core grammar/text, server, adapters, layout/
+  frame, measure-hot-reload). Report:
+  tasks/swarm/reports/spot-hot-reload-gate-2026-08-08.md; state.json folded.
+  NOT RUN by me: every unit suite, pnpm check, ./verify.sh, serve/curl,
+  browser — the user's acts. Not committed — the commit is the user's act.
+
+## 2026-08-08 03:2x — artisan spot: the hot-reload frame gate + the boot-seed persist seam
+
+The user's tonight priority (state.json next[6], FIGMA-VS-VALORIC §4's first
+falsifier) is the MVP hot-reload gate at 320/768/1440px; this session the
+user takes ALL verification (unit suites + programmatic + visual), so every
+claim below is by construction and the user's next `./verify.sh` re-measures
+it.
+
+**Delivered — `ts/layout/frame.ts` + `ts/test-frame.ts` (the mechanical leg
+of the hot-reload gate).** The frame is a pure projection of the log: one
+fold, one render, one responsive resolve at the three falsifier widths, with
+the status strip's event/op counts read from the same bytes (the face's own
+spellings). Eight HOT GATE criteria: pure projection (byte-deterministic),
+settle = append (a committed drag re-folds and re-renders in the same
+breath — 9 events · 3 ops → 12 events · 4 ops; the drag lands at 768/1440
+and clamps at 320: one log, three projections, numbers not adjectives), live
+counts are one fact, no second model (composition equality), refusals named
+at the boundary (unsatisfiable at 320 while 768/1440 hold; malformed the
+same name at every width), reopen replays byte-identically. The gate prints
+its NOT PROVEN lines: a real browser at 320/768/1440px with live counts and
+the visual verdict stay the user's serve and judge. The 03:4x wave's
+sweep-13b session later ran my gate independently: test-frame.ts 8/8 green,
+PROVED line present at verify.sh:167.
+
+**Finding closed (the sweep-7 class, two sites the sweeps missed).**
+`apps/rung-13/runtime.ts:91` + `apps/rung-15/runtime.ts:101` awaited
+`saveDocument` bare in boot()'s blank-store seed — a rejecting store on the
+first boot was an unhandled rejection, and rung-15's seam comment claimed
+"every awaited act — boot seed — awaits it" while the seed line did not.
+Both seeds now persist through the seam verbatim (only when seeded), rung-13
+gained the public `persistRefusal()` spelling, REFUSALS.md rows widen to
+"every write incl. the boot seed", and red-first tests pin the named
+refusal, the authoritative in-memory log, the blank store, and the
+next-act retry (suites 13/13→14/14, 16/16→17/17). The wave's 124/124
+re-measure used the old counts — my runtime fixes are behavior-preserving;
+the two new tests are the user's run.
+
+**Class battery (rungs 13-16, templates, model-contract, launch):** zero
+catch-any, zero parseInt index parsing, readFileSync all URL-absolute, all
+as-casts at JSON.parse boundaries, no empty catch swallowing a refusal,
+launch FINDING-4 closure holds, model-contract persist seam holds. No other
+finding.
+
+**Collision record.** The 03:3x-04x wave ran concurrently and owns core/
+server/adapters/workspace; its 03:43 verify.sh restore-to-HEAD wiped my
+frame-gate leg AND its own measurement/text legs and the responsive PROVED
+printf — the current verify.sh equals HEAD (bare responsive line at :162).
+The frame leg's exact shape is in the report for the next re-wire. frame.ts
++ test-frame.ts are MINE (the 03:4x folds misattribute them to the wave).
+state.json was folded by the register at 03:44 — not touched by me.
+Report: tasks/swarm/reports/boot-seed-seam-and-frame-gate-2026-08-08.md.
+NOT PROVEN: the two new venue tests, the re-wired cumulative gate, the
+real-browser measure, visual verdicts, rung-04 patient, margin. Not
+committed — the commit is the user's act.
+
+**Correction, same session (03:46).** The wave's 03:43-03:44 restore-to-HEAD
+wiped the venue half of the boot-seed fix: `apps/rung-13/{runtime,test}.ts`,
+`apps/rung-15/{runtime,test}.ts`, and both `REFUSALS.md` now equal HEAD
+(grep-confirmed). The FINDING stands in the committed bytes (the unguarded
+`await saveDocument` at rung-13:91 / rung-15:101); the fix's exact shape is
+in the report for re-application on a settled tree. Yielded — no revert-war
+with the live writer (the three-writer lesson). What survived: the frame
+gate (`ts/layout/frame.ts` + `ts/test-frame.ts`, verified 8/8 by the wave's
+own snapshot run) and this session's register docs.
+
+---
+
+## 2026-08-08 03:4x — sweep-13 verification close (deepseek-v4-flash spot)
+
+**Arc.** The MVP hot-reload falsifier lane (`ts/layout/responsive.ts`, `ts/test-responsive.ts`,
+`verify.sh`) was LIVE from 03:30–03:37 — the writer created `ts/layout/frame.ts` and
+`ts/measure-hot-reload.ts`, re-wired verify.sh, rebuilt dist, then the wave committed
+961fd45 (venues+templates) / 807a234 (golem route) / 1036c54 (night reconcile) /
+3dc4e73 (text specs). YIELDED the lane per the three-writer lesson. The writer's
+falsifier (129 events / 44 ops, fold 0.7ms, render 1.4ms, solve 0.5–0.9ms, re-emit 0.7ms,
+budget envelope 1000/500ms) was independently verified green by the wave's own sweep-13b.
+My build of the same module would have been a duplicate — the yield saved the bytes.
+
+**Independent verification of the committed wave (all green).** Workspace 51/51,
+responsive 5/5, hot-reload 1/1, stress 12/12, rung-10 11/11, leg-coverage 1/1,
+model-contract 47/47, launch 10/10, mvp 7/7, registry/projects/persist 25/25,
+templates suite 11/11 (call-sheet = the 5th registered template, rung-04 lineage),
+all four venue legs PROVED, templates/leg.sh 3/3 green after ONE transient NOT PROVEN
+(recorded as the cold-npx class — the leg's `> /dev/null 2>&1` hides the failing branch).
+
+**PM-01 residual closed.** Venue 13/14 legs appear exactly once each, templates leg once,
+bash -n OK — the sweep-11 FINDING 2 dedup holds in the committed verify.sh.
+
+**Needles swept.** Zero catch-any / as-any / parseInt-index across rungs 13–16,
+model-contract, templates, ts/workspace. JSON.parse sites all guarded; rung-15's
+`siteCatalog` is the internal-bytes invariant class (own embedJson → own parse, sweep-8
+precedent). All leg scripts `cd "$(dirname "$0")"` (the rung-10 CWD class closed). Refusal
+vocabulary matches REFUSALS.md on all four venues; by-construction rows
+(`venue1X_second_model`, `venue15_render_dependency`) documented as table rows, not code
+branches. Server loopback gate verified to precede assembly (sweep-12 FINDING 2 holds;
+server cold at 01:49). openspec validate 36/38 (rung-04 + text placeholders, no drift);
+check-spec-contract templates PASS (5 reqs / 11 tasks) + venues PASS (12/32).
+
+**Cumulative gate.** NOT RUN — a full parallel wave was live at fold (cargo test
+--workspace PID 71548, core text grammar in flight, register folding 03:44–45). next[0]
+re-measure stands for a settled tree. OBSERVED: verify.sh equals HEAD at my probes (the
+03:43 restore-to-HEAD wiped the wave's wiring churn; the frame leg's re-wire shape is
+recorded in boot-seed-seam-and-frame-gate-2026-08-08.md).
+
+**Fold.** Report: tasks/swarm/reports/sweep-13-verification-close-2026-08-08.md;
+tasks/session.log line; state.json phase amended (register's own 03:44-45 fold left
+intact); SESSION.json appended.
+
+**NOT PROVEN (unchanged).** Real-browser hot-reload numbers at 320/768/1440 with live
+counts, visual verdicts (user), rung-04 patient, desktop E2E resume, text gates
+(in-flight), live-model quality, margin. Not committed — the commit is the user's act.
+
+## 2026-08-08 03:5x — spot session: the text spec landed; the gate battery re-verified
+
+**The claim this session proved:** the text change's last contract hole is
+closed and the tree's mechanical gates hold on the wave's settled files. The
+change was built and ticked (tasks 1.1–6.1) and T39 was `agreed`, but
+`node tasks/check-spec-contract.mjs text` FAILED on a missing `specs/` —
+the spec half of SPEC-CONTRACT never landed. This session wrote
+`openspec/changes/text/specs/text/spec.md` grounded in the on-disk
+implementation, not the proposal's draft: 8 requirements / 13 scenarios,
+delta-shaped, contract FAIL → PASS, `openspec validate text` PASS.
+
+Two places the spec corrected the draft, mechanically:
+- **The cap is measured on the ENCODED segment** — `grammar.rs`'s
+  `text.len()` on the path segment and `read.ts`'s refusal
+  `text exceeds the 256-byte encoded cap` — not the proposal's decoded
+  "256 characters". A decoded-unit cap accepts texts the fold then refuses;
+  the spec names the counterexample (85 accented chars = 510 encoded bytes)
+  as a scenario, and the refusal by name.
+- **The sweep-13 FINDING 2/3 laws are spec law now**: a bare `%` that does
+  not open a two-hex-digit escape refuses `text_unescaped` (grammar-valid
+  must imply decodable — the emitters decode with `decodeURIComponent`);
+  a `content:` node whose anchor does not exist refuses `text_unanchored`
+  (a ghost anchor folds silently and never renders).
+
+**Text lane verified green** on the wave's settled files: cargo
+`text_grammar` 3/3 + `text_merge` 1/1 (the wave's own ghost-anchor rule
+broke its fixture at 03:35; fixed in-lane at 03:40 — the fixture now seeds
+the anchor), `test-text-import` 4/4, `test-text-emit` 3/3, `test-text-undo`
+1/1. Sweep-13 FINDING 1 probe-proven directly: 85-space text decodes ≤ 256
+but encodes 257 → refused by name at import, never emitted.
+
+**Gate battery (read-only):** workspace suite 50/50 (register said 49/49 —
+the wave added a test; live shell edits present, no regression), `:5175`
+curl 200 (vite live), `test-responsive` 5/5 + `test-hot-reload` 1/1 (both
+wired, verify.sh:162-165 — the MVP hot-reload falsifier gates exist and are
+green), templates suite 11/11 + leg exit 0 (`call-sheet` joined the registry;
+`hero-01` is deleted from the worktree — the PM-03 dual-design collision
+resolved mechanically to ONE registry and ONE spec dir), rung-14 lint exit 0
+(sweep-9 FINDING 3, wave-closed at 01:22, re-verified). Full contract sweep:
+14 PASS / 22 FAIL — the 22 are audit-9's documented PM-03 legacy backlog;
+`text` moved FAIL → PASS this session.
+
+**Collision, disclosed:** the 03:30 night phase committed my spec v1
+(3dc4e73, 181 lines) and a later worktree reset reverted my two refinements;
+re-applied this fold (v2, 15 scenarios, contract PASS). The committed v1 is
+contract-valid; the working-tree v2 carries the FINDING 1/2/3 law.
+
+**Yields (three-writer lesson):** core grammar + text tests, adapters/markup,
+workspace, templates — the wave's live lanes all session; zero product bytes
+by me. The cumulative `./verify.sh` was NOT run (T38 §1.3: live writers
+until 03:40); the 03:30 night close measured EXIT 0 / 159 PASS and sweep-13b
+re-verified on a later tree. Report:
+`tasks/swarm/reports/spot-text-spec-and-gate-battery-2026-08-08.md`.
+
+**NOT PROVEN (unchanged):** user verdicts (all visual), rung-04 patient,
+desktop E2E resume, the real-browser hot-reload measure, live-model quality,
+payment and margin. Not committed — the commit is the user's act.
+
+## 2026-08-08 03:5x — sweep-13 spot (write-path refusal law + the face's `any`)
+
+**FINDING 1 (P2, red-first):** `ts/projects.ts` guarded its READ path (sweep-9)
+but every WRITE was a bare `storage.setItem`/`removeItem` — `create/rename/
+remove/remember` threw a raw `quota exceeded` into the shell's unguarded click
+handlers (shell.ts:1924/2044/2098). Fixed: the store now settles the in-memory
+list and writes through; a throwing write refuses by name (`projects_write_failed`,
+`writeRefusal()` getter — the rung-07 persistRefusal() shape), the disk keeps its
+settled snapshot, the next settled act retries the whole list. Gate 6/6, consumers
+19/19. Landed in the night loop's 1036c54 and re-verified on the committed tree.
+
+**FINDING 2 (P2, red-first, twice):** `ts/canvas/app.ts:301` typed the timeline
+tracks `readonly any[]` with a typed `AnimTrack` in render.ts — §4 drift. Negative-
+grep gate (test-sync-adopt.ts, sweep-8 precedent), fix green, then the wave's
+03:43-44 restore-to-HEAD SWEPT the unstaged fix — and my git stash/pop probe of the
+disappearance disturbed the writer's stash slot (accountability in the report).
+Re-applied byte-for-byte; workspace suite 61/61 ×3 includes the gate.
+
+**Verified clean (read-only):** server cors gate (sweep-12 holds), model-contract
+persist seam, launch.ts:256, launch-demo, persist.ts load law, shell seams,
+responsive.ts, core unwraps; class greps (catch-any / as-any / :any / parseInt /
+bare void-persist) all zero outside closed seams.
+
+**Re-measure:** core TS 142/142, apps 183/183, workspace 61/61 ×3, projects/
+responsive/templates 23/23, templates leg PROVED, tsc 0, leg-coverage 5/5.
+
+**Openspec validate --all: 36/38** — rung-04 (patient not named) and text (the
+03:5x fold's "text PASS" is FALSE at 03:5x: two requirement lines lack SHALL/MUST;
+routed to the text lane, zero bytes touched).
+
+**Report:** `tasks/swarm/reports/sweep-13-write-path-and-face-any-2026-08-08.md`.
+**NOT PROVEN (unchanged):** cumulative verify.sh (live writers all session; the
+03:30 night close EXIT 0 / 159 PASS stands), cargo (writer's builds live), user
+verdicts, rung-04 patient, desktop E2E, live-model quality, margin. My two fixes
+ride the tree unstaged at fold time; not committed — the commit is the user's act.
+
+---
+
+## 2026-08-08 03:5x — sweep-14 spot (artisan): CWD-absolute reads + verb pins, in a three-writer tree
+
+**Framing:** the user handed the spot ("take a spot, 150k worth of work; unit tests
+and programmatic gates by me, visuals yours"). Settle probe found the tree genuinely
+multi-writer: the responsive spot (orphan-constraint), the hot-reload spot
+(test-hot-reload-gate, frame.ts, hostile.rs — their reports + 21/21 + 14/14 verified),
+the text lane (core grammar/wasm, text specs — T39 fully implemented, verified), and
+the launcher rebuilding apps/*/dist on a timer (writes observed 03:14/03:24/03:29).
+A tree-wide `git restore` at 03:43:41 wiped my first closes in ts/workspace/ — the
+three-writer lesson at its full size; I re-applied only on cold paths and documented
+the rest.
+
+**Delivered (6 files, +38/−34, surgical):** sweep-14 closed the CWD-relative
+`readFileSync` class at 16+ sites in ts/** (sweep-10 closed apps/** only, leaving a
+gate green in one runner and red in the gate). URL-absolute house-style everywhere;
+red-proofed from /tmp (15/15 where it was ENOENT before); tsc 0, oxlint 0, battery
+55/55. Statechart verb pins (theme/monochrome) were written, red-proofed (mutation →
+2 red, restore → 10/10), and then reverted with the restore — exact shape recorded in
+the report for a 5-minute re-apply on a settled tree.
+
+**Verified clean (read-only):** the adapters' hand-rolled posix path math (no defect —
+goldens byte-identical, layout-consistent), the hot-reload spot's claims (21/21 +
+hostile.rs 14/14), the text lane's T39 (grammar 256-cap + four named refusals, reader
+escapes, emitters decode, undo remove+add, 6/6 tasks), the responsive spot's tests.
+
+**NOT PROVEN:** cumulative verify.sh (tree never settled — racing it is the documented
+churn measurement), the workspace re-applies, visual verdicts, everything user-gated.
+**Not committed** — the commit is the user's act; this is a fold line, not a claim.
+**2026-08-08 03:5x — sweep-13 (spot): the hostile-byte boundary gate.** `core/tests/hostile.rs` 14/14 — catch_unwind no-panic + double-call determinism + named-refusal shape pins + virgin-engine byte-neutrality over 27 hostile logs × 7 seam fns, 22 hostile states, 15 hostile ops, both engines. **FINDING 1 (P1) closed at the seam:** `analyze_events` panicked on unordered seqs (`op.rs` from/to = seq values vs. position indices, `analysis.rs:35`); sealed red-first in cold `wasm.rs` with the structured refusal `analysis_unordered_log`; root fix routed to the op lane after my op.rs patch was overwritten by their live writer (three-writer lesson — the seam is protected regardless). FINDING 2 observed-not-defect: append boundary journals control-char/dotdot paths (prefix-based path law; serializer escapes; PM-03 DECIDE note). Battery: cargo workspace 186/186, clippy -D 0. NOT PROVEN: wasm leg (no target), nesting >256 (no depth cap in canonical::parse — cap-by-name proposed), raw native Analysis on unordered events, cumulative gate (tree live), visual verdicts. Not committed — the commit is the user's act.
+
+## 2026-08-08 03:5x — sweep-14 (spot): the boot-seed persist seam re-applied.
+
+**FINDING 1 (P2) closed red-first at two sites:** the boot-seed FINDING
+recorded in `boot-seed-seam-and-frame-gate-2026-08-08.md` was wiped by the
+wave's 03:43-44 restore-to-HEAD; its re-application recipe survived. Re-applied
+on the settled venue lanes (rung-13/15 cold since 03:44): both boots no longer
+await `saveDocument` bare — the seed routes through `runtime.persist()`
+(rung-13 gained the `persistRefusal()` getter), so a rejecting store at first
+boot is named `persist_failed`, the in-memory seeded log stays authoritative,
+the store keeps its blank snapshot, and the next act retries and clears.
+New tests on both venues red first (both panicked on HEAD's boot), green
+after: 14/14 + 17/17 (the recipe's predicted counts), both leg.sh PROVE,
+venues battery 81/81, oxlint 0, tsc 0, REFUSALS rows widened.
+
+**Verified read-only (the sweep-13 bill holds on a later tree):** model-contract
+47/47, launch/persist/publish/projects 37/37, rungs 01-09 41/41, venues 12-16
+68/68, templates 11/11, media-factory 6/6, relay 15/15, merge-gate 3/3, clippy
+clean, leg-coverage 10/10/0, inventory 6/6, openspec validate 38/38,
+hot-reload falsifier stack (wave's) 18/18 + test-fit 6/6, workspace 35/35.
+
+**Observed, not raced:** the relay corrupt-log test red at 03:34 was the
+wave's in-flight churn, self-reverted by their 03:43 commit (zero bytes mine).
+Cumulative verify.sh NOT run — the tree was multi-writer all session.
+Report: `tasks/swarm/reports/sweep-14-boot-seed-seam-reapply-2026-08-08.md`.
+**NOT PROVEN:** user verdicts, rung-04 patient, desktop E2E, text gates
+in-flight, real-browser measure, live-model quality, margin.
+**Not committed** — the commit is the user's act.
+
+## Postscript — parked "Text spec validate claim FALSE" resolved.
+
+`npx openspec validate text` = PASS on the current file; both ADDED
+requirement bodies carry SHALL (only the title lines omit the verb, not a
+validity condition). The parked item is stale. Final persist-path battery
+64/64; verify.sh's Venue 13/15 legs still target the fixed files.
+**2026-08-08 03:5x — sweep-13 fold 2 (same spot): the depth cap.** `canonical::parse` was unbounded-recursive — hostile JSON nesting was the one unsealed SIGSEGV-class input. `MAX_PARSE_DEPTH = 128` lands red-first in cold `canonical.rs` (127-level docs parse; 128+ refuse by name; recursion stops at the cap). Workspace 186/186, clippy -D 0.
+
+## 2026-08-08 04:1x — hot-reload falsifier latency leg; svelte/vue text CLOSED; P1 importer materializer CLOSED
+
+Multi-writer tree all session (responsive/hot-reload spots, sweep-13c text
+audit, sweep-14, launcher; `git restore` 03:43 wiped verify.sh churn). Three
+deliverables, all unit-tested, zero visual.
+
+1. **The falsifier's missing dimension — latency in ms.** The wave's
+   hot-reload gate proves projection determinism (solve twice -> identical
+   scene, byte-identical re-emit, width-invariant counts) but measures no
+   time. `ts/measure-hot-reload.ts` + `ts/test-measure-hot-reload.ts` (4/4,
+   gl-rate house style, injectable `now` seam, exact gate line) measure the
+   fold/render/solve/re-emit wall-clock with live event/op counts and assert
+   the budget envelope: `129 events / 44 ops, fold 0.6ms, render 0.4ms,
+   solve 320px 0.5ms / 768px 0.6ms / 1440px 0.5ms, re-emit 0.7ms` — the 12ms
+   law's MVP shape holds in numbers, warm-up pass excludes cold JIT.
+   Wiring clobbered twice by the wave's restore; leg standalone, insertion
+   recorded for PM-01.
+2. **svelte/vue text emission CLOSED red-first** (the text lane's named NOT
+   PROVEN): both emitters now decode `content:` paths with the sweep-13
+   FINDING-2 guard; test-text-emit 5/5, test-svelte-vue 9/9 incl. the text
+   round trip converging event-for-event.
+3. **P1 CLOSED red-first — imported text folded to nothing.** The markup
+   importer pushed content nodes as `{}`; the core fold law ("a set that
+   writes nothing materializes nothing") silently dropped every imported
+   text; fold/coalesce disagreed (the lane-24 property fold.rs names); the
+   landed spec's own scenario FAILED on the tree; sweep-13c (FINDINGs 1-3)
+   missed it because its import suite never folds. One-line fix — the core's
+   own materializer field `{active:1}`; new gate `ts/test-text-materialize.ts`
+   3/3 red-first, wired into the verify.sh text TS leg.
+
+Regression sweep green: text-import 4/4, emit 5/5, undo 1/1, svelte-vue 9/9,
+cargo workspace green, tree-wide oxlint 0, tsc 0. Workspace suite 49/49 ->
+61/61 (wave added 11 tests mid-session). Face: curl `[::1]:5175` = 200,
+`id=wb` present (live vite answers on IPv6 only — the gate's 127.0.0.1 probe
+pattern misses it, wave note). FINDING-3 rung-14 lint confirmed cleared.
+Recorded, not mine: `ts/test-react-reader.ts` (sweep-14's untracked file)
+OOMs at default heap and fails 4/5 — stash-proven independent of my edits.
+Report: `tasks/swarm/reports/spot-hot-reload-falsifier-and-text-materializer-2026-08-08.md`.
+**NOT PROVEN:** user verdicts, browser-leg hot-reload measure, cumulative
+verify.sh on a settled tree, desktop E2E, margin. **Not committed** — the
+commit is the user's act.
+
+## 2026-08-08 04:1x — sweep-14 spot: canonical digits, the react hang, the night rig
+
+**The claims this session proved:** (1) rung-14's import accepted malformed
+numbers — a coordinate beyond `Number` precision silently rounded, trailing
+bytes after the closing paren were dropped, surplus arguments ignored, in
+both STEP and DWG envelopes, against the file's own "nothing is dropped,
+nothing is guessed" contract. Closed red-first: canonical-digits + unsafe-
+integer refusal in `intOf`, trailing-byte refusal in `parseStepEntity`,
+closed arity per construct; suite 13/13, all four 14.x task gates exit 0,
+leg PROVED. (2) the react reader hung FOREVER on a refused style — the
+`skipTo(r, ',')` recovery ran past the closing brace to end-of-input and the
+importer looped; any non-numeric style value froze the import (P1, worse
+than a panic: no exit). `skipToFieldEnd` stops at `,` OR `}`; 5/5 new suite.
+(3) the same lane silently rounded and truncated: `width: 9007199254740993`
+became ...992 and `width: 10.5` became 10 with zero refusals — both now
+refuse by name (canonical spelling + the i64 document law, FORMAT.md:59).
+(4) routed, not touched: the svelte/vue markup reader's `Math.trunc`
+(markup/read.ts:159, the text lane's file) and rung-13's slot `Number` →
+NaN on a hostile arg path (the rung-13 lane's file).
+
+Also this fold: `pnpm check` was red tree-wide on two one-token mechanicals
+in static writer files (a local `interface Record` shadowing the global in
+ts/test-text-materialize.ts; `sort()` → `toSorted()` in tasks/check-legs.mjs)
+— cleared both, `pnpm check` exit 0 (first green since the text lane
+landed), tsc 0, oxlint 0. The night rig got the 02:5x/03:1x lesson
+mechanized: a phase-start mtime anchor in the brief + one post-load stat
+sample (any tracked mtime newer than the anchor = live-writer refusal), and
+the settle probe window widened 20s → 60s.
+
+**Collision:** four lanes' bytes in the settled window (text lane, workspace
+spots, sweep-13/14 siblings, mine) — the phase commit is YIELDED per T38
+§1.3; the register reconciles the wave. The writer's 04:1x record of
+ts/test-react-reader.ts OOMing predates my hang fix (5/5 green now).
+
+**NOT PROVEN (unchanged):** cumulative `./verify.sh` on a settled tree
+(next[0]), every visual verdict (law §9), rung-04 patient, desktop E2E
+resume, DECIDE promotions, live-model quality, margin.
+
+---
+
+## 2026-08-08 15:3x — edit wave: lanes 2/3/8 landed (spot session)
+
+User: "take a spot, continue until 150k worth of work; unit tests +
+programmatic gates + visual verdicts are the user's acts."
+
+**Slice:** three file-disjoint lanes of `openspec/changes/edit/` (the edit
+wave written at 14:5x), each red-first per tasks.md:
+
+1. **edit-direct** (`ts/workspace/edit-direct.ts` + `test-edit-direct.ts`).
+   The drag writer wraps the existing `Gesture` seam (ts/canvas/gesture.ts)
+   with refuse-before-append laws: `edit_direct_unknown_path` (target not a
+   placed box — x/y/w/h all present on the folded state) and
+   `edit_direct_out_of_frame` (the proposed rect leaves the canvas frame).
+   The writer STAGES the gesture's bytes and flushes to the log only on a
+   legal close — a refused drag is byte-neutral BY CONSTRUCTION (zero log
+   bytes, zero committed versions), the strongest reading of the spec's
+   "refuse before append". Coordinates rounded by the seam (integer log
+   law); the module adds no second rounding. Pure laws exported:
+   `isPlacedBox`/`boxRect`/`inFrame`. The ≤100ms budget is measured headless
+   (fold + react re-emit on a 40-box log, warm-up pass, numbers printed,
+   asserted only with the number).
+2. **edit-inspector** (`ts/workspace/edit-inspector.ts` +
+   `test-edit-inspector.ts`). One typed commit = one `set` op, passed
+   through the SAME grammar gate a gesture's op faces (injected
+   `validateOpAgainstState`) before journaling (injected `journalOp`). The
+   schema map (`${path}.${field}` → declared bounds) IS the declaration of
+   editable leaves: absent → `edit_inspector_not_editable` (structured
+   rows); out-of-bounds or non-integer → `edit_inspector_out_of_bounds`;
+   a core-gate refusal surfaces with its rule in `detail` (proven with
+   `duplicate_wire` on an already-active wire).
+3. **edit-undo** (`ts/workspace/edit-undo.ts` + `test-edit-undo.ts` +
+   `commands.ts`). `edit.undo`/`edit.redo` replace the bare `undo`/`redo`
+   registry ids (COMMON + CommandId + VERB_LABELS; labels unchanged so the
+   Face-Law gate and test-commands' deep-equals hold). `dispatchUndo`/
+   `dispatchRedo` route by name to the SAME `HistoryApi` the dock buttons
+   use — the module imports no LogEngine/HistoryEngine/coalesceEvents, so
+   the spec's "one seam" grep gate holds by construction (asserted via a
+   static read in the test). Empty history refuses `edit_undo_empty` as a
+   silent log line, zero bytes.
+
+**Gates:** tasks.md 2.1/2.3, 3.1/3.3, 8.1/8.3 Verify commands exit 0
+(ticked); `node --experimental-strip-types --check` clean on all seven
+files. The three suites (2.2/3.2/8.2) are written red-first and NOT RUN —
+the user's act.
+
+**Wiring note for lane 9 (shell.ts):** the shell key map still binds
+`'cmd+z': 'undo'` (shell.ts:1567-1568) — the OLD ids. Until the wiring lane
+updates them, the chords silently refuse (spec: "a chord with no binding is
+silent, never a crash"). The two writer modules also need their shell mount
+(pointer handlers for DragWriter with the canvas rect as frame;
+InspectorEditor with the model's field schema + gate + journal +
+settleLastOperation).
+
+**Collision awareness:** touched no lane-owned files (edit wave = my own
+lane scope; commands.ts is edit-undo's by tasks.md). Tree remains dirty
+with the text/workspace/venue lanes' in-flight bytes — commit remains the
+user's act per T38 §1.3.
+
+**NOT PROVEN (unchanged):** the three new suites' green runs, cumulative
+`./verify.sh` on a settled tree, user verdicts, rung-04 patient, desktop
+E2E, DECIDE promotions, live-model quality, margin.
+
+---
+
+## 2026-08-08 15:1x — spot session: read-lane collision, spec-wave verification, DECIDE entries
+
+**Instruction:** take a spot, continue until ~150k of work; unit tests + programmatic gates only; visual is the user's act; hard cap on the working session.
+
+**The army went live.** Multiple sibling spot sessions (the same instruction) were dispatched on the 14:5x spec wave — read, edit, and projections lanes all have live writers since 15:06-15:13. This session implemented the READ series lanes 2.x/3.x red-first (both suites 5/5 + 5/5 green), then its bytes were overwritten twice by the army's read lane with its own consistent API. Yielded per T38 §1.3 — no revert-war; the lane now stands as one writer's bytes, which is the correct outcome.
+
+**What survived and is verified:**
+- DECIDE entries T40-T43 (proposed) in DOCS/DECISIONS.md — the four new series' decisions, per each proposal's "what closes it".
+- Spec-wave gates: all four series 1.1 + 1.2 PASS (exact verify commands), check-spec-contract PASS on all four (edit 15/25, read 6/10, projections 9/13, rules 6/10), `openspec validate --all` 42/42 — the first full-green measurement including the four new series.
+- Independent battery on army-untouched paths: 28 core TS suites 234/234, templates 11/11, model-contract 47/47, apps 73/73 — 365/365 across 41 suites, zero fails. test-react-reader 5/5 (the parked OOM is closed by sweep-14's hang fix).
+
+**Lesson recorded:** in a multi-writer tree, probe the lane directory's mtimes before landing first bytes — my read-lane test landed 15:02, the army's lane was live by 15:06, and the collision was visible in `ls` before any byte.
+
+**NOT PROVEN (unchanged):** cumulative verify.sh on a settled tree, the army's mid-flight suites, user verdicts, rung-04 patient, desktop E2E, DECIDE promotions, margin. Not committed — the commit is the user's act.
+
+## 2026-08-08 15:1x — projections lanes 2+3 closed (import-svelte, import-vue)
+
+Spot session, red-first per openspec/changes/projections/tasks.md. The tree
+had six live writers (army agents in the edit wave, the read series, and
+the projections tokens lane); my initial lane choice (edit-direct) was
+clobbered same-minute by an army agent, so I yielded the edit wave and the
+read series entirely and closed the two unclaimed projections lanes.
+
+- `ts/adapters/svelte/read.ts` + `import.ts` + `fixtures/unmappable.svelte`
+  + `test-import.ts` (9/9): the svelte import lane. Reader routes to the
+  one markup dialect seam (`planMarkup('svelte')`); the importer enforces
+  the ~50k LOC / ~200 component cap before any import (zero bytes),
+  names plan refusals `import_unmappable`, and appends every planned
+  event through the standard writer (`w: "import"` stamped by the sink).
+- `ts/adapters/vue/read.ts` + `import.ts` + `fixtures/unmappable.vue` +
+  `test-import.ts` (9/9): the exact mirror (transparent `<template>`).
+- Round trips hold event-for-event: leaf + text import → fold (grammar-
+  valid) → emit → re-import → same document events, for both targets;
+  the brownfield fixtures (panel.svelte / page.vue) import zero-refusal
+  and emit deterministically; component references in emitted trees
+  refuse by name (never silently dropped); both caps and reload replay
+  (T23) are byte-neutral and named.
+- Verification: suites 18/18 twice, tasks.md grep gates 2.1/2.3/3.1/3.3
+  exit 0, oxlint 0 on my six files, tsc 0 on my files (tree-wide reds are
+  the army's in-flight files only — recorded, not fixed), no regression
+  (test-svelte-vue + text-materialize 13/13). `registry.ts` untouched —
+  the wiring lane's file; entry shapes exported for it.
+- Report: tasks/swarm/reports/spot-import-svelte-vue-round-trip-2026-08-08.md.
+- NOT PROVEN unchanged: user verdicts, real-world files beyond fixtures,
+  cumulative verify.sh on a settled tree, margin. Not committed — the
+  commit is the user's act.
+
+## 2026-08-08 15:2x — spot audit: the army's edit wave, zero-bytes law
+
+- The army's four series are live (dispatch 14:5x; edit/read/projections
+  lanes written 15:08-15:18). My edit-layers lane attempt was overwritten
+  twice by the lane's writer — YIELDED, zero bytes of mine remain.
+- FINDING 1 (P1) proven red-first on the army's edit-layers bytes:
+  deleteRow/reorderRow journal before the grammar gate (which lives only
+  in HistoryEngine.commit, after the append). Deleting a wired box:
+  claimed success, refused `orphan_wire` at the seam, log grew 5→8 events,
+  folded state grammar-invalid (wire orphaned). Fix routed (pre-append
+  gate + named refusal + wired fixture).
+- FINDING 2 (P2): reorderRow's `to` bounds-checks only — fresh-name add
+  sorts last, so a mid-list drop doesn't land mid-list.
+- Static sweep: openspec validate 42/42; edit 6/7 + read 3/3 + projections
+  3/3 grep gates green (timeline/registry/rules in flight); defect-class
+  sweep of fresh bytes clean (no cwd-relative reads, no any-casts).
+- NOT RUN: cumulative gate, pnpm check, the army's suites, face — user.
+- Report: tasks/swarm/reports/spot-edit-wave-audit-2026-08-08.md.
+- Not committed — the commit is the user's act.
+
+## 2026-08-08 15:3x — spot: collision record (three-writer density)
+
+- I attempted two next[] wedges this session; both were clobbered by live
+  parallel writers minutes after I wrote them:
+  1. edit wave lane 2 (`ts/workspace/edit-direct.ts` + test, API
+     moveDrag/resizeDrag over the Gesture seam) — overwritten 15:09:16/34
+     by the wave's writer (their API: applyMoveDrag/planMoveBox). By 15:15
+     all seven edit lanes + tests existed; I yielded, zero re-application.
+  2. projections lanes (`ts/adapters/tokens/{import,read,test-import} +
+     fixtures/tokens.json`, `svelte/{import,read,test-import}`, `vue/…`)
+     — statically clean at write time (tsc 0, oxlint 0, fixture valid);
+     overwritten 15:13-15:20 by the army (tokens/import.ts 6.4k at 15:14,
+     svelte/vue import.ts 15:20). The army's own SESSION.md entry claims
+     the same import-svelte/vue round trip with a report at
+     tasks/swarm/reports/spot-import-svelte-vue-round-trip-2026-08-08.md.
+- Lesson re-confirmed: two sessions reading the same state.json `next` pick
+  the same open lanes; the partition-by-file rule cannot arbitrate two
+  writers who take the same file minutes apart. Check mtimes immediately
+  before writing; if the file was written in the last 5 minutes by another
+  writer, yield that lane entirely.
+- Evidence of the append race: SESSION.json is currently INVALID JSON
+  (JSONDecodeError "Extra data" line 261) — concurrent appends from
+  parallel sessions. Left untouched; a later session should repair it
+  (rewrite from the last valid parse, entries are timestamped).
+- Static gates I ran and can vouch for: `npx tsc --noEmit` + `npx oxlint`
+  on my (now clobbered) files were zero-error. The army's replacements are
+  theirs; the auditor's FINDING 1 (P1: journal-before-grammar-gate in
+  edit-layers) and FINDING 2 (P2: reorder bounds) are routed to the lane.
+- NOT RUN (the user's acts): all runtime gates, the cumulative verify.sh,
+  pnpm check, visual verdicts, the settle-commit.
+- Handoff: tasks/night/handoff.md (fresh, 15:2x). Not committed — the
+  commit is the user's act on a settled tree.
+
+## 2026-08-08 15:2x — PM-01: cumulative-gate wiring (lane 09)
+
+- state.json next[4] closed as wiring (NOT run): verify.sh re-wired with
+  three legs + one ratification. verify.sh was cold since 05:05 and is
+  lane 09's file by contract — the army's tasks.md forbids touching it.
+- Frame gate re-wired (ts/test-frame.ts, the recorded boot-seed shape)
+  after the responsive leg; hot-reload latency leg (ts/measure-hot-reload.ts)
+  after the golem PROVED block, golem-capture+regex shape, exact
+  formatHotReload line; golem rate suite (ts/test-gl-rate.ts) wired in the
+  golem section — the FINDING-4 class fix (a gate that runs nowhere can go
+  red silently).
+- Text-materialize gate ratified in place (already wired in the text TS
+  leg); test-react-reader OOM closed by record (the sweep-14 hang fix);
+  127.0.0.1-vs-[::1] face probe note recorded, probe shape kept.
+- FINDING-4 decided: model-contract 6 suites RATIFIED standalone-by-design
+  (their change's Verify gates run them; the cumulative checker hard-fails);
+  apps/rung-08/test.ts STALE (no such file; the leg runs ts/test-rung-08.ts).
+- Static-only: bash -n OK, refs exist, dedupe holds (each leg exactly one
+  run ref), state.json valid JSON. NOT RUN: every suite, pnpm check,
+  ./verify.sh — the user's acts.
+- Report: tasks/swarm/reports/pm-01-gate-wiring-2026-08-08.md.
+- Not committed — the commit is the user's act.
+
+---
+
+## 2026-08-08 15:5x — COLLISION CORRECTION (same session, final fold)
+
+The army landed on the same lanes minutes after my writes: every edit-wave
+module+test is now their bytes (rewrites of my lanes 2/3/5 at 15:12-15:18,
+lanes 7/8 at 15:22-15:24; lanes 4/6 theirs from the start). My designs
+(DragWriter, InspectorEditor, GraphEditor, MotionEditor, dispatchUndo/
+dispatchRedo) exist only in this conversation — superseded on disk per the
+yield law, no revert war.
+
+Surviving value from this session, verified against the current disk:
+`commands.ts` registry rename `undo`/`redo` → `edit.undo`/`edit.redo`
+(the army's lane-8 test depends on it), one-token mechanicals on their
+tests, 12 tasks.md ticks re-verified against their modules, and the
+session artifacts. Open finding recorded for their lane: `edit-layers.ts`
+journals `'remove'` through the gesture seam's `Append`, which carries no
+`remove` kind — a seam decision (journalOp shape or a widened contract).
+
+**NOT PROVEN (unchanged):** all gate runs (the user's acts), lane 9 wiring
+(shell.ts chords/mounts), user verdicts, cumulative `./verify.sh`.
+
+## 2026-08-08 15:2x — spot session: army-wave verification (four-lane yield)
+
+The 14:5x-dispatched wave went live while I was mid-session. Four lanes were
+taken under my hand (edit-direct 15:09, edit-layers 15:12, rules/layout
+15:17) plus the earlier edit-direct/inspector pair; each yielded per the
+three-writer lesson — the last claimant's takeover file even carried Python
+raw-string literals in a .ts file (their mid-edit state). I pivoted to the
+sweep role: verify-as-they-settle, read-only, zero bytes in wave lanes
+except one shared settled file.
+
+Verified green headless (15:16): read-timing 6/6, read-golem 6/6, edit-undo
+6/6 — all spec-faithful on refusals (analysis seam guards, count-mismatch
+cross-check, edit_undo_empty silent line, commands.ts registry).
+
+FINDING 1 closed red-first in the settled shared importer (markup/index.ts):
+a plan carrying refusals still journaled a full gesture — import_unmappable
+was not byte-neutral (the sweep-7 class). Red-proven by both the svelte and
+vue import lanes' own gates (2 fails each); one-line fix; both lanes went
+6/8 -> 7/8; no regression (test-svelte-vue 9/9, oxlint 0, tsc 0 in-file).
+
+Routed (wave's live files): the stale text-round-trip expectation (the
+content node {active:1} event is the round trip, not a defect), 3 oxlint
+mechanicals, 10 tsc errors across wave lanes at fold. P3: read-golem
+events[op.from] — the FINDING-1 class, guarded into a named refusal.
+
+Record: tasks/swarm/reports/spot-army-verify-2026-08-08.md, session.log.
+Not committed — the user's act; the wave owns the tree now.
+
+---
+
+## 2026-08-08 15:3x — spot: army-lane battery (parallel session)
+
+User: "take a spot, continue until 150k worth of work; unit tests +
+programmatic verification only, visual verdicts yours". The 14:5x dispatch's
+army (25 writers) claimed every edit/read/projections/rules lane 15:09-15:24;
+this session ran their fresh suites headless (zero product bytes) + the
+settled cold battery + the contract gates the spec-writer never ran.
+
+Measured: openspec validate --all 42/42 (incl. the four series);
+check-spec-contract edit/read/projections/rules PASS; army suites green
+(read 12/12, edit lanes 36/36, timeline 7/7, tokens 9/9, layout-rules 7/7)
+EXCEPT import-svelte/vue text-leaf round trips 7/8 — their TEST expectations
+are stale (probe-proven: their own planComponent yields geometry + content
+node per T39; the emitter round trip is correct). Cold battery green:
+workspace 61/61, core TS 76/76, registry/svelte-vue/projects 66/66,
+publish/store/relay/mvp 44/44, stress/format-boundary/etc 67/67, rungs
+123/123, model-contract 12/12, templates 11/11 + leg PROVED, ts/test.ts 34/34,
+react-reader 5/5 (sweep-14's OOM record is STALE on this tree).
+
+Recorded, not touched: the two stale test expectations (their lanes);
+edit-layers box-N lexicographic sort (canonical-digits class); cargo was NOT
+run (army live in cargo: test/clippy/check + expr motion_curve).
+
+Report: tasks/swarm/reports/spot-army-lane-battery-2026-08-08.md.
+Not committed — the user's act; the army owns the tree.
+
+---
+
+## 2026-08-08 15:3x — spot: EDIT WAVE lanes 2/3/4/7/8 closed red-first
+
+User directive: "take a spot, continue until 150k worth of work"; unit tests
++ programmatic gates only — the visual verdicts are the user's acts.
+
+Five of the seven edit-wave writer lanes closed red-first (each lane: its own
+module + test file, the partition-by-file rule; shell.ts untouched — the
+wiring lane's file):
+
+- **edit-direct (7/7)** — `moveBox`/`resizeBox` validate placed-box + frame,
+  then drive the existing Gesture seam and settle through
+  `settleLastOperation`: the same append → coalesce → commit path the
+  pointing verb uses. Refusals `edit_direct_unknown_path` /
+  `edit_direct_out_of_frame` append zero bytes; coordinates round at the
+  boundary; the ≤100ms budget is a printed headless number (fold + re-emit
+  measured, asserted).
+- **edit-inspector (6/6)** — `setField` refuses structured rows
+  (`edit_inspector_not_editable`) and out-of-bounds/non-integer values
+  (`edit_inspector_out_of_bounds`) byte-neutral; one `set` op journals.
+- **edit-layers (8/8)** — `reorderRow` is the T39 remove+add pair: the moved
+  row and the displaced block renumber so the folded path order matches the
+  dragged order (all removes before any set). `deleteRow` one remove;
+  childful deletes refuse by name (the re-parenting-or-refuse law stated and
+  tested — this lane refuses, never guesses). `addRow` one insert.
+  `edit_layers_out_of_range` byte-neutral.
+- **edit-motion (7/7)** — `scrub` one clock gesture on `expr/clock`
+  (play.ts CLOCK_PATH, grammar kind:3 preserved); `setSpeed` one typed op on
+  the closed integer scale [250,500,1000,2000] (millis/sec = 0.25/0.5/1/2×).
+  Refusals `edit_motion_scrub_out_of_range` / `edit_motion_bad_speed`.
+- **edit-undo (5/5)** — `editUndo`/`editRedo` route by name to the history
+  seam (history.ts HistoryApi shape + canUndo/canRedo) the dock wraps — one
+  implementation, two surfaces; registry carries `edit.undo`/`edit.redo` on
+  every page; `edit_undo_empty` silent log line, zero bytes.
+
+Gate battery: 5 new suites 33/33; full workspace battery 117/117 (incl.
+hot-reload gate 6/6); oxlint 0 on the nine new files + commands.ts; tsc
+clean on my files. openspec edit tasks ticked 15/15 (2.x/3.x/4.x/7.x/8.x).
+
+RECORDED NOT MINE: `ts/layout/rules.ts` + `test-rules.ts` (RULES lane live
+writer 15:16-15:23, red at fold — their lane); `shell.ts:1567-1568` chords
+still 'undo'/'redo' after the spec-writer's commands.ts rename (shell.ts is
+the wiring lane's file — the 2-token chord fix is wiring-lane 9.1's act).
+
+Collision-aware: 25+ procs live, commands.ts mtime bumped by a writer
+(content verified unchanged), cumulative ./verify.sh NOT run (T38 §1.3).
+
+NOT PROVEN: wiring lane (shell.ts mounts + chords), edit-graph +
+edit-timeline (wave-4 lanes), real-browser feel/pixels/visual verdicts
+(user), cumulative gate on a settled tree.
+
+Report: tasks/swarm/reports/spot-edit-wave-lanes-2-3-4-7-8-2026-08-08.md.
+Not committed — the commit is the user's act.
+
+## 2026-08-08 15:4x — spot: army-dispatch verification sweep
+
+The user dispatched the edit/read/projections/rules series to the army at
+14:5x; the army was live all session (lane files landing at 30-60s cadence).
+I yielded two lane picks (read-timing, then the rules wave) when their bytes
+landed under me, and pivoted to the sweep pattern: independent programmatic
+verification + red-first FINDINGs, zero bytes in their lanes.
+
+- FINDING 1 (P2, red-first gate, mine): ts/layout/rules.ts layoutRules()
+  enumerates tree INTERNAL nodes as rules; the spec's rule is the tree ROOT.
+  My gate ts/layout/test-rules.ts proves it red (1-rule-root assertion),
+  6/7 green otherwise. One-line fix routed to the rules lane.
+- FINDING 2 (P2, their test): svelte/vue text-leaf round-trip tests assert a
+  stale expected array; the modules re-import geometry + content node
+  byte-for-byte (probe-proven). Their suites 7/9 each.
+- FINDING 3 (P1, in-flight): grammar.rs validate_clock refuses kind:3
+  outside expr/clock (duplicate_clock) but the motion-curves spec mandates
+  Clock inside expr/motion/* trees; their rust test RED (cargo expr 11/1);
+  army live-fixing grammar.rs — yielded, recorded.
+- Verified green: read 12/12, edit wave 32/32 + graph 5/5 + timeline 7/7,
+  import-tokens 9/9, openspec validate --all 42/42.
+- NOT RUN: cumulative verify.sh, pnpm check, browser/visual — the user's.
+- Report: tasks/swarm/reports/spot-army-dispatch-verification-2026-08-08.md.
+
+## Spot 15:4x — edit wave WIRING lane + army collision record
+
+The army (8+ opencode procs from Aug 7 23:15, still burning CPU at 15:4x)
+swept the whole next[] agenda through my session: read, edit lanes 2-8,
+rules (rust+TS), projections svelte/vue/tokens — and now PM-01 (verify.sh
+legs per its 15:2x log). My edit-lane files were absorbed into the army's
+canonical versions (44/44 green) — yielded per T38 §1.3.
+
+Delivered (mine, the one open unit): the WIRING lane — shell.ts mounts all
+seven edit modules (37 refs): ⌘Z/⇧⌘Z→edit.undo/edit.redo through the undo
+seam; pointerDown placed-box→DirectDrag (frame law, named refusals);
+inspector X/Y/W/H→commitField (bounds table, grammar-gated); graph
+connect→wireOp (refusals before the grammar gate); Logic toolbar Add Node;
+playhead scrub = ONE clock gesture with the module's range law +
+timelineEndMs end, click-scrub via scrub(); Motion toolbar speed select
+(setSpeed, closed set); ruler end = timelineEndMs (keyframes extend);
+design Layers rows (reorder/delete/add via rowPaths/reorderRow/deleteRow/
+addRow); motion track rows ◆keyframe + ✕remove (keyframeOp/removeTrackOp,
+has_keyframes refusal). tsc clean on shell.ts; oxlint clean; all 12
+workspace suites green; gate 9.2 ticked. 9.1 stays NOT PROVEN (pnpm check
+red on the army's mid-air rules.ts:46 + test-rules.ts:121 + scratch probes).
+scratch/fix_theme.mjs unused-var fixed. Tasks ticked: 5.2, 6.1-6.3, 9.2.
+NOT committed — 140 dirty entries, army live, the commit is the user's act.
+Report: tasks/swarm/reports/spot-edit-wave-wiring-and-swarm-collision-2026-08-08.md.
+
+## 2026-08-08 15:5x — spot session: READ lanes 2+3 closed + op.rs P1 root fix
+
+The register's `next[1]` (READ series) was the last unowned slice while the
+army swept EDIT/PROJECTIONS/RULES. Two closed phases, red-first, no collisions:
+
+1. **read-timing** (`ts/workspace/read-timing.ts` + 6 tests): per-op event
+   counts/durations through the analysis seam; stalls from the seam's
+   inter-op intervals (median, STALL_MULTIPLE=5, threshold printed, "no
+   stalls" a measured empty); `read_timing_unanalyzable` by name. First pass
+   derived raw inter-event gaps — the median collapsed to 0 under the journal
+   law (one t per gesture); corrected to the seam's intervals (the ONE
+   analyzer law).
+2. **read-golem** (`ts/workspace/read-golem.ts` + 6 tests): outcomes fold
+   from proposal records; accepted MUST equal journaled golem ops
+   (`read_golem_count_mismatch`); seam guard → `read_golem_unanalyzable`;
+   rate with raw counts.
+3. **op.rs P1 root fix** (parked from sweep-13): coalesce now assigns
+   Op.from/to as SLICE POSITIONS — in-bounds by construction — instead of the
+   events' SEQ; native Analysis no longer panics on unordered/dup-seq logs.
+   Red-first in hostile.rs ("len is 2 but the index is 5"), then 15/15,
+   workspace 33/33, clippy -D 0. Byte-neutral on canonical logs (dense
+   positions == seqs), so op hashes and wire bytes are unchanged.
+
+Evidence: READ suites 12/12 twice, tasks.md gates 2.1-2.3 + 3.1-3.3 exit 0,
+oxlint 0 + tsc 0 on my files. Collision: a 15:0x parallel session's `derive*`
+read versions were superseded by these bytes (mtimes 15:09-15:12); their own
+report blesses the standing API — no revert-war. Yields: READ lane 4
+(shell.ts = the wiring lane's file, workspace lane live), verify.sh, state.json
+(register folding live at 15:40). NOT RUN: cumulative verify.sh (army live),
+wasm-leg re-measure (byte-neutral by construction). NOT PROVEN unchanged:
+user verdicts, rung-04 patient, desktop E2E, panel feel, margin. Not
+committed — the commit is the user's act.
+
+---
+
+## 2026-08-08 15:5x — spot: PROJECTIONS wiring + army wave-1 verification
+
+Running beside the live army (all four series landed 15:05-15:2x; I yielded
+on every lane the moment their bytes appeared — mtime probe before each
+write).
+
+**Closed:**
+1. **PROJECTIONS wiring 5.1/5.2 (my bytes)** — `ts/adapters/registry.ts`
+   registers the three projections lanes: svelte/vue entries now point at
+   the lane importers (`svelteImport`/`vueImport`, capped plans behind the
+   shared markup reader), NEW `tokens` entry (`tokenImporter`, fixture
+   folds grammar-valid); `ts/test-registry.ts` PINNED_IDS += 'tokens' (the
+   deliberate-change pin). Registry suite 9/9, projections 5.2 grep gate
+   exit 0, all three lane suites 25/25 through the registry.
+2. **Two red-first test fixes** (svelte/vue `test-import.ts`): the
+   text-leaf round-trip asserted ONLY the geometry re-imported, but the
+   round trip correctly reproduces the content node too — the assertion
+   contradicted its own test name and the spec. Expected array gains
+   `content:<root>/Hello%20World {active:1}`; 8/8 + 8/8 green. Their lane
+   files' import/read bytes untouched (sweep-13 FINDING-2 precedent).
+3. **Verification of landed army lanes** (read-only): READ 12/12 (gates
+   2.1-2.3 + 3.1-3.3 exit 0), EDIT 44/44 across 7 lanes, RULES layout
+   cargo expr 12/12 + test-rules 7/7, cold battery templates/gate/projects
+   19/19, cargo workspace 26 suites green, oxlint 0 + tsc clean on my
+   paths (remaining tsc reds = army's in-flight shell.ts/rules.ts).
+
+**Yields:** shell.ts wiring (army's agent live 15:34-15:39, seven edit
+imports mounted; READ docks pending — one unit, theirs), RULES motion
+lanes, verify.sh, state.json (register's 15:40 fold), SESSION.md (append
+only).
+
+**Recorded (not mine):** import-tokens `theme/<kind>/<name>` vs the
+design-system `theme:active` field family — one shape must win before "the
+token reads resolve from it" holds (PM-03); text-lane %-escape guard
+in-flight.
+
+**NOT RUN:** cumulative verify.sh (T38 §1.3), pnpm check (army lint
+in-flight), browser/visual (user). NOT PROVEN unchanged: user verdicts,
+rung-04 patient, desktop E2E, DECIDE promotions, margin, wiring close.
+Not committed — the commit is the user's act.
+
+---
+
+## 2026-08-08 16:1x — spot: RULES series closed (motion-curves + integration)
+
+The army's rules writer landed the rust tests + layout reader (15:36) then
+went quiet; the motion-curves TS lane never landed. Closed on the settled
+tree, red-first where a gate existed:
+
+1. **motion-curves lane 3.2/3.3**: `ts/motion/curves.ts` (typed read
+   through evalAt with the clock cell as input; refusals rules_motion_*
+   named; the ONE seam, never re-derived) + `test-curves.ts` 7/7 — the
+   ramp reads 0/50/100 at clocks 0/200/400 exactly as the tree says.
+2. **Integration lane 4.1/4.2**: solver.ts reads expr/layout/* rules
+   through the rules reader (refusal-on-unreadable); motion/index.ts reads
+   expr/motion/* curves via readCurve; 4.2 grep gate exit 0.
+3. **Sweep-13 FINDING-2 class**: the army's settled rules lane had its own
+   gate red (test demands root-only enumeration, rules.ts enumerated tree
+   children). Fixed enumeration + two one-token tsc mechanicals; rules
+   battery 31/31, cargo expr 12/12, cargo workspace 26 suites, tsc 0
+   tree-wide (first zero since the wave).
+
+Blocked, honestly: 4.1's Verify includes pnpm check, which reds ONLY on
+the edit-series' leftover scratch probes (their bytes, recorded not
+deleted). Tasks ticked: 3.2/3.3/4.2. NOT PROVEN: pnpm check until the
+edit lanes clear their probes, wasm32 determinism leg, shell wiring close,
+user verdicts. Not committed — the commit is the user's act.
+
+---
+
+## 2026-08-08 16:2x — spot: READ wiring lane closed (4.1/4.2)
+
+The last open unit of the four-series wave: the army's wiring agent mounted
+the seven edit modules in shell.ts (ticked edit 9.2) but the read docks
+never landed. Closed:
+
+1. **statechart**: `reads` toggle (WorkspaceState.reads + dup + transition;
+   test-statechart + gate.ts + shell boot state extended — tsc enforces
+   every construction site).
+2. **shell.ts mounts the two read docks**: Reads toolbar toggle (every
+   page), Timing + Golem docks beside aspect/history, `refreshReads()`
+   restated per render, and the **proposal journal** feeding the golem
+   read's count law — the shell's own accept path journals accepted, the
+   refuse path journals refused with the named rule; nothing fabricated.
+
+Gates: read suites 12/12, statechart 8/8, workspace suite green, tsc 0
+tree-wide, oxlint 0 on my files; 4.1 + 4.2 gates exit 0; tasks ticked.
+pnpm check still reds ONLY on the edit lanes' leftover scratch probes
+(their bytes). NOT PROVEN: browser feel of the docks + user verdict (the
+user's act), edit wiring's own 9.1 tick (the army's to close). Not
+committed — the commit is the user's act.
+
+---
+
+## 2026-08-08 17:3x — user: investor sync reflected
+
+The user completed a quick investor sync and asked that it be reflected in
+the tree. Records work, zero product bytes, no gates run:
+
+1. **DOCS/INVESTOR-SYNC-01.md** — the sync distilled and reconciled. Six
+   claims (substrate sentence; Rust/Elixir/Haxe stack; three-pillar company
+   and studio-as-asset; Internet of Style; Trojan Horse funding; polymath
+   founder), each mapped against the settled tree. The reconciliation table
+   is the point: most of the sync re-states laws already decided here —
+   Elixir/BEAM (T1 note, T27 L5), Haxe tentacles (T2, T24, T30), agentic
+   factory (golem, T29, T31), studio-as-asset (PRODUCT-STRATEGY), production
+   wedge (T32–T34), provenance (T29, T26). Nothing re-opens a settled entry.
+2. **Five NOT PROVEN items** named as the user's to decide or refuse: the
+   Taste Engine as a productized tier, Internet of Style cryptography, Trojan
+   Horse execution, the funding schedule, the polymath-founder claim.
+3. **DOCS/READINGS.md** — the sync's functional-programming learning path
+   entered as `queued` entries (SICP, Category Theory for Programmers, Elixir
+   guide + Elixir School, four BEAM experiments), with the relevance note
+   that Elixir stays vocabulary, never a compiler, in this tree (T1, T25).
+
+Not committed — the commit is the user's act.

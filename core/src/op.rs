@@ -187,13 +187,15 @@ pub fn coalesce(events: &[Event]) -> Vec<Op> {
     }
 
     let mut ops = Vec::new();
-    let mut groups: Vec<Vec<&Event>> = Vec::new();
+    let mut groups: Vec<(usize, Vec<&Event>)> = Vec::new();
     let mut current_group: Vec<&Event> = Vec::new();
+    let mut current_start = 0usize;
     let mut in_gesture = false;
 
-    for event in events {
+    for (index, event) in events.iter().enumerate() {
         if current_group.is_empty() {
             in_gesture = event.kind == Kind::MarkOpen;
+            current_start = index;
             current_group.push(event);
         } else {
             let prev = current_group.last().unwrap();
@@ -202,7 +204,7 @@ pub fn coalesce(events: &[Event]) -> Vec<Op> {
             if in_gesture {
                 if event.kind == Kind::MarkClose {
                     current_group.push(event);
-                    groups.push(current_group);
+                    groups.push((current_start, current_group));
                     current_group = Vec::new();
                     in_gesture = false;
                     continue;
@@ -216,8 +218,9 @@ pub fn coalesce(events: &[Event]) -> Vec<Op> {
             }
 
             if close {
-                groups.push(current_group);
+                groups.push((current_start, current_group));
                 current_group = vec![event];
+                current_start = index;
                 in_gesture = event.kind == Kind::MarkOpen;
             } else if !in_gesture || event.kind != Kind::MarkClose {
                 current_group.push(event);
@@ -226,14 +229,12 @@ pub fn coalesce(events: &[Event]) -> Vec<Op> {
     }
 
     if !current_group.is_empty() {
-        groups.push(current_group);
+        groups.push((current_start, current_group));
     }
 
     let mut state = State::default();
-
-    for group in groups {
+    for (group_start, group) in groups {
         let first = group[0];
-        let last = group[group.len() - 1];
 
         let name = match first.kind {
             Kind::MarkOpen | Kind::MarkClose => format!("gesture:{}", first.payload.path),
@@ -328,8 +329,11 @@ pub fn coalesce(events: &[Event]) -> Vec<Op> {
             name,
             fwd,
             inv,
-            from: first.seq,
-            to: last.seq,
+            // Slice positions, in-bounds by construction — Analysis indexes
+            // the events slice by from/to, and on canonical dense logs
+            // positions == seqs, so nothing observable changes.
+            from: group_start as u64,
+            to: (group_start + group.len() - 1) as u64,
         };
         op.id = op.hash();
         ops.push(op);

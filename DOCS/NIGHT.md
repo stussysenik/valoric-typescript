@@ -2,7 +2,7 @@
 
 Status: active, 2026-08-08. The overnight rig: opencode + `deepseek-v4-flash`
 running the repo's own factory loop unattended, with a hard cost cap. Git is
-`DOCS/GIT-PROTOCOL.md` (T38) — gate-green phases are committed by the agent so
+`DOCS/GIT-PROTOCOL.md` (T38, T45) — gate-green phases are committed by the agent so
 the morning starts clean; in-flight churn is never committed. `CLAUDE.md` is
 the law; `DOCS/AGENT-REASONING.md` is the contract; `CODEX.md` sets the
 verification cadence.
@@ -12,7 +12,7 @@ verification cadence.
 | Layer | Where | What it does |
 |---|---|---|
 | Local launcher | `night.sh` | Budget/time-capped loop: one `opencode run` per phase, JSON cost accounting, crash-resume, settle gate, stop reasons |
-| Harness agent | `.opencode/agent/night.md` | The loop protocol: one slice per fresh session, gate-first, T38 commit, handoff, marker line; denies push/force/browser/subagents |
+| Harness agent | `.opencode/agent/night.md` | The loop protocol: one slice per fresh session, gate-first, T45 commit, handoff, marker line; denies push/force/browser/subagents |
 | Per-model config | `.opencode/opencode.json` | `deepseek-v4-flash` context 150k / output 8k caps (the provider bills ~full window per call, so the cap is the price), chrome-devtools + sequential-thinking disabled |
 
 ## Run it
@@ -34,10 +34,17 @@ handoff is auto-resumed by a fresh session — the handoff is the continuation
 record, so this is the loop's normal rhythm, not a failure.
 
 Settlement is a bash pre-flight, not an agent duty: before each phase
-`night.sh` runs `tasks/night/settle-probe.sh` (20s window, porcelain + mtime
+`night.sh` runs `tasks/night/settle-probe.sh` (60s window, porcelain + mtime
 snapshot), so a live writer is detected at ~zero cost and the phase refuses
 without spending a token; the verdict + git state are injected into the
-phase brief. The agent never re-derives the tree with sampling loops.
+phase brief. The agent never re-derives the tree with sampling loops. The
+60s window alone is not enough (two refusals, 02:5x + 03:1x: a writer firing
+every few minutes can miss the window and write DURING the phase): the brief
+also carries the phase-start mtime anchor (the newest tracked-file mtime at
+launch), and the agent takes ONE post-load stat sample — any tracked mtime
+newer than the anchor is a live-writer refusal (`NIGHT_REFUSED: live-writer
+(mtime newer than phase start)`), not a settle. That anchor check is the
+02:5x/03:1x lesson mechanized (handoff's single next action).
 
 ## Morning report
 
@@ -68,7 +75,7 @@ state and handoff persist; the first phase reads them.
 | Symptom | Cause | Heal |
 |---|---|---|
 | `another run is active` | stale `tasks/night/.lock` | remove the lock (only if no live run) |
-| `live-writer` stop | a live session is writing tracked files | the probe caught it pre-flight at $0 cost; stop the other session, relaunch |
+| `live-writer` stop | a live session is writing tracked files | the probe caught it pre-flight at $0 cost, or the phase's post-load anchor sample caught an mtime newer than the phase start; stop the other session, relaunch |
 | `unsettled-tree` stop | a done phase left tracked churn | read the handoff, commit or park manually |
 | `stalled` stop | a phase neither committed nor marked AND wrote no fresh handoff | check the raw JSON, resume with `--session` |
 | `context-cap` (auto-resume) | a phase died at the 150k window mid-slice | no heal needed — the launcher sees a fresh handoff and starts a fresh session that continues from it |

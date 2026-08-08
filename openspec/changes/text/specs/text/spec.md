@@ -36,9 +36,11 @@ are distinct paths.
 
 A `content:` node SHALL carry an anchor and escaped text after the prefix; a
 path without an anchor (`content:...` with no `/` after the node), an empty
-anchor, or raw control/whitespace/non-ASCII text SHALL be refused by name
-before any append. `%` and `/` SHALL be escaped in text; the percent-encoded
-form is what the log stores.
+anchor, a ghost anchor (no such node in the document — it would fold silently
+and never render), or raw control/whitespace/non-ASCII text SHALL be refused
+by name before any append. `%` and `/` SHALL be escaped in text; the
+percent-encoded form is what the log stores, and a `%` SHALL open a valid
+two-hex-digit escape (grammar-valid must imply decodable).
 
 #### Scenario: plain text folds as one content node
 
@@ -54,31 +56,50 @@ form is what the log stores.
 - THEN it refuses with `text_unanchored`, naming the path
 - AND no byte is appended
 
+#### Scenario: ghost-anchored text is refused
+
+- GIVEN an op appending `content:root/0/Hello` where no `root/0` node exists
+- WHEN the grammar validates the state
+- THEN it refuses with `text_unanchored`, naming the path
+- AND no byte is appended
+
 #### Scenario: unescaped text is refused
 
-- GIVEN an op appending `content:root/Hello World` or `content:root/Café`
+- GIVEN an op appending `content:root/Hello World`, `content:root/Café`, or
+  a bare `%` that does not open a two-hex-digit escape
 - WHEN the grammar validates the path
 - THEN it refuses with `text_unescaped`, naming the path
 - AND no byte is appended
 
-### Requirement: text length is bounded by the grammar, not the emitters
+### Requirement: text length is bounded by the grammar, never a second definition
 
-The decoded text SHALL be at most 256 characters. The cap SHALL be enforced in
-`core/src/grammar.rs` — law for every surface — never a second definition at
-an emitter or importer boundary.
+The cap SHALL be measured on the **encoded path segment** — the grammar's
+`text.len()` on the string after the anchor's `/` — never on decoded
+UTF-16 units. A text whose encoded segment exceeds 256 bytes SHALL be refused
+by name before any append. The importer SHALL enforce the same measure at its
+boundary (its refusal is `text exceeds the 256-byte encoded cap`), because a
+decoded-unit cap accepts texts the fold then refuses.
 
 #### Scenario: over-length text is refused
 
-- GIVEN an op appending a `content:` path whose text exceeds 256 characters
+- GIVEN an op appending a `content:` path whose encoded text segment exceeds 256 bytes
 - WHEN the grammar validates the path
 - THEN it refuses with `text_too_long`, naming the path
 - AND the refusal occurs before any append
 
+#### Scenario: the importer measures the encoded segment
+
+- GIVEN markup whose text is short in UTF-16 units but long when encoded
+  (e.g. 85 accented characters — 510 encoded bytes)
+- WHEN the importer reads it
+- THEN it refuses with the encoded-cap refusal
+- AND no event is emitted that the core would refuse
+
 ### Requirement: rich text is refused in v1
 
-No marks, links, or styles inside a string — one plain string per node. A
-percent-encoded tag (`%3C`/`%3E`, the encoding of `<`/`>`) SHALL be refused by
-name.
+Text SHALL be one plain string per node — no marks, links, or styles inside a
+string. A percent-encoded tag (`%3C`/`%3E`, the encoding of `<`/`>`) SHALL be
+refused by name.
 
 #### Scenario: an escaped tag is refused
 
@@ -136,9 +157,10 @@ every time.
 
 ### Requirement: editing text is one remove + one add, and undo restores it
 
-Because text is identity (old and new bytes are distinct paths), changing a
-string SHALL be a remove+add pair, and undo SHALL walk the DAG back to the
-previous text exactly.
+Editing text SHALL be one remove+add pair: because text is identity (old
+and new bytes are distinct paths), changing a string SHALL remove the old
+path and add the new one, and undo SHALL walk the DAG back to the previous
+text exactly.
 
 #### Scenario: an edit undoes byte-exactly
 

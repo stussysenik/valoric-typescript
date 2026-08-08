@@ -294,11 +294,20 @@ impl std::str::FromStr for Kind {
     }
 }
 
+/// Maximum JSON nesting depth the parser accepts (a nested_object of 127
+/// levels — 128 containers). The parser is recursive; without a cap a
+/// hostile document could overflow the stack (a SIGSEGV is not unwindable
+/// and refuses by no name — hostile.rs, the boundary gate). No legitimate
+/// Valoric document nests deeper than a few levels (state: path -> fields ->
+/// value), so this is generous by an order of magnitude. Refused by name,
+/// beyond the cap.
+const MAX_PARSE_DEPTH: usize = 128;
+
 /// Parse a canonical JSON string into a Json enum.
 pub fn parse(s: &str) -> Result<Json, String> {
     let mut chars = s.chars().peekable();
     skip_whitespace(&mut chars);
-    let json = parse_value(&mut chars)?;
+    let json = parse_value(&mut chars, 0)?;
     skip_whitespace(&mut chars);
     if chars.peek().is_some() {
         return Err("Unexpected trailing characters".to_owned());
@@ -316,11 +325,14 @@ fn skip_whitespace(chars: &mut std::iter::Peekable<std::str::Chars>) {
     }
 }
 
-fn parse_value(chars: &mut std::iter::Peekable<std::str::Chars>) -> Result<Json, String> {
+fn parse_value(chars: &mut std::iter::Peekable<std::str::Chars>, depth: usize) -> Result<Json, String> {
+    if depth > MAX_PARSE_DEPTH {
+        return Err(format!("JSON nesting exceeds depth {MAX_PARSE_DEPTH}"));
+    }
     skip_whitespace(chars);
     match chars.peek() {
-        Some('{') => parse_object(chars),
-        Some('[') => parse_array(chars),
+        Some('{') => parse_object(chars, depth + 1),
+        Some('[') => parse_array(chars, depth + 1),
         Some('"') => parse_string(chars),
         Some('n') => parse_null(chars),
         Some('t') | Some('f') => parse_bool(chars),
@@ -424,7 +436,7 @@ fn parse_string(chars: &mut std::iter::Peekable<std::str::Chars>) -> Result<Json
     Err("Unclosed string".to_owned())
 }
 
-fn parse_array(chars: &mut std::iter::Peekable<std::str::Chars>) -> Result<Json, String> {
+fn parse_array(chars: &mut std::iter::Peekable<std::str::Chars>, depth: usize) -> Result<Json, String> {
     if chars.next() != Some('[') {
         return Err("Expected array start".to_owned());
     }
@@ -435,7 +447,7 @@ fn parse_array(chars: &mut std::iter::Peekable<std::str::Chars>) -> Result<Json,
     }
     let mut arr = Vec::new();
     loop {
-        let val = parse_value(chars)?;
+        let val = parse_value(chars, depth)?;
         arr.push(val);
         skip_whitespace(chars);
         match chars.next() {
@@ -447,7 +459,7 @@ fn parse_array(chars: &mut std::iter::Peekable<std::str::Chars>) -> Result<Json,
     Ok(Json::Array(arr))
 }
 
-fn parse_object(chars: &mut std::iter::Peekable<std::str::Chars>) -> Result<Json, String> {
+fn parse_object(chars: &mut std::iter::Peekable<std::str::Chars>, depth: usize) -> Result<Json, String> {
     if chars.next() != Some('{') {
         return Err("Expected object start".to_owned());
     }
@@ -459,7 +471,7 @@ fn parse_object(chars: &mut std::iter::Peekable<std::str::Chars>) -> Result<Json
     let mut map = BTreeMap::new();
     loop {
         skip_whitespace(chars);
-        let key_json = parse_value(chars)?;
+        let key_json = parse_value(chars, depth)?;
         let key = match key_json {
             Json::String(s) => s,
             _ => return Err("Keys must be strings".to_owned()),
@@ -468,7 +480,7 @@ fn parse_object(chars: &mut std::iter::Peekable<std::str::Chars>) -> Result<Json
         if chars.next() != Some(':') {
             return Err("Expected ':'".to_owned());
         }
-        let val = parse_value(chars)?;
+        let val = parse_value(chars, depth)?;
         map.insert(key, val);
         skip_whitespace(chars);
         match chars.next() {

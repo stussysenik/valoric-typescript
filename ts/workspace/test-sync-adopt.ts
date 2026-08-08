@@ -158,3 +158,11 @@ test('adopt: the shell debug surface never casts window as any (sweep 8 P3 — C
     'shell.ts casts the debug surface through `(window as unknown as Record<string, unknown>)`, never `as any`',
   );
 });
+
+test('adopt: the face renderer never types a value as any (sweep 13 P2 — the timeline tracks are AnimTrack, getAnimTracks is typed; `: any` is the drift that hid it)', () => {
+  const src = readFileSync('ts/canvas/app.ts', 'utf8');
+  assert.ok(
+    !src.includes(': any') && !src.includes('any[]') && !src.includes('Array<any>'),
+    'app.ts types its values (renderTracks takes AnimTrack[], never `: any`)',
+  );
+});

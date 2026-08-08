@@ -79,16 +79,16 @@ test('rung01: publish reopens to the same document events, byte-identically', as
 });
 
 test('rung01: the built app exists with its host page, bundle, and wasm', () => {
-  const dist = 'apps/rung-01/dist';
-  assert.ok(fs.existsSync(`${dist}/index.html`), 'host page missing');
-  assert.ok(fs.existsSync(`${dist}/app.js`), 'bundle missing');
-  assert.ok(fs.existsSync(`${dist}/valoric_core_bg.wasm`), 'wasm missing beside bundle');
-  const html = fs.readFileSync(`${dist}/index.html`, 'utf8');
+  const dist = new URL('../apps/rung-01/dist/', import.meta.url);
+  assert.ok(fs.existsSync(new URL('./index.html', dist)), 'host page missing');
+  assert.ok(fs.existsSync(new URL('./app.js', dist)), 'bundle missing');
+  assert.ok(fs.existsSync(new URL('./valoric_core_bg.wasm', dist)), 'wasm missing beside bundle');
+  const html = fs.readFileSync(new URL('./index.html', dist), 'utf8');
   assert.ok(html.includes('./app.js'), 'host page does not load the bundle');
 });
 
 test('rung01: REFUSALS.md names every construct this rung refuses', () => {
-  const refusals = fs.readFileSync('apps/rung-01/REFUSALS.md', 'utf8');
+  const refusals = fs.readFileSync(new URL('../apps/rung-01/REFUSALS.md', import.meta.url), 'utf8');
   for (const id of ['rung01_unwired', 'rung01_static', 'unregistered_source']) {
     assert.ok(refusals.includes(id), `REFUSALS.md missing ${id}`);
   }

@@ -28,6 +28,20 @@ describe('markup/read: text imports', () => {
     const text = 'A'.repeat(257);
     const src = `<div>${text}</div>`;
     const res = readMarkup(src, DUMMY_DIALECT, 'root');
-    assert.ok(res.refusals.some((r) => r.construct === 'text' && r.reason === 'text node exceeds 256 characters'));
+    assert.ok(res.refusals.some((r) => r.construct === 'text' && r.reason === 'text exceeds the 256-byte encoded cap'));
+  });
+
+  it('measures the cap on the encoded segment — one definition with core', () => {
+    // 85 accented chars are 85 UTF-16 units but 510 encoded bytes; the core
+    // cap counts the encoded segment (grammar.rs text.len()), so the importer
+    // must refuse at the same boundary or the import folds into a refusal
+    // (sweep-13 FINDING 1).
+    const text = 'é'.repeat(85);
+    const src = `<div>${text}</div>`;
+    const res = readMarkup(src, DUMMY_DIALECT, 'root');
+    assert.ok(
+      res.refusals.some((r) => r.construct === 'text' && r.reason === 'text exceeds the 256-byte encoded cap'),
+      'importer refuses before core does',
+    );
   });
 });

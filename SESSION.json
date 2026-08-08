@@ -108,7 +108,7 @@
     "timestamp": "2026-08-07T02:30:00Z",
     "intent": "Distill the operating character into CLAUDE.md and CODEX.md",
     "tool": "edit",
-    "rationale": "The user asked that the law and sprint rules read as distilled on the sessions that built this tree — GPT-5.6 Luna remotely, Fable 5 locally. Added CLAUDE.md §11 and a CODEX.md preamble encoding the habits the sessions demonstrated: gate evidence, NOT PROVEN honesty, refusal-before-append, browser only when needed, session logs, surgical strikes.",
+    "rationale": "The user asked that the law and sprint rules read as distilled on the sessions that built this tree \u2014 GPT-5.6 Luna remotely, Fable 5 locally. Added CLAUDE.md \u00a711 and a CODEX.md preamble encoding the habits the sessions demonstrated: gate evidence, NOT PROVEN honesty, refusal-before-append, browser only when needed, session logs, surgical strikes.",
     "result_code": 0
   },
   {
@@ -122,12 +122,12 @@
     "timestamp": "2026-08-07T04:10:00Z",
     "intent": "Fix the two verify.sh reds at the root: clippy in the duplicate adversarial draft, SystemTime panic on wasm32",
     "tool": "edit",
-    "rationale": "Flash-class dogfood session. Two parallel sessions had each landed a copy of the adversarial-corpus acceptance; the superseded draft (zz_timing.rs) carried 4 clippy -D warnings, and both files panicked on wasm32 because SystemTime::now() is unimplemented there. Consolidated to one file (zz_timing.rs retired, its zz_time_* diagnostics folded in, native-only), added a wasm_bindgen Date.now() seam so the wasm leg measures instead of panicking, and calibrated the wall-clock budget per leg (native 10s, wasm 60s) against measured baselines — the old '~6s on wasm32' comment was unmeasured and the gate caught it at 12.2s/24.8s. Repaired a three-writer collision (missing SystemTime import from the parallel rewrite, duplicate cfg from my concurrent edit). verify.sh PASS exit 0; T17 (proposed); state.json next-list corrected (motion timeline was already green but the board still named it as remaining work).",
+    "rationale": "Flash-class dogfood session. Two parallel sessions had each landed a copy of the adversarial-corpus acceptance; the superseded draft (zz_timing.rs) carried 4 clippy -D warnings, and both files panicked on wasm32 because SystemTime::now() is unimplemented there. Consolidated to one file (zz_timing.rs retired, its zz_time_* diagnostics folded in, native-only), added a wasm_bindgen Date.now() seam so the wasm leg measures instead of panicking, and calibrated the wall-clock budget per leg (native 10s, wasm 60s) against measured baselines \u2014 the old '~6s on wasm32' comment was unmeasured and the gate caught it at 12.2s/24.8s. Repaired a three-writer collision (missing SystemTime import from the parallel rewrite, duplicate cfg from my concurrent edit). verify.sh PASS exit 0; T17 (proposed); state.json next-list corrected (motion timeline was already green but the board still named it as remaining work).",
     "result_code": 0
   },
   {
     "timestamp": "2026-08-07T02:22:05Z",
-    "intent": "Motion timeline editing (agent F) — seam, parity, gate",
+    "intent": "Motion timeline editing (agent F) \u2014 seam, parity, gate",
     "tool": "edit",
     "rationale": "Same as tasks/SESSION.json entry for agent F. Full ./verify.sh PASS (30 PROVED lines), golem rejection 10.0% (2/20).",
     "result_code": 0
@@ -136,7 +136,7 @@
     "timestamp": "2026-08-07T06:00:00Z",
     "intent": "Confirm bounded computation green end to end and fix the verify.sh resource-branch gate bug",
     "tool": "verify.sh",
-    "rationale": "Agent W continuation. The parallel sessions' adversarial acceptance is green on both legs (core/tests/adversarial.rs 6/6 native + wasm32 within the 60s budget, ts/test-adversarial.ts 2/2 through pkg-web); product-horizon task already ticked, T17 proposed. Full ./verify.sh PASS exit 0, golem 10.0% (2/20). Fixed verify.sh:92: failures=$((failures + 1)) — an undeclared variable that crashes under set -u exactly when the resource leg fails, and never set fail; replaced with fail=1. Session logs and state.json updated.",
+    "rationale": "Agent W continuation. The parallel sessions' adversarial acceptance is green on both legs (core/tests/adversarial.rs 6/6 native + wasm32 within the 60s budget, ts/test-adversarial.ts 2/2 through pkg-web); product-horizon task already ticked, T17 proposed. Full ./verify.sh PASS exit 0, golem 10.0% (2/20). Fixed verify.sh:92: failures=$((failures + 1)) \u2014 an undeclared variable that crashes under set -u exactly when the resource leg fails, and never set fail; replaced with fail=1. Session logs and state.json updated.",
     "result_code": 0
   },
   {
@@ -148,7 +148,7 @@
   },
   {
     "timestamp": "2026-08-07T05:30:00Z",
-    "intent": "Close structural sharing in fold (ledger §3.3, T18)",
+    "intent": "Close structural sharing in fold (ledger \u00a73.3, T18)",
     "tool": "core/src/fold.rs, core/src/op.rs, core/src/expr.rs, core/tests/sharing.rs, verify.sh",
     "rationale": "State node maps are Rc-backed and copy-on-write; apply_op/fold_from/clone share untouched nodes, proven by strong-count observation on both legs (7/7 native + wasm); fold_from(fold(prefix), suffix) == fold(prefix + suffix) byte-identical, removals included; no fingerprint re-pin. verify.sh NOT PROVEN line removed, PROVED sharing leg added. Full gate PASS exit 0, golem 10.0% (2/20) unchanged. Survived a parallel-session mid-edit syntax-error collision (verify.sh line 159) by re-reading and re-running clean.",
     "result_code": 0
@@ -157,28 +157,28 @@
     "timestamp": "2026-08-07T04:50:00Z",
     "intent": "Adapter registries (product-horizon Wave F): registry.ts closed target index + validateState binding + registry gate leg",
     "tool": "edit",
-    "rationale": "agent B — every target/provider language is a registry entry with a fixture and a contract; react/flutter implemented (live emitters, importSource dispatch), svelte/vue/next/python/haxe registered. validate_state became a WASM binding so fixtures are proven to fold grammar-valid, not asserted. ts/test-registry.ts 6/6 incl. word-boundary core blindness (lua/evaluate, next/Iterator::next lessons) and unregistered_source refusal. Full ./verify.sh PASS exit 0 with the registry PROVED line; golem 10.0% unchanged. Also deleted a dead constant (NUMBER_RE) from a parallel session's in-flight markup reader to unblock the shared pnpm check; that slice was subsequently removed by its owner. tasks.md ticked with evidence; IR/Universal checkpoints and second-target decision closed by the swarm meanwhile.",
+    "rationale": "agent B \u2014 every target/provider language is a registry entry with a fixture and a contract; react/flutter implemented (live emitters, importSource dispatch), svelte/vue/next/python/haxe registered. validate_state became a WASM binding so fixtures are proven to fold grammar-valid, not asserted. ts/test-registry.ts 6/6 incl. word-boundary core blindness (lua/evaluate, next/Iterator::next lessons) and unregistered_source refusal. Full ./verify.sh PASS exit 0 with the registry PROVED line; golem 10.0% unchanged. Also deleted a dead constant (NUMBER_RE) from a parallel session's in-flight markup reader to unblock the shared pnpm check; that slice was subsequently removed by its owner. tasks.md ticked with evidence; IR/Universal checkpoints and second-target decision closed by the swarm meanwhile.",
     "result_code": 0
   },
   {
     "timestamp": "2026-08-07T06:00:00Z",
     "intent": "Reconcile records after the face close; hand over the Launch checkpoint",
     "tool": "verify.sh + tasks/state.json",
-    "rationale": "agent W — full ./verify.sh PASS exit 0 on the dirty tree; state.json gates/next updated to the cumulative close; the one open product-horizon unit is the user-owned Launch checkpoint on :4173",
+    "rationale": "agent W \u2014 full ./verify.sh PASS exit 0 on the dirty tree; state.json gates/next updated to the cumulative close; the one open product-horizon unit is the user-owned Launch checkpoint on :4173",
     "result_code": 0
   },
   {
     "timestamp": "2026-08-07T12:42:27Z",
-    "intent": "Agent F — relay change proposed: the server is a cache; one round trip converges two machines",
+    "intent": "Agent F \u2014 relay change proposed: the server is a cache; one round trip converges two machines",
     "tool": "openspec/changes/relay/ (proposal, spec, tasks, design) + records; reconciled a concurrent-writer collision",
-    "rationale": "The next queue's relay/conflict-UI unit had no spec; merge law (closed) is the whole protocol. A parallel session wrote the same change dir while I did; the four files were reconciled to one coherent set — the richer design landed: server/ valoric-relay embedding the core rlib, handle() touching no socket, POST /v0/sync/<project> where a push is a pull, relay_malformed byte-neutral refusals, atomic store replace, the bind law, ts/relay.ts Call seam (syncProject/relay_unreachable/relay_refused/describeMerge), adopt-never-import, a conflict UI that reports never asks, and a live verify.sh round-trip leg that spawns and kills relayd. My draft (valoricd/relay_sync/SyncIo) was fully clobbered except design.md, which I rewrote to the landed vocabulary. Records (state.json, session.log, SESSION logs) corrected to match. First session under the 150k hard cap (FACTORY.md standing bar).",
+    "rationale": "The next queue's relay/conflict-UI unit had no spec; merge law (closed) is the whole protocol. A parallel session wrote the same change dir while I did; the four files were reconciled to one coherent set \u2014 the richer design landed: server/ valoric-relay embedding the core rlib, handle() touching no socket, POST /v0/sync/<project> where a push is a pull, relay_malformed byte-neutral refusals, atomic store replace, the bind law, ts/relay.ts Call seam (syncProject/relay_unreachable/relay_refused/describeMerge), adopt-never-import, a conflict UI that reports never asks, and a live verify.sh round-trip leg that spawns and kills relayd. My draft (valoricd/relay_sync/SyncIo) was fully clobbered except design.md, which I rewrote to the landed vocabulary. Records (state.json, session.log, SESSION logs) corrected to match. First session under the 150k hard cap (FACTORY.md standing bar).",
     "result_code": "0"
   },
   {
     "timestamp": "2026-08-07T12:51:01.211Z",
-    "intent": "Agent E — read-only observation of the live swarm tree; zero code edits",
+    "intent": "Agent E \u2014 read-only observation of the live swarm tree; zero code edits",
     "tool": "read-only verification; appended record to tasks/session.log",
-    "rationale": "All agent-closable units claimed by live sessions (H/G/C/Q); swarm collision law — no code written, honest tree state recorded",
+    "rationale": "All agent-closable units claimed by live sessions (H/G/C/Q); swarm collision law \u2014 no code written, honest tree state recorded",
     "result_code": 0
   },
   {
@@ -227,7 +227,7 @@
     "timestamp": "2026-08-08T00:16:00Z",
     "intent": "PM-01 act: wire the rung-09/10/11/12 legs into verify.sh and close the cumulative gate on a settled tree",
     "tool": "edit verify.sh + bash ./verify.sh",
-    "rationale": "The register's top next[] item (PM-01: wire rung-09 leg gate 9/9 + rung-12 leg gate 15/15) after spot 2b's rung-09 rebuild and F3's rung-12 completion; all four rung legs verified green standalone before wiring (PROTOCOL §3 house style, rung-08 block mirror). Earlier in-session: attempted the rung-09 core-solver design, yielded to the wave's live writer (three-writer lesson), fully reverted my core grammar/layout/wasm/ts footprint and rebuilt pkg + pkg-web so the lane's grammar-blind design was unblocked.",
+    "rationale": "The register's top next[] item (PM-01: wire rung-09 leg gate 9/9 + rung-12 leg gate 15/15) after spot 2b's rung-09 rebuild and F3's rung-12 completion; all four rung legs verified green standalone before wiring (PROTOCOL \u00a73 house style, rung-08 block mirror). Earlier in-session: attempted the rung-09 core-solver design, yielded to the wave's live writer (three-writer lesson), fully reverted my core grammar/layout/wasm/ts footprint and rebuilt pkg + pkg-web so the lane's grammar-blind design was unblocked.",
     "result_code": 0
   },
   {
@@ -236,5 +236,43 @@
     "tool": "write_files + node test runner + pnpm check",
     "rationale": "The venues build lanes opened after rung 12 went green; the wave held rung-13 (overwrote my red-first build), so the spot took the free rung-15: storefront doc -> pure deterministic renderer -> rung-10 pack seam verbatim, all headless (unit + programmatic gates only; visual verdicts are the user's).",
     "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-08T03:45:00+02:00",
+    "intent": "spot session: MVP hot-reload frame gate (320/768/1440) + boot-seed persist seam closure at venues 13/15",
+    "tool": "write ts/layout/frame.ts + ts/test-frame.ts, edit verify.sh (frame-gate leg), edit apps/rung-13/{runtime,test}.ts + apps/rung-15/{runtime,test}.ts + REFUSALS.md x2, report + register appends",
+    "rationale": "state.json next[6] (user's tonight priority): build the MVP hot-reload gate at the three falsifier widths \u2014 the frame is a pure projection of the log (fold -> render -> resolve + live counts read from the same bytes), refusals named at the boundary; the sweep then found the boot-seed unguarded store write (sweep-7 class, two sites) and closed it through the seam verbatim; the user runs all verification this session",
+    "result_code": 0
+  },
+  {
+    "timestamp": "2026-08-08T03:49+02:00",
+    "intent": "sweep-13 verification close: independent re-measure of the committed wave (venues 13-16, templates, model-contract) + PM-01 residual + needles; cumulative gate deferred (parallel wave live)",
+    "tool": "node --experimental-strip-types --test on 20+ suites; bash leg.sh x6; grep sweeps; git diff/status probes; write sweep-13-verification-close-2026-08-08.md; append session.log/SESSION.md",
+    "rationale": "collision-aware: the hot-reload falsifier lane was live 03:30-03:37, yielded per the three-writer lesson; verified committed surfaces instead (venues legs PROVED x4, templates 11/11, model-contract 47/47, workspace 51/51, server seam, PM-01 dedup); one transient templates/leg.sh NOT PROVEN recorded as cold-npx class; ./verify.sh NOT run because cargo test + core text grammar were mid-flight",
+    "result_code": "all verified suites exit 0; cumulative gate NOT RUN (recorded); fold written; no commit (user's act)"
+  },
+  {
+    "timestamp": "2026-08-08T03:55:00Z",
+    "intent": "Land the text change spec (openspec/changes/text/specs/text/spec.md) and re-verify the gate battery",
+    "tool": "write + check-spec-contract + cargo/node test",
+    "rationale": "check-spec-contract text FAILED on the missing specs/ dir; the change was built and T39 agreed but the spec half of SPEC-CONTRACT never landed. Spec grounded in the on-disk implementation: encoded-segment cap, ghost-anchor + bare-% laws from sweep-13 FINDING 2/3. Then re-verified text gates (cargo 4/4, TS 8/8), workspace 50/50, :5175 200, responsive 5/5, hot-reload 1/1, templates 11/11, rung-14 lint 0.",
+    "result_code": 0
   }
-]
+]{"timestamp":"2026-08-08T03:55:00Z","intent":"spot sweep 14: CWD-absolute file reads + statechart verb pins in a multi-writer tree","tool":"bash/python/verify","rationale":"sweep-10's class found beyond apps/**; workspace reverted by a live writer's restore; ts/** closed red-proofed","result_code":0}
+{"timestamp":"2026-08-08T03:56:00Z","intent":"sweep-14: re-apply the boot-seed persist seam at venues 13/15 red-first (registered recipe from boot-seed-seam report)","tool":"edit/node-test/leg.sh/oxlint/tsc","rationale":"rung-13:91 + rung-15:101 awaited saveDocument bare in boot seed; the 03:46 fold registered the recipe after the wave restore wiped it","result_code":0}
+{"timestamp":"2026-08-08T04:10:00Z","intent":"sweep-14: rung-14 import canonical-digits + closed arity (red-first)","tool":"edit/node-test/leg.sh","rationale":"Number(raw) folded 9007199254740993 as ...992 (rung-09 law 2nd site); trailing bytes + surplus args dropped vs the lane's nothing-dropped contract","result_code":0}
+{"timestamp":"2026-08-08T04:15:00Z","intent":"sweep-14: react reader P1 hang + precision/truncation (red-first)","tool":"edit/node-test/oxlint/tsc","rationale":"skipTo(,) overshot the closing brace on a refused style -> infinite import hang; readNumber silently rounded, pushStyle Math.trunc'd — all now refuse by name","result_code":0}
+{"timestamp":"2026-08-08T04:18:00Z","intent":"pnpm check unblock: text-materialize Record shadow + check-legs sort()","tool":"edit/pnpm check","rationale":"one-token mechanicals in static writer files, sweep-9 FINDING-2 precedent; first tree-wide green since the text lane landed","result_code":0}
+{"timestamp":"2026-08-08T04:22:00Z","intent":"night rig: phase-start mtime anchor + 60s probe window","tool":"edit/bash -n","rationale":"the 02:5x/03:1x refusal lesson mechanized — any tracked mtime newer than the anchor is a live-writer refusal, never a settle","result_code":0}
+{"timestamp":"2026-08-08T04:30:00Z","intent":"cumulative gate re-close on the settled tree + react-reader/seam leg wiring","tool":"verify.sh/openspec/clippy","rationale":"./verify.sh exit 0, 156 PROVED/PASS, three reproducible runs; sweep-14 FINDING 2 (unwired seam suites) closed; openspec 38/38, clippy clean","result_code":0}
+{"timestamp":"2026-08-08T15:10:00Z","intent":"projections lanes 2+3: import-svelte + import-vue closed red-first","tool":"write/node-test/oxlint/tsc","rationale":"edit wave clobbered by the live army at 15:08 (same-minute overwrite) — yielded that series, pivoted to the two unclaimed projections lanes; round trips hold event-for-event, caps/refusals byte-neutral","result_code":0}
+{"timestamp":"2026-08-08T15:12:00Z","intent":"collision record + yields for PM-01 and the wiring lane","tool":"write/tasks/swarm report","rationale":"multi-writer tree all session (T38 §1.3): suites standalone, verify.sh wiring + registry re-point recorded, commit stays the user's act","result_code":0}
+
+{"timestamp":"2026-08-08T15:15:00Z","intent":"read-lane collision yield + spec-wave verification + DECIDE entries T40-T43","tool":"node --experimental-strip-types --test / openspec validate / check-spec-contract / DECISIONS.md","rationale":"Army live on read/edit/projections lanes; my read-series implementation clobbered twice, yielded per T38 §1.3. Verified: four series spec gates PASS, check-spec-contract 4/4, openspec validate --all 42/42, independent battery 365/365 across 41 suites on army-untouched paths. DECIDE T40-T43 proposed in DOCS/DECISIONS.md.","result_code":0}
+{"timestamp":"2026-08-08T15:2x:00Z","intent":"PM-01: cumulative-gate wiring — verify.sh legs, harness, rung-08 suite, T44 draft","tool":"edit/bash -n/check-legs/DECISIONS.md","rationale":"verify.sh cold since 05:05 and lane 09's file by contract; five legs wired with exactly one run ref each (frame gate, golem rate suite, hot-reload latency, lane-08 harness, rung-08 app suite); check-legs 91 wired/24 unwired zero dangling; text-materialize ratified; model-contract ratified standalone-by-design; T44 proposed (text conflict = fold's per-anchor order). Wiring only — no suite ran (the user's boundary)","result_code":0}
+{"timestamp":"2026-08-08T15:4x:00Z","intent":"edit wave WIRING lane (shell.ts) + live-army collision record","tool":"edit/tsc/oxlint/node-test/sed","rationale":"8+ opencode procs from Aug 7 23:15 (the army) swept read/edit/rules/projections all session; my lanes 2-8 absorbed into their canonical versions (44/44 green). Took the ONE open unit \u2014 the wiring lane: seven modules mounted (chords->edit-undo, DirectDrag, commitField, wireOp, keyframes/removeTrack, timelineEndMs ruler, scrub range law + click scrub(), setSpeed select, layers rows), tsc/oxlint clean, all 12 workspace suites green. Ticked 5.2/6.1-6.3/9.2; 9.1 stays NOT PROVEN (pnpm check red on the army mid-air rules.ts + probes). scratch/fix_theme.mjs unused-var fixed. Report: tasks/swarm/reports/spot-edit-wave-wiring-and-swarm-collision-2026-08-08.md. Nothing committed (T38 - army live)","result_code":0}
+{"timestamp":"2026-08-08T15:5x:00Z","intent":"READ lanes 2+3 closed + parked op.rs P1 root fix landed","tool":"write/node-test/cargo test/clippy/oxlint/tsc","rationale":"Army live on EDIT/PROJECTIONS/RULES; READ series (register next[1]) was unowned. read-timing.ts + read-golem.ts closed red-first (12/12, spec gates 2.1-3.3 exit 0, oxlint/tsc 0; stalls corrected to the seam's inter-op intervals — raw event gaps collapse under the one-t-per-gesture journal law). op.rs coalesce now emits slice positions for Op.from/to (native Analysis no longer panics OOB on unordered/dup-seq logs — the sweep-13 hostile NOT PROVEN); hostile 15/15, workspace 33/33, clippy -D 0. Parallel 15:0x session's derive* read versions superseded by these bytes; their report blesses the standing API.","result_code":0}
+{"timestamp": "2026-08-08T15:55:00Z", "intent": "Spot: PROJECTIONS wiring + army wave-1 verification", "tool": "read/edit/node/cargo/tsc/oxlint", "rationale": "Closed PROJECTIONS 5.1/5.2 (registry tokens entry + lane importers, 9/9), fixed two red-first test expectations in svelte/vue test-import (8/8+8/8), verified READ 12/12, EDIT 44/44, RULES layout 12/12+7/7, cold battery green; yielded shell.ts to the army's wiring agent; folded report + SESSION.md + session.log.", "result_code": 0}
+{"timestamp": "2026-08-08T16:15:00Z", "intent": "RULES series close: motion-curves lane + integration", "tool": "write/node-test/cargo/tsc/openspec", "rationale": "Army's rules writer went quiet after the rust tests; motion-curves TS lane was open. curves.ts + test-curves.ts 7/7, solver/motion integration wired (4.2 grep OK), settled rules lane's red gate closed (root-only enumeration + tsc mechanicals), rules battery 31/31, cargo 26 suites, tsc 0 tree-wide. pnpm check blocked only on the edit lanes' scratch probes (their bytes).", "result_code": 0}
+{"timestamp": "2026-08-08T16:20:00Z", "intent": "READ wiring lane 4.1/4.2 close", "tool": "edit/node-test/tsc/oxlint", "rationale": "Read docks were the last open unit: shell.ts settled 40+ min, edit mounts done by the army, zero read refs. Added reads toggle to statechart, mounted Timing+Golem docks, journalProposal feeds the golem count law. 12/12 + statechart + workspace green, tsc 0, gates exit 0.", "result_code": 0}
+{"timestamp": "2026-08-08T17:33:00Z", "intent": "Reflect the user's investor sync in the tree", "tool": "write/edit/cat", "rationale": "User: 'I just did a quick investor sync make sure this is reflected too'. Records work, zero product bytes, no gates run. Created DOCS/INVESTOR-SYNC-01.md (the sync distilled into six claims, reconciled claim-by-claim against settled laws — Elixir/BEAM already ruled by T1/T27, Haxe by T2/T24/T30, factory by golem/T29/T31, studio by PRODUCT-STRATEGY, production wedge by T32-T34; five NOT PROVEN items left as the user's to decide). Added the sync's learning path as queued entries in DOCS/READINGS.md (SICP, Category Theory for Programmers, Elixir guide + Elixir School, four BEAM experiments, Elixir-stays-vocabulary note). Appended tasks/session.log, SESSION.md, SESSION.json. Not committed — the commit is the user's act.", "result_code": 0}

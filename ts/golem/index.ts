@@ -253,6 +253,33 @@ function cleanJsonResponse(text: string): string {
 
 const CALL_SHEET_PROMPT = 'a production call sheet for a film with schedule, cast, and departments';
 
+/** True when the main module is a repo test file (names starting with
+ * "test"): the deterministic tape gate must never pick up local keys. */
+function isTestProcess(): boolean {
+  if (typeof process === "undefined" || !process.argv[1]) return false;
+  return process.argv[1].split("/").pop()?.startsWith("test") ?? false;
+}
+
+/** Load KEY=VALUE lines from `.env.local` at the repo root (Node only).
+ * Never fails and never applies to test processes or the browser: no file or
+ * a test run yields {}. */
+async function localEnv(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  if (isTestProcess()) return out;
+  if (typeof process === "undefined" || typeof process.env === "undefined") return out;
+  try {
+    const { readFileSync } = await import("node:fs");
+    const raw = readFileSync(`${process.cwd()}/.env.local`, "utf8");
+    for (const line of raw.split("\n")) {
+      const m = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(line.trim());
+      if (m) out[m[1]] = m[2];
+    }
+  } catch {
+    // no .env.local reachable from cwd — process.env only
+  }
+  return out;
+}
+
 /** Route the named rung-04 patient without requiring one exact UI chip string. */
 function canonicalPrompt(prompt: string): string {
   const normalized = prompt.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -263,7 +290,7 @@ function canonicalPrompt(prompt: string): string {
 }
 
 /**
- * Query the Cerebras or Groq model or fall back to the local tape.
+ * Query the Cerebras, Groq, or Modal model or fall back to the local tape.
  * Computes and returns the resulting Op.
  */
 export async function propose(
@@ -273,8 +300,10 @@ export async function propose(
 ): Promise<Op> {
   const routedPrompt = canonicalPrompt(prompt);
   const env = typeof process !== "undefined" ? process.env : {};
-  const cerebrasKey = env.CEREBRAS_API_KEY;
-  const groqKey = env.GROQ_API_KEY;
+  const fileEnv = await localEnv();
+  const cerebrasKey = env.CEREBRAS_API_KEY ?? fileEnv.CEREBRAS_API_KEY;
+  const groqKey = env.GROQ_API_KEY ?? fileEnv.GROQ_API_KEY;
+  const modalToken = env.MODAL_PROXY_TOKEN ?? fileEnv.MODAL_PROXY_TOKEN;
 
   let url = "";
   let model = "";
@@ -292,6 +321,10 @@ export async function propose(
     key = groqKey;
     url = "https://api.groq.com/openai/v1/chat/completions";
     model = "llama-3.3-70b-versatile";
+  } else if (modalToken) {
+    key = modalToken;
+    url = "https://inference.us-west.modal.direct/v1/chat/completions";
+    model = "senik456--ep-kimi-k3-server.us-west.modal.direct";
   }
 
   let targetState: State;

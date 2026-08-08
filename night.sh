@@ -30,6 +30,58 @@ RUN_DIR="tasks/night"
 command -v opencode >/dev/null || { echo "night: opencode not found" >&2; exit 1; }
 mkdir -p "$RUN_DIR"
 
+# Optional launchd auto-start: ./night.sh install [HH:MM] | uninstall
+install_daemon() {
+  local start="${1:-23:00}" hour="${1%%:*}" minute="${1##*:}"
+  local plist="$HOME/Library/LaunchAgents/com.valoric.night.plist"
+  mkdir -p "$HOME/Library/LaunchAgents"
+  cat > "$plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.valoric.night</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>-lc</string>
+    <string>cd "$ROOT" \&\& ./night.sh</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key><integer>${hour##0}</integer>
+    <key>Minute</key><integer>${minute##0}</integer>
+  </dict>
+  <key>StandardOutPath</key><string>$RUN_DIR/launchd.out.log</string>
+  <key>StandardErrorPath</key><string>$RUN_DIR/launchd.err.log</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>NIGHT_MODEL</key><string>$MODEL</string>
+    <key>NIGHT_BUDGET_USD</key><string>$BUDGET</string>
+    <key>NIGHT_STOP_AT</key><string>$STOP_AT</string>
+  </dict>
+  <key>RunAtLoad</key><false/>
+</dict>
+</plist>
+EOF
+  launchctl unload "$plist" 2>/dev/null || true
+  launchctl load -w "$plist"
+  echo "night: launchd job installed — com.valoric.night daily at ${start} (budget \$${BUDGET}, stops ${STOP_AT})"
+  echo "night: plist: ${plist}  |  remove with: ./night.sh uninstall"
+}
+
+uninstall_daemon() {
+  local plist="$HOME/Library/LaunchAgents/com.valoric.night.plist"
+  launchctl unload "$plist" 2>/dev/null || true
+  rm -f "$plist"
+  echo "night: launchd job removed"
+}
+
+case "${1:-}" in
+  install)   install_daemon "${2:-23:00}"; exit 0 ;;
+  uninstall) uninstall_daemon; exit 0 ;;
+esac
+
 LOCK="$RUN_DIR/.lock"
 if [ -f "$LOCK" ]; then
   echo "night: another run is active ($LOCK)" >&2; exit 1
@@ -41,6 +93,13 @@ RUN_ID="run-$(date +%Y%m%d-%H%M)"
 JOURNAL="$RUN_DIR/$RUN_ID.log"
 STATE="$RUN_DIR/state.json"
 : > "$JOURNAL"
+
+# The newest mtime across all tracked files — the phase-start anchor a night
+# phase must not see move (two refusals, 02:5x + 03:1x: the 20s probe window
+# is too narrow for a writer firing every few minutes).
+tracked_max_mtime() {
+  git ls-files -z | xargs -0 -n 200 stat -f %m 2>/dev/null | sort -rn | head -1
+}
 
 if [ ! -f "$STATE" ]; then
   printf '{"cost_usd":0,"input_tokens":0,"iterations":0,"last_session":null,"last_marker":null,"last_reason":null,"stopped":null}\n' > "$STATE"
@@ -63,12 +122,14 @@ PY
 }
 
 brief() {
-  local dirt_head last_commit
+  local dirt_head last_commit anchor
   dirt_head="$(git status --porcelain --untracked-files=no | wc -l | tr -d ' ')"
   last_commit="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  anchor="$(tracked_max_mtime)"
   cat <<EOF
 Night loop phase $i of ${MAX_ITER} (model ${MODEL}). Previous marker: ${PREV_MARKER:-none}${PREV_REASON:+ — ${PREV_REASON}}.
 Git state now: HEAD ${last_commit}, ${dirt_head} tracked-dirty paths. Pre-flight settle probe said: ${PROBE_OUT:-not run}.
+Phase-start anchor: newest tracked-file mtime is ${anchor} (epoch seconds). After loading state, take ONE stat sample of tracked files; if any mtime is newer than ${anchor}, refuse with NIGHT_REFUSED: live-writer (mtime newer than phase start) — the 20s probe window alone is too narrow (two refusals, 02:5x + 03:1x).
 Run your phase protocol as defined in your agent instructions: load the rules and state, pick ONE work order, settle or execute, gate it, record, and end with your marker line.
 EOF
 }
@@ -114,7 +175,10 @@ if marker:
     s["last_reason"] = reason
 s["iterations"] = s.get("iterations", 0) + 1
 s["last_run"] = time.strftime("%Y-%m-%d %H:%M:%S")
-json.dump(s, open(statef, "w"), indent=2)
+tmp = statef + ".tmp"
+with open(tmp, "w", encoding="utf-8") as fh:
+    json.dump(s, fh, indent=2)
+os.replace(tmp, statef)
 print(f"phase_cost={cost:.4f} total_cost={s['cost_usd']:.4f} sid={sid} marker={marker or 'none'}")
 PY
 }
@@ -137,16 +201,19 @@ for i in $(seq 1 "$MAX_ITER"); do
   fi
 
   HEAD_BEFORE="$(git rev-parse HEAD)"
-  PROBE_OUT="$(bash "$RUN_DIR/settle-probe.sh" 20 2>/dev/null)"; PROBE_RC=$?
+  PROBE_OUT="$(bash "$RUN_DIR/settle-probe.sh" 60 2>/dev/null)"; PROBE_RC=$?
   if [ "$PROBE_RC" -eq 2 ]; then
     STOP_REASON="live-writer (pre-flight probe: ${PROBE_OUT})"
     python3 - "$STOP_REASON" "$STATE" <<'PY'
-import json, sys
+import json, sys, os
 s = json.load(open(sys.argv[2]))
 s["stopped"] = sys.argv[1]
 s["last_reason"] = sys.argv[1]
 s["last_marker"] = "NIGHT_REFUSED"
-json.dump(s, open(sys.argv[2], "w"), indent=2)
+tmp = sys.argv[2] + ".tmp"
+with open(tmp, "w", encoding="utf-8") as fh:
+    json.dump(s, fh, indent=2)
+os.replace(tmp, sys.argv[2])
 PY
     echo "== night loop stopped: ${STOP_REASON} ==" | tee -a "$JOURNAL"
     exit 0
@@ -223,10 +290,13 @@ if [ -z "$STOP_REASON" ]; then
   STOP_REASON="iter-cap ${MAX_ITER}"
 fi
 python3 - "$STOP_REASON" "$STATE" <<'PY'
-import json, sys
+import json, sys, os
 s = json.load(open(sys.argv[2]))
 s["stopped"] = sys.argv[1]
-json.dump(s, open(sys.argv[2], "w"), indent=2)
+tmp = sys.argv[2] + ".tmp"
+with open(tmp, "w", encoding="utf-8") as fh:
+    json.dump(s, fh, indent=2)
+os.replace(tmp, sys.argv[2])
 PY
 
 echo "== night loop stopped: ${STOP_REASON} ==" | tee -a "$JOURNAL"

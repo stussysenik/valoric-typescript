@@ -103,9 +103,19 @@ for Sites/Make converging on one file format.
 3. **"Figma is too slow" is the user's thesis — mark it HYPOTHESIS, not
    fact:** the known complaints are large-file fold latency and the browser
    canvas ceiling. Valoric's law already carries the 12ms coalescing rule and
-   fold-from-genesis; the honest test is a real served page at real size —
-   NOT PROVEN until the MVP hot-reload gate (VISION §11) runs in a real
-   browser at 320/768/1440px with live event counts. That gate is the speed
+   fold-from-genesis; the honest test is a real served page at real size. The
+   headless half of the falsifier exists: the MVP hot-reload gate
+   (`ts/workspace/test-hot-reload-gate.ts`, wired into verify.sh) solves one
+   canonical document at 320/768/1440px, proves the re-solve deterministic,
+   the artifact byte-identical across widths (the view is a projection), and
+   the live event/op counts width-invariant (a resize journals nothing). The
+   mechanical half is fully wired as of PM-01 (2026-08-08 15:2x): the frame
+   gate (`ts/test-frame.ts` — one log, three widths, live counts) and the
+   measured latency leg (`ts/measure-hot-reload.ts` — fold/render/solve/
+   re-emit ms, the exact gate line, the budget envelope asserted in-script)
+   both run under the cumulative gate. The
+   browser half — a real served page at the three widths with live event
+   counts — stays NOT PROVEN until the user's run. The gate is the speed
    claim's first falsifier.
 
 ## Honest asymmetries

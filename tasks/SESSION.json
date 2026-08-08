@@ -73,14 +73,14 @@
     "timestamp": "2026-08-07T04:50:00Z",
     "intent": "Adapter registries (product-horizon Wave F): registry.ts closed target index + validateState binding + registry gate leg",
     "tool": "edit",
-    "rationale": "agent B — every target/provider language is a registry entry with a fixture and a contract; react/flutter implemented (live emitters, importSource dispatch), svelte/vue/next/python/haxe registered. validate_state became a WASM binding so fixtures are proven to fold grammar-valid, not asserted. ts/test-registry.ts 6/6 incl. word-boundary core blindness (lua/evaluate, next/Iterator::next lessons) and unregistered_source refusal. Full ./verify.sh PASS exit 0 with the registry PROVED line; golem 10.0% unchanged. Also deleted a dead constant (NUMBER_RE) from a parallel session's in-flight markup reader to unblock the shared pnpm check; that slice was subsequently removed by its owner. tasks.md ticked with evidence; IR/Universal checkpoints and second-target decision closed by the swarm meanwhile.",
+    "rationale": "agent B \u2014 every target/provider language is a registry entry with a fixture and a contract; react/flutter implemented (live emitters, importSource dispatch), svelte/vue/next/python/haxe registered. validate_state became a WASM binding so fixtures are proven to fold grammar-valid, not asserted. ts/test-registry.ts 6/6 incl. word-boundary core blindness (lua/evaluate, next/Iterator::next lessons) and unregistered_source refusal. Full ./verify.sh PASS exit 0 with the registry PROVED line; golem 10.0% unchanged. Also deleted a dead constant (NUMBER_RE) from a parallel session's in-flight markup reader to unblock the shared pnpm check; that slice was subsequently removed by its owner. tasks.md ticked with evidence; IR/Universal checkpoints and second-target decision closed by the swarm meanwhile.",
     "result_code": 0
   },
   {
     "timestamp": "2026-08-07T05:00:00Z",
     "intent": "Reconcile adapter-registries closure (product-horizon Wave F)",
     "tool": "verify",
-    "rationale": "agent Z — full ./verify.sh PASS exit 0. The adapter-registries task was closed by the parallel swarm (declaration-style registry + pinned gate); a live-importer draft (markup reader + svelte/vue/next/python/haxe readers) was removed because wiring it would break the pinned unregistered-source assertion. No agent-closable work remains; the two open boxes are user-owned REVIEW sittings.",
+    "rationale": "agent Z \u2014 full ./verify.sh PASS exit 0. The adapter-registries task was closed by the parallel swarm (declaration-style registry + pinned gate); a live-importer draft (markup reader + svelte/vue/next/python/haxe readers) was removed because wiring it would break the pinned unregistered-source assertion. No agent-closable work remains; the two open boxes are user-owned REVIEW sittings.",
     "result_code": "0"
   },
   {
@@ -101,33 +101,33 @@
     "timestamp": "2026-08-07T06:00:00Z",
     "intent": "Record reconciliation + Launch-checkpoint handover",
     "tool": "verify.sh + tasks/state.json",
-    "rationale": "agent W — full ./verify.sh re-run on the dirty tree PASS exit 0 (golem 10.0% unchanged); face task close (agent K, T19) absorbed into state.json gates/next; the only open product-horizon unit is the user-owned Launch checkpoint on :4173; no agent-closable work remains",
+    "rationale": "agent W \u2014 full ./verify.sh re-run on the dirty tree PASS exit 0 (golem 10.0% unchanged); face task close (agent K, T19) absorbed into state.json gates/next; the only open product-horizon unit is the user-owned Launch checkpoint on :4173; no agent-closable work remains",
     "result_code": "0"
   },
   {
     "timestamp": "2026-08-07T15:10:00Z",
     "intent": "Gate characterization + yield to the live importers/emitters slice",
     "tool": "verify.sh",
-    "rationale": "agent D — full ./verify.sh on the dirty tree: FAIL with exactly 2 defects, both inside agent H's claimed unit (oxlint prefer-set-has x2 + 4 refusal tests in ts/test-registry.ts, mid-red-green); 62 green legs, surface served on :4173. The svelte/vue slice I intended to claim was already claimed by H (importers) and split with G (emitters); per the swarm law I yield — no edits to their files.",
+    "rationale": "agent D \u2014 full ./verify.sh on the dirty tree: FAIL with exactly 2 defects, both inside agent H's claimed unit (oxlint prefer-set-has x2 + 4 refusal tests in ts/test-registry.ts, mid-red-green); 62 green legs, surface served on :4173. The svelte/vue slice I intended to claim was already claimed by H (importers) and split with G (emitters); per the swarm law I yield \u2014 no edits to their files.",
     "result_code": "1"
   },
   {
     "timestamp": "2026-08-07T15:15:00Z",
     "intent": "Repair tasks/SESSION.json machine log",
     "tool": "python json repair",
-    "rationale": "The array closed at entry 13, then agents A and W appended standalone objects (concurrent-writer collision) — the file was not parseable. Merged the two trailing objects into the array, content untouched; now parses clean.",
+    "rationale": "The array closed at entry 13, then agents A and W appended standalone objects (concurrent-writer collision) \u2014 the file was not parseable. Merged the two trailing objects into the array, content untouched; now parses clean.",
     "result_code": "0"
   },
   {
     "timestamp": "2026-08-07T12:42:27Z",
-    "intent": "Agent F — relay change proposed: the server is a cache; one round trip converges two machines",
+    "intent": "Agent F \u2014 relay change proposed: the server is a cache; one round trip converges two machines",
     "tool": "openspec/changes/relay/ (proposal, spec, tasks, design) + records; reconciled a concurrent-writer collision",
-    "rationale": "The next queue's relay/conflict-UI unit had no spec; merge law (closed) is the whole protocol. A parallel session wrote the same change dir while I did; the four files were reconciled to one coherent set — the richer design landed: server/ valoric-relay embedding the core rlib, handle() touching no socket, POST /v0/sync/<project> where a push is a pull, relay_malformed byte-neutral refusals, atomic store replace, the bind law, ts/relay.ts Call seam (syncProject/relay_unreachable/relay_refused/describeMerge), adopt-never-import, a conflict UI that reports never asks, and a live verify.sh round-trip leg that spawns and kills relayd. My draft (valoricd/relay_sync/SyncIo) was fully clobbered except design.md, which I rewrote to the landed vocabulary. Records (state.json, session.log, SESSION logs) corrected to match. First session under the 150k hard cap (FACTORY.md standing bar).",
+    "rationale": "The next queue's relay/conflict-UI unit had no spec; merge law (closed) is the whole protocol. A parallel session wrote the same change dir while I did; the four files were reconciled to one coherent set \u2014 the richer design landed: server/ valoric-relay embedding the core rlib, handle() touching no socket, POST /v0/sync/<project> where a push is a pull, relay_malformed byte-neutral refusals, atomic store replace, the bind law, ts/relay.ts Call seam (syncProject/relay_unreachable/relay_refused/describeMerge), adopt-never-import, a conflict UI that reports never asks, and a live verify.sh round-trip leg that spawns and kills relayd. My draft (valoricd/relay_sync/SyncIo) was fully clobbered except design.md, which I rewrote to the landed vocabulary. Records (state.json, session.log, SESSION logs) corrected to match. First session under the 150k hard cap (FACTORY.md standing bar).",
     "result_code": "0"
   },
   {
     "timestamp": "2026-08-07T12:50:47.948Z",
-    "intent": "Agent E — read-only observation of the live swarm tree; zero code edits",
+    "intent": "Agent E \u2014 read-only observation of the live swarm tree; zero code edits",
     "tool": "read-only verification (ts/test-registry 9/9, ts/test-svelte-vue 7/7, cargo valoric-relay 14/14, clippy, pnpm check)",
     "rationale": "All agent-closable units are claimed by live sessions (H/G/C/Q); per the swarm collision law I wrote no code and recorded the honest tree state in tasks/session.log",
     "result_code": 0
@@ -141,7 +141,7 @@
   },
   {
     "timestamp": "2026-08-07T15:30:00Z",
-    "intent": "close relay unit 4: two-device browser E2E vs live valoricd, CORS preflight defect fixed, FORMAT.md §6, verify.sh NOT PROVEN rewrites, records merged with the parallel swarm",
+    "intent": "close relay unit 4: two-device browser E2E vs live valoricd, CORS preflight defect fixed, FORMAT.md \u00a76, verify.sh NOT PROVEN rewrites, records merged with the parallel swarm",
     "tool": "chrome-devtools/cargo/verify.sh",
     "rationale": "the E2E is the honest evidence the spec requires; the preflight defect was found only by a real browser, not by handle-level tests",
     "result_code": 0
@@ -248,7 +248,7 @@
     "timestamp": "2026-08-07T15:33:35.875Z",
     "intent": "Close rung-02 task",
     "tool": "factory",
-    "rationale": "4.2 Browser probe recorded as session evidence: real browser clicks →",
+    "rationale": "4.2 Browser probe recorded as session evidence: real browser clicks \u2192",
     "result_code": "0"
   },
   {
@@ -311,7 +311,7 @@
     "timestamp": "2026-08-07T15:35:22.969Z",
     "intent": "Close rung-03 task",
     "tool": "factory",
-    "rationale": "4.2 Browser probe recorded as session evidence: real browser Play →",
+    "rationale": "4.2 Browser probe recorded as session evidence: real browser Play \u2192",
     "result_code": "0"
   },
   {
@@ -416,7 +416,7 @@
     "timestamp": "2026-08-07T16:13:06.032Z",
     "intent": "Close launch-loop task",
     "tool": "factory",
-    "rationale": "1.5 The publish/reopen leg is deterministic: identical inputs →",
+    "rationale": "1.5 The publish/reopen leg is deterministic: identical inputs \u2192",
     "result_code": "0"
   },
   {
@@ -479,7 +479,7 @@
     "timestamp": "2026-08-07T17:20:08.124Z",
     "intent": "Close relay task",
     "tool": "factory",
-    "rationale": "5.1 `server/tests/concurrent.rs` — the red-first repro for the spec's",
+    "rationale": "5.1 `server/tests/concurrent.rs` \u2014 the red-first repro for the spec's",
     "result_code": "0"
   },
   {
@@ -507,7 +507,7 @@
     "timestamp": "2026-08-07T17:34:16.145Z",
     "intent": "Close workspace task",
     "tool": "factory",
-    "rationale": "5.4 Play ▶ button in toolbar: advances evaluation time (v0: toggles",
+    "rationale": "5.4 Play \u25b6 button in toolbar: advances evaluation time (v0: toggles",
     "result_code": "0"
   },
   {
@@ -535,7 +535,7 @@
     "timestamp": "2026-08-07T17:35:51.870Z",
     "intent": "Close rung-05 task",
     "tool": "factory",
-    "rationale": "2.2 A refused token (offline provider → `rung05_fetch_failed`; bad",
+    "rationale": "2.2 A refused token (offline provider \u2192 `rung05_fetch_failed`; bad",
     "result_code": "0"
   },
   {
@@ -563,7 +563,7 @@
     "timestamp": "2026-08-07T17:44:07.741Z",
     "intent": "Close golem task",
     "tool": "factory",
-    "rationale": "6.1 `ts/gl-rate.ts` — the rejection-rate leg as a reusable module: injectable",
+    "rationale": "6.1 `ts/gl-rate.ts` \u2014 the rejection-rate leg as a reusable module: injectable",
     "result_code": "0"
   },
   {
@@ -591,7 +591,7 @@
     "timestamp": "2026-08-07T17:49:36.854Z",
     "intent": "Close ledger task",
     "tool": "factory",
-    "rationale": "11.3 `DOCS/FORMAT.md` gains a §7 \"Release boundaries\" section naming the fixture",
+    "rationale": "11.3 `DOCS/FORMAT.md` gains a \u00a77 \"Release boundaries\" section naming the fixture",
     "result_code": "0"
   },
   {
@@ -759,7 +759,7 @@
     "timestamp": "2026-08-07T18:01:24.867Z",
     "intent": "Close venues task",
     "tool": "factory",
-    "rationale": "2.1 `specs/apple/spec.md` ships the venue-13 contract: doc → App",
+    "rationale": "2.1 `specs/apple/spec.md` ships the venue-13 contract: doc \u2192 App",
     "result_code": "0"
   },
   {
@@ -794,7 +794,7 @@
     "timestamp": "2026-08-07T18:01:47.441Z",
     "intent": "Close venues task",
     "tool": "factory",
-    "rationale": "3.1 `tasks.md` names each venue's build lane slices in order — the",
+    "rationale": "3.1 `tasks.md` names each venue's build lane slices in order \u2014 the",
     "result_code": "0"
   },
   {
@@ -885,7 +885,7 @@
     "timestamp": "2026-08-07T18:22:08.611Z",
     "intent": "Close workspace task",
     "tool": "factory",
-    "rationale": "8.1 Mechanical scan test per page at 1440×900: alignment",
+    "rationale": "8.1 Mechanical scan test per page at 1440\u00d7900: alignment",
     "result_code": "0"
   },
   {
@@ -913,14 +913,14 @@
     "timestamp": "2026-08-07T18:27:12.115Z",
     "intent": "Close design-system task",
     "tool": "factory",
-    "rationale": "3.1 `ts/design/tokens.ts` — the token seam; canvas render/painter resolve",
+    "rationale": "3.1 `ts/design/tokens.ts` \u2014 the token seam; canvas render/painter resolve",
     "result_code": "0"
   },
   {
     "timestamp": "2026-08-07T18:27:33.788Z",
     "intent": "Close design-system task",
     "tool": "factory",
-    "rationale": "3.2 **Gate:** grep over `ts/` — no hex literal, no `px` literal outside the",
+    "rationale": "3.2 **Gate:** grep over `ts/` \u2014 no hex literal, no `px` literal outside the",
     "result_code": "0"
   },
   {
@@ -1102,7 +1102,7 @@
     "timestamp": "2026-08-07T19:19:32.109Z",
     "intent": "Close deploy task",
     "tool": "factory",
-    "rationale": "2.1 `specs/deploy/spec.md` ships the tier contract: T0–T3 allocation",
+    "rationale": "2.1 `specs/deploy/spec.md` ships the tier contract: T0\u2013T3 allocation",
     "result_code": "0"
   },
   {
@@ -1116,7 +1116,7 @@
     "timestamp": "2026-08-07T19:19:59.521Z",
     "intent": "Close deploy task",
     "tool": "factory",
-    "rationale": "3.1 `tasks.md` names the build lane's slices in order — the T0 image +",
+    "rationale": "3.1 `tasks.md` names the build lane's slices in order \u2014 the T0 image +",
     "result_code": "0"
   },
   {
@@ -1305,21 +1305,21 @@
     "timestamp": "2026-08-07T23:07:55.899Z",
     "intent": "Close templates task",
     "tool": "factory",
-    "rationale": "3.1 `templates/landing.ts` — the landing template, born rung-01 (point):",
+    "rationale": "3.1 `templates/landing.ts` \u2014 the landing template, born rung-01 (point):",
     "result_code": "0"
   },
   {
     "timestamp": "2026-08-07T23:07:57.622Z",
     "intent": "Close templates task",
     "tool": "factory",
-    "rationale": "3.2 `templates/tool.ts` — the interactive-tool template, born rung-02",
+    "rationale": "3.2 `templates/tool.ts` \u2014 the interactive-tool template, born rung-02",
     "result_code": "0"
   },
   {
     "timestamp": "2026-08-07T23:07:59.580Z",
     "intent": "Close templates task",
     "tool": "factory",
-    "rationale": "3.3 `templates/hero.ts` — the motion-hero template, born rung-03 (motion):",
+    "rationale": "3.3 `templates/hero.ts` \u2014 the motion-hero template, born rung-03 (motion):",
     "result_code": "0"
   },
   {
@@ -1368,7 +1368,7 @@
     "timestamp": "2026-08-07T23:18:22.555Z",
     "intent": "Close venues task",
     "tool": "factory",
-    "rationale": "13.2 The intent declaration: a document node declares an intent — a",
+    "rationale": "13.2 The intent declaration: a document node declares an intent \u2014 a",
     "result_code": "0"
   },
   {
@@ -1417,7 +1417,7 @@
     "timestamp": "2026-08-07T23:21:13.747Z",
     "intent": "Close venues task",
     "tool": "factory",
-    "rationale": "14.2 The import lane: STEP/DWG bytes in, document events out — one",
+    "rationale": "14.2 The import lane: STEP/DWG bytes in, document events out \u2014 one",
     "result_code": "0"
   },
   {
@@ -1454,5 +1454,12 @@
     "tool": "factory",
     "rationale": "14.7 The venue leg is delivered for PM-01: the test file prints the",
     "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-08T03:55:00Z",
+    "intent": "Spot session: text spec + gate battery",
+    "tool": "write/edit/check-spec-contract/cargo/node/curl",
+    "rationale": "Closed the text change's missing spec (contract FAIL->PASS), verified text lane gates green on wave-settled files, re-measured workspace 50/50, probed :5175 200, responsive 5/5, hot-reload 1/1, templates 11/11, rung-14 lint 0; yielded on wave lanes; folded register + report.",
+    "result_code": 0
   }
 ]

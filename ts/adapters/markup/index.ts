@@ -15,7 +15,7 @@ function importerFor(kind: MarkupKind): Importer {
     source: kind,
     plan: (input: string): ProjectionPlan => planMarkup(input, kind, root),
     append: (append: Append, plan: ProjectionPlan, rootPath: string): number => {
-      if (plan.events.length === 0) return 0;
+      if (plan.events.length === 0 || plan.refusals.length > 0) return 0;
       append('mark_open', rootPath, {});
       for (const event of plan.events) {
         const mapped = event.path.startsWith(root) ? rootPath + event.path.slice(root.length) : event.path;

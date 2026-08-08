@@ -18,8 +18,8 @@ export type CommandId =
   | 'play'
   | 'rulers'
   | 'publish'
-  | 'undo'
-  | 'redo'
+  | 'edit.undo'
+  | 'edit.redo'
   | 'zoom.in'
   | 'zoom.out'
   | 'fit';
@@ -62,7 +62,7 @@ export function panelIdsForPage(page: CommandPage): { left: CommandId; right: Co
   return pairs[page];
 }
 
-const COMMON: readonly CommandId[] = ['page.design', 'page.logic', 'page.motion', 'undo', 'redo', 'zoom.in', 'zoom.out', 'fit', 'rulers', 'publish'];
+export const COMMON: readonly CommandId[] = ['page.design', 'page.logic', 'page.motion', 'edit.undo', 'edit.redo', 'zoom.in', 'zoom.out', 'fit', 'rulers', 'publish'];
 
 const PAGE_VERBS: Record<CommandPage, CommandId[]> = {
   design: ['insert'],
@@ -86,8 +86,8 @@ const VERB_LABELS: Record<string, string> = {
   play: 'Play',
   rulers: 'Rulers',
   publish: 'Publish',
-  undo: 'Undo',
-  redo: 'Redo',
+  'edit.undo': 'Undo',
+  'edit.redo': 'Redo',
   'zoom.in': 'Zoom In',
   'zoom.out': 'Zoom Out',
   fit: 'Fit',

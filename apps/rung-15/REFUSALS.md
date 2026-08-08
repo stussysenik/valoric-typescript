@@ -11,7 +11,7 @@ construct; the document stays valid and replayable.
 | A render that reads anything but the folded state | `venue15_render_dependency` | by construction — `emitStorefrontSite(state)` is a pure function of the state; the renderer reads nothing else |
 | A published artifact that drifts from the preview | `publish_preview_drift` | the rung-10 pack law (ts/publish.ts), caught by name at `runtime.ts publish` — zero bytes |
 | An unpinned artifact | `publish_fingerprint_mismatch` | the rung-10 pack law (ts/publish.ts) — FNV-1a over the canonical log, checked at unpack |
-| A rejected store write (shared seam law, sweep-7) | `persist_failed` | `runtime.ts persist` — the in-memory log stays authoritative; the store keeps its last settled snapshot; the next act retries |
+| A rejected store write (shared seam law, sweep-7) | `persist_failed` | `runtime.ts persist` — every write incl. the boot seed (sweep-13 FINDING 1) goes through the seam; the in-memory log stays authoritative; the store keeps its last settled snapshot; the next act retries |
 
 ## The round trip (the gate list)
 

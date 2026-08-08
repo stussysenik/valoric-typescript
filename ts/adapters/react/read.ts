@@ -44,11 +44,17 @@ function readNumber(r: Reader): number | null {
   const m = /-?\d+(?:\.\d+)?/.exec(r.src.slice(r.pos));
   if (m === null) return null;
   r.pos += m[0].length;
-  return Number(m[0]);
+  const value = Number(m[0]);
+  if (String(value) !== m[0]) return null;
+  return value;
 }
 
-function skipTo(r: Reader, stop: '}' | ','): void {
-  while (r.pos < r.src.length && r.src[r.pos] !== stop) r.pos += 1;
+/** A refused style field's recovery: skip to the field separator or the
+ * object end, never past it — a skip to `,` alone could overshoot the
+ * closing brace and spin the caller's loop forever on the empty tail. */
+function skipToFieldEnd(r: Reader): void {
+  while (r.pos < r.src.length && r.src[r.pos] !== ',' && r.src[r.pos] !== '}') r.pos += 1;
+  if (r.src[r.pos] === ',') r.pos += 1;
 }
 
 function skipExpression(r: Reader): void {
@@ -128,15 +134,13 @@ function parseStyleObject(r: Reader, path: string, fields: Record<string, number
     const key = readName(r);
     if (key === '') {
       refuse(r, path, 'style', 'unreadable style field');
-      skipTo(r, ',');
-      if (r.src[r.pos] === ',') r.pos += 1;
+      skipToFieldEnd(r);
       continue;
     }
     skipWs(r);
     if (r.src[r.pos] !== ':') {
       refuse(r, path, `style.${key}`, 'style field without a value');
-      skipTo(r, ',');
-      if (r.src[r.pos] === ',') r.pos += 1;
+      skipToFieldEnd(r);
       continue;
     }
     r.pos += 1;
@@ -156,16 +160,14 @@ function parseStyleObject(r: Reader, path: string, fields: Record<string, number
           continue;
         }
         refuse(r, path, `style.${key}`, 'style field must be a number');
-        skipTo(r, ',');
-        if (r.src[r.pos] === ',') r.pos += 1;
+        skipToFieldEnd(r);
         continue;
       }
     }
     const value = readNumber(r);
     if (value === null) {
       refuse(r, path, `style.${key}`, 'style field must be a number');
-      skipTo(r, ',');
-      if (r.src[r.pos] === ',') r.pos += 1;
+      skipToFieldEnd(r);
       continue;
     }
     fields[key] = value;

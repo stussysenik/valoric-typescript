@@ -9,9 +9,11 @@ import type { State } from '../index.ts';
 import type { Append, Importer, ProjectionEvent, ProjectionPlan } from './contract.ts';
 import { emitFlutterFiles } from './flutter/emit.ts';
 import { reactImporter, emitReactFiles } from './react/index.ts';
-import { svelteImporter, vueImporter } from './markup/index.ts';
 import { emitSvelteFiles } from './svelte/emit.ts';
+import { svelteImport } from './svelte/import.ts';
 import { emitVueFiles } from './vue/emit.ts';
+import { vueImport } from './vue/import.ts';
+import { tokenImporter } from './tokens/import.ts';
 
 /** One emitted source file: a target path and its body. */
 export interface TargetFile {
@@ -66,7 +68,7 @@ export const registry: readonly RegistryEntry[] = [
       { path: 'svelte/panel/0', fields: { tag: 1, x: 8, y: 8, w: 96, h: 32 } },
     ],
     emit: (state, rootPath) => emitSvelteFiles(state, rootPath),
-    importer: svelteImporter,
+    importer: svelteImport,
   },
   {
     id: 'vue',
@@ -79,7 +81,19 @@ export const registry: readonly RegistryEntry[] = [
       { path: 'vue/page/1', fields: { tag: 2, x: 12, y: 64, w: 120, h: 32 } },
     ],
     emit: (state, rootPath) => emitVueFiles(state, rootPath),
-    importer: vueImporter,
+    importer: vueImport,
+  },
+  {
+    id: 'tokens',
+    kind: 'emitter',
+    contract:
+      'imports a design-token JSON file as theme: document writes with named refusals (packed 0xRRGGBB colors, integer px/ms) and the token seam resolves the folded values; a token the closed set cannot hold refuses by name, zero bytes',
+    fixture: [
+      { path: 'theme/color/bg', fields: { value: 0x0e0e10 } },
+      { path: 'theme/type/body', fields: { value: 13 } },
+      { path: 'theme/motion/base', fields: { value: 150 } },
+    ],
+    importer: tokenImporter,
   },
   {
     id: 'next',

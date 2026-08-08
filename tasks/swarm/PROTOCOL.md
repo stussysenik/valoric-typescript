@@ -101,7 +101,9 @@ Every session ends by appending to its budget file:
 
 ## 7. What a lane never does
 
-Never commits or stages (law §7 — the commit is the user's act). Never promotes a
+Never commits or stages in-flight churn; a slice whose gates exit 0 on a settled
+tree is committed by the lane before the checkpoint (T45 — the commit is the
+agent's act; see `DOCS/GIT-PROTOCOL.md`). Never promotes a
 decision. Never edits another lane's files. Never starts a second slice. Never claims
 the user's verdicts. Never opens a GUI, calls browser/MCP tooling, or performs visual
 verification without an explicit user request. Never reads the sibling Haxe repo for

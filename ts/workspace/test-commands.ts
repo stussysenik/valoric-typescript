@@ -5,9 +5,7 @@
 
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { registryForPage, resolveCommand, panelIdsForPage, pageIdFor, type CommandPage, type CommandId } from './commands.ts';
-
-const COMMON = ['page.design', 'page.logic', 'page.motion', 'undo', 'redo', 'zoom.in', 'zoom.out', 'fit', 'rulers', 'publish'];
+import { registryForPage, resolveCommand, panelIdsForPage, pageIdFor, COMMON, type CommandPage, type CommandId } from './commands.ts';
 
 test('registry: every page carries the page rows, its own verbs, its panels, and the common rows', () => {
   const design = registryForPage('design').map((c) => c.id);

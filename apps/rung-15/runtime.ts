@@ -80,6 +80,7 @@ export class Rung15Runtime {
     now: () => number,
   ): Promise<{ readonly runtime: Rung15Runtime; readonly refusal: Refusal | null }> {
     let doc: string;
+    let seeded = false;
     try {
       doc = await loadDocument(io);
     } catch (err) {
@@ -98,13 +99,23 @@ export class Rung15Runtime {
       buildStorefrontDocument(engine, now());
       doc = engine.events();
       engine.free();
-      await saveDocument(io, doc);
+      seeded = true;
     }
     const engine = new LogEngine();
     replayLog(doc, engine);
     const hist = new HistoryEngine();
+    const runtime = new Rung15Runtime(engine, hist, io, now);
+    // The boot seed is a write like any other (sweep-13 FINDING 1): it goes
+    // through the persist seam, so a rejecting store is named persist_failed
+    // (readable via persistRefusal()) — the in-memory seeded log stays
+    // authoritative, the store keeps its blank snapshot, and the next act
+    // retries. Bytes and timing are unchanged for a healthy store: the seed
+    // still writes exactly once during boot.
+    if (seeded) {
+      await runtime.persist();
+    }
     const refusal = rebuildDag(engine, hist);
-    return { runtime: new Rung15Runtime(engine, hist, io, now), refusal };
+    return { runtime, refusal };
   }
 
   /** The whole log as canonical NDJSON — the bytes a reload replays. */

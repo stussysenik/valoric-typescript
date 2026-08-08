@@ -249,11 +249,19 @@ function parseElement(r: Reader, path: string): void {
     }
     const textChunk = r.src.slice(r.pos, next).trim();
     if (textChunk !== '') {
-      if (textChunk.length > 256) {
-        refuse(r, path, 'text', 'text node exceeds 256 characters');
+      const encoded = encodeURIComponent(textChunk);
+      // The cap is measured on the encoded segment — the core grammar's one
+      // definition (text.len() on the path segment). A second definition
+      // (UTF-16 units) accepts texts the fold then refuses (sweep-13
+      // FINDING 1).
+      if (encoded.length > 256) {
+        refuse(r, path, 'text', 'text exceeds the 256-byte encoded cap');
       } else {
-        const encoded = encodeURIComponent(textChunk);
-        r.events.push({ path: `content:${path}/${encoded}`, fields: {} });
+        // The materializer field is the core's own content-node spelling
+        // (core/tests/text_grammar.rs set_line): an empty `{}` set folds to
+        // nothing by the core fold law, so a text node must carry a real
+        // field or every imported text silently vanishes at fold.
+        r.events.push({ path: `content:${path}/${encoded}`, fields: { active: 1 } });
       }
     }
     r.pos = next;

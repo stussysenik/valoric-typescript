@@ -20,17 +20,23 @@ export type ImportResult =
 
 function intOf(raw: string): number | null {
   if (!/^-?\d+$/.test(raw)) return null;
-  return Number(raw);
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || String(value) !== raw) return null;
+  return value;
 }
 
 /** One STEP entity line: `#<id>=<TYPE>(<args>);`. Returns the id, the type,
- * and its raw arguments, or null when the line is not an entity. */
+ * and its raw arguments, or null when the line is not an entity. Trailing
+ * bytes after the closing paren (other than the statement terminator) are
+ * not an entity either — the import never drops a byte. */
 function parseStepEntity(line: string): { id: number; type: string; args: string } | null {
   const eq = line.indexOf('=');
   if (eq <= 1 || line[0] !== '#' || !/^#\d+$/.test(line.slice(0, eq))) return null;
   const paren = line.indexOf('(');
   const end = line.lastIndexOf(')');
   if (paren < 0 || end < paren) return null;
+  const rest = line.slice(end + 1).trim();
+  if (rest !== '' && rest !== ';') return null;
   const id = intOf(line.slice(1, eq));
   if (id === null) return null;
   return { id, type: line.slice(eq + 1, paren), args: line.slice(paren + 1, end) };
@@ -64,8 +70,9 @@ export function parseStep(bytes: string): ImportResult {
     const id = entity.id;
     if (seen.has(id)) return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: line.slice(0, 40) } };
     seen.add(id);
-    const args = entity.args.split(',').map((a) => a.trim());
     if (entity.type === 'POINT') {
+      const args = entity.args.split(',').map((a) => a.trim());
+      if (args.length < 2 || args.length > 3) return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: `#${id}=POINT` } };
       const x = intOf(args[0] ?? '');
       const y = intOf(args[1] ?? '');
       if (x === null || y === null) return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: `#${id}=POINT` } };
@@ -80,6 +87,8 @@ export function parseStep(bytes: string): ImportResult {
       continue;
     }
     if (entity.type === 'LINE') {
+      const args = entity.args.split(',').map((a) => a.trim());
+      if (args.length !== 2) return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: `#${id}=LINE` } };
       const a = stepRef(args[0] ?? '');
       const b = stepRef(args[1] ?? '');
       if (a === null || b === null) return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: `#${id}=LINE` } };
@@ -87,6 +96,8 @@ export function parseStep(bytes: string): ImportResult {
       continue;
     }
     if (entity.type === 'EQUALS') {
+      const args = entity.args.split(',').map((a) => a.trim());
+      if (args.length !== 2) return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: `#${id}=EQUALS` } };
       const a = stepRef(args[0] ?? '');
       const b = stepRef(args[1] ?? '');
       if (a === null || b === null || points[a] === undefined || points[b] === undefined) {
@@ -96,6 +107,8 @@ export function parseStep(bytes: string): ImportResult {
       continue;
     }
     if (entity.type === 'PROPORTION') {
+      const args = entity.args.split(',').map((a) => a.trim());
+      if (args.length !== 2) return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: `#${id}=PROPORTION` } };
       const a = stepRef(args[0] ?? '');
       const share = intOf(args[1] ?? '');
       if (a === null || share === null || points[a] === undefined) {
@@ -105,6 +118,8 @@ export function parseStep(bytes: string): ImportResult {
       continue;
     }
     if (entity.type === 'LIMITS') {
+      const args = entity.args.split(',').map((a) => a.trim());
+      if (args.length !== 3) return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: `#${id}=LIMITS` } };
       const a = stepRef(args[0] ?? '');
       const min = intOf(args[1] ?? '');
       const max = intOf(args[2] ?? '');
@@ -138,6 +153,9 @@ export function parseDwg(bytes: string): ImportResult {
     const type = parts[0];
     const nums = parts.slice(1).map((p) => intOf(p));
     if (type === 'POINT') {
+      if (nums.length < 3 || nums.length > 4) {
+        return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: line.slice(0, 40) } };
+      }
       const id = nums[0];
       const x = nums[1];
       const y = nums[2];
@@ -156,6 +174,9 @@ export function parseDwg(bytes: string): ImportResult {
       continue;
     }
     if (type === 'LINE') {
+      if (nums.length !== 3) {
+        return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: line.slice(0, 40) } };
+      }
       const id = nums[0];
       const a = nums[1];
       const b = nums[2];
@@ -167,6 +188,9 @@ export function parseDwg(bytes: string): ImportResult {
       continue;
     }
     if (type === 'EQUALS') {
+      if (nums.length !== 2) {
+        return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: line.slice(0, 40) } };
+      }
       const a = nums[0];
       const b = nums[1];
       if (a === null || b === null || points[a] === undefined || points[b] === undefined) {
@@ -176,6 +200,9 @@ export function parseDwg(bytes: string): ImportResult {
       continue;
     }
     if (type === 'PROPORTION') {
+      if (nums.length !== 2) {
+        return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: line.slice(0, 40) } };
+      }
       const a = nums[0];
       const share = nums[1];
       if (a === null || share === null || points[a] === undefined) {
@@ -185,6 +212,9 @@ export function parseDwg(bytes: string): ImportResult {
       continue;
     }
     if (type === 'LIMITS') {
+      if (nums.length !== 3) {
+        return { ok: false, refusal: { rule: 'venue14_unmappable_construct', path: line.slice(0, 40) } };
+      }
       const a = nums[0];
       const min = nums[1];
       const max = nums[2];

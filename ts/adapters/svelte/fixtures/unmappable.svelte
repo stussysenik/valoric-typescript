@@ -1,0 +1,1 @@
+<App on:click={handleClick} />

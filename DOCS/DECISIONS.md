@@ -500,7 +500,7 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 ### T31 — the swarm protocol: 12 lanes, one tree, a 150k hard cap by construction
 - **Date:** 2026-08-07
 - **Status:** `proposed` — recommendation; promotion to `agreed` is the user's act.
-- **Decision:** the factory may run 12 parallel agent lanes on one tree, under `tasks/swarm/` (MANIFEST.md = the board, PROTOCOL.md = the law, BOOTSTRAP.md = the launch phrase, gen.mjs regenerates dossiers/budgets from the manifest, check-swarm.mjs is the mechanical gate wired into `verify.sh`). Each lane owns named paths (single writer per file; `pnpm factory close` is the one sanctioned shared writer); dependencies are acyclic; every open or parked openspec change has a custodian; a lane that must touch an unowned file files an ownership note in its checkpoint and stops. The **150,000-token session cap is a hard limit enforced by construction**: bounded reads (dossier + budget + own change docs + owned paths only), one slice per session (one unchecked task, red-first, ≤100 LOC), stop-and-checkpoint always, the budget ledger records every session and `check-swarm.mjs` asserts `cap: 150000` on all 12 budgets. A killed session resumes its open slice, never starts a new one. Commits, decision promotions, and face verdicts remain the user's acts (law §7, §9).
+- **Decision:** the factory may run 12 parallel agent lanes on one tree, under `tasks/swarm/` (MANIFEST.md = the board, PROTOCOL.md = the law, BOOTSTRAP.md = the launch phrase, gen.mjs regenerates dossiers/budgets from the manifest, check-swarm.mjs is the mechanical gate wired into `verify.sh`). Each lane owns named paths (single writer per file; `pnpm factory close` is the one sanctioned shared writer); dependencies are acyclic; every open or parked openspec change has a custodian; a lane that must touch an unowned file files an ownership note in its checkpoint and stops. The **150,000-token session cap is a hard limit enforced by construction**: bounded reads (dossier + budget + own change docs + owned paths only), one slice per session (one unchecked task, red-first, ≤100 LOC), stop-and-checkpoint always, the budget ledger records every session and `check-swarm.mjs` asserts `cap: 150000` on all 12 budgets. A killed session resumes its open slice, never starts a new one. Commits follow T45 (a closed, gate-green slice is committed by the lane; in-flight churn never is); decision promotions and face verdicts remain the user's acts (law §7, §9).
 - **Why 12 and not "as many as wanted":** twelve lanes cover specification, core,
   relay, TypeScript, applications, desktop, shell, tests, cumulative gates, records,
   dispatch, and scholarship without turning every roadmap item into a permanent
@@ -561,7 +561,7 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **Status:** `agreed` — user-promoted in session.
 - **Decision:** Under `DOCS/GIT-PROTOCOL.md`, a phase (a lane's closed slice of an OpenSpec change) is committed by the agent when its named gates exit 0 on a settled tree — one phase, one conventional commit. The next agent starts a phase on a clean tree. In-flight lane churn is never committed; the agent yields instead. Committing remains the user's act everywhere the protocol does not delegate it.
 - **Why:** agents spent the Aug 2–8 arc working on top of a 90-file uncommitted delta, colliding on paths with no checkpoint boundary between them. A phase commit is the boundary between agents — it makes the next session start from the previous session's proven state, and it makes `main` gate-green by construction instead of by hope.
-- **Supersedes:** CLAUDE.md §7's blanket "Claude never commits" for the gated case, by the user's explicit request. The default (never commit) still holds outside the protocol.
+- **Supersedes:** CLAUDE.md §7's blanket "Claude never commits" for the gated case, by the user's explicit request. The default (never commit) still holds outside the protocol — superseded by T45 for finished work.
 - **Gate:** the baseline split of the Aug 2–8 delta into the §6 phase commits; each future phase commit is verified the same way.
 - **NOT PROVEN:** that phase commits alone end lane collisions (worktree use for multi-agent phases is the complement), and the remote flow (push/PR/release stays the user's act).
 
@@ -571,3 +571,102 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **Decision:** Text is document data. The format stays i64-only (FORMAT.md:59) to preserve the freeze. Text is a path-carried content node: `content:<node-path>/<escaped-text>`, where the text is percent-encoded. The core log stores it as standard integer fields. Emitters decode and render the text. The core grammar enforces a strict 256-character cap and refuses unescaped text before any append.
 - **Why:** The generative features and templates (landing pages, etc.) require text. The current IR refuses text, meaning generation stops at dashboards. Path-carried text adds content without changing the v0.1.0 log format or breaking the freeze.
 - **Refused:** String fields in the log, text side-tables, unescaped text in paths, rich text.
+
+### T40 — proposed: the edit wave — every edit is a writer on the same log
+- **Date:** 2026-08-08
+- **Status:** `proposed` (openspec/changes/edit/proposal.md; promotion is the user's act).
+- **Decision:** The workspace's read-only regions become writers. Each edit capability (direct drag, inspector field, layer row, graph wire, timeline keyframe, scrubber, undo command) is a lane that journals through the same append → coalesce → commit path a gesture uses — never a second edit model (`edit_not_document_event`), never an edit without undo (each lane's op is one gesture), never a browser-only law (every capability is provable headless). Inspector leaf fields are typed by the field's declared kind; structured rows are a later change. Layers reorder is one remove + add pair, no new op kind (the text precedent, T39). Keyframes carry their own explicit time field; the injected clock `t` is never read by the fold (T5). The ≤100ms budget is measured headless first (the hot-reload falsifier's numbers stand in); the browser half is the user's verdict.
+- **Why:** The shell proves it can render the document; without the edit wave it cannot change it, and the falsifiable claim of CLAUDE.md §1 (an edit in any verb is the same event on the same document) has only one writer wired in — the canvas gesture.
+- **Refused:** A second edit model, an edit that bypasses the grammar gate, an edit without undo, a browser-only gate, timeline/graph feature creep beyond the wave-4 shape.
+- **NOT PROVEN:** the real-browser feel of each edit, the pixel-level canvas affordances, user verdicts on the wave-4 editors.
+
+### T41 — proposed: the time read — history is a pure query beside the fold
+- **Date:** 2026-08-08
+- **Status:** `proposed` (openspec/changes/read/proposal.md; promotion is the user's act).
+- **Decision:** The log answers, as a pure query, how long a gesture took, how many events became one op, where the session stalled, and what the model proposed and got rejected. The timing read derives per-op event counts and durations through the core analysis seam (`analyze_events` — the one analyzer) and defines a stall as an inter-event `t` gap above a stated multiple of the median gap, printed with the actual numbers. The golem read derives accepted/refused/pending outcomes from the journaled ops and the proposal record (refusals are byte-neutral, CLAUDE.md §11), printing the rejection rate with its raw counts. Both reads are deterministic pure derivations — no wall-clock at query time, no second history stored in the shell (`read_second_history`), no invented metric (`read_invented_metric`), and a log the analysis seam refuses refuses by name (`read_timing_unanalyzable` / `read_golem_unanalyzable`).
+- **Why:** VISION §5's payoff — "people will change how they work if you show them their own history honestly" — is an unused read today: the log records every `t`, every op, every accept and refusal, and nothing reads it back.
+- **Refused:** A second history, a browser-only gate, an estimated or placeholder figure.
+- **NOT PROVEN:** the live-browser feel of the panels, the user's verdict on what the read shows.
+
+### T42 — proposed: any codebase is a projection into the document
+- **Date:** 2026-08-08
+- **Status:** `proposed` (openspec/changes/projections/proposal.md; promotion is the user's act).
+- **Decision:** The import side of the projection law (VISION §4) grows to the targets the roadmap already emits: svelte, vue, and design-token files. Each import lane parses its target to `w: "import"` events through the exact path a human's drag takes — never a parallel AST (`projection_second_model`) — and refuses by name what it cannot represent, zero bytes (`import_unmappable`, `import_token_unpackable`, `import_token_non_integer`, `projection_silent_drop`, `projection_too_large`). Every lane's gate is the round trip: import → fold → emit → re-import yields the same document events, and the cap (50k LOC / token-count) refuses before any import begins.
+- **Why:** Two import lanes exist (react, markup) and three emit lanes exist (react, svelte, vue) — a svelte or vue file has an emitter but no importer, so it can only be displayed, never edited as a document. The dental procedure (PRODUCT-FULL §8) names the patients; these lanes are the first new ones.
+- **Refused:** A second document model, silent drops, a new toolchain, shared-file collisions, a patient beyond the cap.
+- **NOT PROVEN:** import fidelity on real-world files beyond the fixtures, user verdicts on imported surfaces.
+
+### T43 — proposed: rules are expr trees — layout and motion as document data
+- **Date:** 2026-08-08
+- **Status:** `proposed` (openspec/changes/rules/proposal.md; promotion is the user's act).
+- **Decision:** Layout rules and motion curves are additive expression trees in the core (`core/src/expr.rs`): kinds Lit/Ref/Call/Clock, the closed op set, no format break (existing logs fold identically — a no-format-break gate), and determinism across native and wasm32. Rules live under `expr:` paths like any other node, so a layout rule or a motion curve is undoable, replayable, and mergeable by construction, and the solver/evaluator read the trees through the document seam. Refusals are `rules_*` by name; an expression the document cannot hold refuses zero bytes.
+- **Why:** VISION §3 — rules and curves are the document's behavior; a rule a person cannot read and undo as document data is a rule the product cannot be held accountable for.
+- **Refused:** A second rule model outside the log, format changes that break replay, a non-deterministic evaluator, silent rule drops.
+- **NOT PROVEN:** solver behavior on hostile trees, the visual feel of rules-driven layout — the user's verdict.
+
+### T44 — proposed: text conflict resolution is the fold's own order, per content anchor
+
+- **Date:** 2026-08-08
+- **Status:** `proposed` (the text change's open DECIDE item, FINDING 5 of the
+  sweep-13c audit; promotion is the user's act).
+- **Decision:** Two devices editing the same text converge by the fold's own
+  replay order, per content anchor: the merged log is sorted by
+  `(t, w, kind, payload)`, so a `content:` set with a later `t` replaces the
+  anchor's prior content node **at fold** — one survivor per anchor, the LWW
+  winner, with the losing write staying in the log and history, never
+  silently dropped. The landed spec sentence "no special text merge" is
+  amended to mean "no second merge machinery": the resolution is the
+  existing fold order made explicit for the T39 content path family, not a
+  side-table and not a second merge pass. The fold change is additive —
+  no pre-existing log carries `content:` paths, so no existing bytes change
+  (the no-format-break law holds by construction).
+- **Why:** the fold is t-blind by design (the freeze), so the folded state
+  of a conflicted headline holds both texts and the emitters render the
+  lexicographic winner, not the LWW winner — the landed spec's own scenario
+  ("the surviving text is the LWW winner") fails on the tree
+  (`scratch/probe-text-lww.mjs` proves the defect). A fold-time per-anchor
+  resolution replays the t-sorted merged log and yields exactly one
+  survivor — the later writer (`scratch/probe-text-lww-resolution.mjs`,
+  a working decision prototype on the repo's own merge + fold + emit).
+  The document then shows what the log decided, and the log keeps every
+  write.
+- **Refused:** a side-table of texts, a second merge pass beside the fold,
+  a fold that drops the losing write, rendering the lexicographic winner
+  over the t-winner.
+- **Gate:** the text merge battery (text_merge) gains the two-device
+  conflict fixture: a merged conflict log folds to the LWW winner by name,
+  the loser's event survives in the log, and reload replays byte-
+  identically (T23). The amendment to the spec's "no special text merge"
+  sentence lands with the fold change.
+- **NOT PROVEN:** the fold change until the text lane lands it; the user's
+  promotion of this decision; visual text rendering (Face Law).
+
+### T45 — agreed: every finished phase is committed by the agent, automatically
+- **Date:** 2026-08-08
+- **Status:** `agreed` — user-promoted in session ("each time an agent works
+  on something and is done, it must also use git automatically").
+- **Decision:** Committing is the agent's act, not the user's. An agent that
+  finishes its work commits it automatically, without asking and without
+  leaving the tree dirty. The protocol is unchanged in shape (`DOCS/
+  GIT-PROTOCOL.md`): the phase's named gates exit 0 on a settled tree, one
+  phase, one conventional commit, committed at close; a red gate is fixed
+  red-first in its own slice; in-flight lane churn is never committed (yield
+  instead). Commits stay local and frequent; the remote still receives work
+  only on user review or the night loop's gate-green rail. A commit that
+  later goes red is repaired by a `fix(scope):` follow-up, never history
+  rewrite.
+- **Why:** T38 delegated the commit per phase, but the default outside the
+  gated case stayed "leave the tree dirty, committing is the user's act."
+  Finished work was left uncommitted, the next agent (or the night loop) had
+  to re-derive what was done, and uncommitted work blocked clean starts. The
+  tree is the transcript (`CLAUDE.md` §11): every finished slice is
+  checkpointed at its close, so the next agent starts from the previous
+  agent's proven state.
+- **Supersedes:** T38's remaining default ("committing stays the user's act
+  outside the protocol") and the "leave the tree dirty" moves in
+  `CLAUDE.md` §11/§7 and `DOCS/EXECUTION-STYLE.md` move 6 — for finished
+  work. Unfinished/refused work still never commits.
+- **Refused:** committing in-flight churn, committing red gates, rewriting
+  history, pushing without user review.
+- **NOT PROVEN:** whether automatic commits alone end lane collisions
+  (worktree use is the complement); the remote flow stays the user's act.

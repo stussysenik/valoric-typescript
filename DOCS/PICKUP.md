@@ -19,7 +19,8 @@ Conversation history is assumed lost. Disk is the only memory (`CLAUDE.md` §8).
 4. Build one task. Close it only when its gate exits 0.
 5. Run `pnpm factory close <change> <unique task text>`; it runs the task's declared gate
    and updates the checklist, `tasks/state.json`, `tasks/session.log`, and
-   `tasks/SESSION.json`. It never commits, promotes decisions, or approves the face.
+   `tasks/SESSION.json`. It never promotes decisions or approves the face. When the
+   slice's gates are green on a settled tree, commit it (T45, rule 4).
 
 For parallel launch work, read `DOCS/LAUNCH-FACTORY.md` and provision a packet from
 `tasks/protocol.ts` before claiming files. A packet is ready only when its dependencies
@@ -84,8 +85,10 @@ the spec, never improvised around in code.
    `DOCS/DECISIONS.md` T9.)*
 3. **Gates print what they did not prove.** A green beside an honest `NOT PROVEN` line
    beats a green that implies more than it tested.
-4. **Claude never commits.** The tree is left dirty and the session says what changed.
-   Committing is the user's act (`CLAUDE.md` §7).
+4. **Commit your finished slice.** When a phase's gates exit 0 on a settled
+   tree, the agent commits it automatically (T45, `DOCS/GIT-PROTOCOL.md`) —
+   one conventional commit at close; the tree is never left dirty with
+   finished work. In-flight churn and red gates are never committed.
 5. **Nothing load-bearing lives in chat.** Every verdict, direction, and open question
    goes to disk the same session, dated.
 
@@ -95,15 +98,19 @@ the spec, never improvised around in code.
 |---|---|
 | What must be true? | `CLAUDE.md` |
 | How is it built and verified? | `DOCS/FACTORY.md` |
+| How does an artisan session execute? | `DOCS/EXECUTION-STYLE.md` |
 | What are we pointing at? | `DOCS/VISION.md` |
-| What can a person actually do? | `DOCS/PRODUCT.md` |
+| What can a person actually do? | `DOCS/PRODUCT.md` + `DOCS/PRODUCT-FULL.md` |
 | When, and behind which gate? | `DOCS/ROADMAP.md` |
 | Who decided what, at what confidence? | `DOCS/DECISIONS.md` |
 | How does a third party parse the log? | `DOCS/FORMAT.md` |
 | Where does the build stand? | `tasks/state.json` |
 | What happened, in order? | `tasks/session.log` |
-
-A settled question is re-read, never re-derived.
+| What colors, sizes, spacing? | `DESIGN.md` + `ts/design/tokens.ts` |
+| What apps, which order? | `DOCS/APP-LADDER.md` |
+| How does the generative loop work? | `DOCS/GENERATIVE-LOOP.md` |
+| What is the product strategy? | `DOCS/PRODUCT-STRATEGY.md` |
+| How do parallel agents work? | `DOCS/LAUNCH-FACTORY.md` |
 
 ## The factory command
 

@@ -25,7 +25,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { initWasm, LogEngine, foldEvents, coalesceEvents } from '../../ts/canvas/binding.ts';
 import { validateState, type State } from '../../ts/index.ts';
-import { memoryPersistIo, saveDocument } from '../../ts/persist.ts';
+import { memoryPersistIo, saveDocument, type PersistIo } from '../../ts/persist.ts';
 import {
   ROOT,
   INTENT_NS,
@@ -212,6 +212,33 @@ test('venue13: a corrupt complete line refuses by name and never kills the boot 
   const actRefusal = await booted.runtime.act('boost', 3);
   assert.ok(actRefusal !== null && actRefusal.rule === 'venue13_intent_not_document_data', 'the runtime still answers acts by name — the boot survived (T23)');
   booted.runtime.free();
+});
+
+test('venue13: a rejecting store at first boot is named persist_failed — the seed stays in memory, the next act retries (sweep-13 FINDING 1)', async () => {
+  let writes = 0;
+  const inner = memoryPersistIo();
+  const flaky: PersistIo = {
+    read: async () => inner.read(),
+    write: async (contents) => {
+      writes++;
+      if (writes === 1) throw new Error('quota at boot');
+      await inner.write(contents);
+    },
+  };
+  const { runtime, refusal } = await Rung13Runtime.boot(flaky, () => 2);
+  assert.equal(refusal, null, 'the boot survives the seed rejection');
+  assert.equal(writes, 1, 'the boot seed attempted the write');
+  assert.deepEqual(runtime.persistRefusal(), { rule: 'persist_failed', path: ROOT }, 'the seed rejection is named persist_failed');
+  const seeded = runtime.events();
+  assert.notEqual(seeded, '', 'the seeded log is authoritative in memory');
+  assert.equal(await inner.read(), '', 'the store keeps its blank snapshot');
+
+  const actRefusal = await runtime.act('boost', 3);
+  assert.equal(actRefusal, null, 'the next act journals');
+  assert.equal(writes, 2, 'the act attempted the write');
+  assert.equal(runtime.persistRefusal(), null, 'the successful write clears the refusal');
+  assert.equal(await inner.read(), runtime.events(), 'the store now holds the settled log');
+  runtime.free();
 });
 
 test('venue13: NOT PROVEN lines are printed, never claimed', () => {

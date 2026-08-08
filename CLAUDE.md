@@ -91,14 +91,17 @@ placeholders, no "temporary" code, no scaffolding for a subject that does not ex
 yet. Target `<100 LOC` per unit — if the work needs more, decompose it. Touch only what
 the task requires; no drive-by refactors.
 
-## 7. Commits — the user's act, delegated per phase
+## 7. Commits — the agent's act, every finished phase
 
-Attended sessions leave the tree dirty and say what changed; committing is the
-user's act. **Exception, user-promoted 2026-08-08 (T38):** under the phase
-protocol (`DOCS/GIT-PROTOCOL.md`), when a phase's named gates exit 0 on a
-settled tree, the agent commits that phase itself so the next agent starts
-clean. In-flight lane churn is never committed — yield instead. (Unattended
-`night/*` runs commit per the factory.)
+An agent that finishes its work commits it automatically — no asking, no
+leaving the tree dirty. Under the phase protocol (`DOCS/GIT-PROTOCOL.md`,
+T45): when a phase's named gates exit 0 on a settled tree, the agent commits
+that phase itself so the next agent starts clean. One phase, one conventional
+commit, committed at close. A red gate is fixed red-first and committed in
+its own slice, never alongside the phase. In-flight lane churn is never
+committed — yield instead. Commits are local and frequent; the remote
+receives work only on user review or the night loop's gate-green rail.
+(Unattended `night/*` runs commit per the factory.)
 
 ## 8. Nothing load-bearing lives in chat
 
@@ -140,8 +143,9 @@ encoded below, so a fresh session inherits the habit instead of re-deriving it.
   and stop. The user judges.
 - Session memory is written the same day or lost: `SESSION.md` (narrative),
   `SESSION.json` (machine log), `tasks/session.log`, `tasks/state.json`.
-- Surgical strike: touch the path the task names, match its style byte for byte,
-  and leave the tree dirty with an account of what changed.
+- Surgical strike: touch the path the task names, match its style byte for
+  byte, and when the slice closes, commit it (§7, T45) — the tree never
+  stays dirty with finished work.
 - Constructive data modeling is a reflex, not a checklist: invalid states are
   unrepresentable, boundaries parse, obligations ride in types.
 - Velocity is the moat. A change that makes the next ten changes slower is negative

@@ -21,7 +21,9 @@ habits as law:
 - Smallest vertical slice, tests first, cumulative gate last.
 - Browser only when the behavior cannot be proved below the boundary — then it is
   real: served page, real gestures, reload, undo.
-- Leave the tree dirty and say what changed; the commit is the user's act.
+- Commit the finished slice automatically, gates green on a settled tree,
+  one conventional commit (T45, `DOCS/GIT-PROTOCOL.md`); never leave the
+  tree dirty with finished work.
 
 ## Default loop
 

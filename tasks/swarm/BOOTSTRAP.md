@@ -31,8 +31,9 @@ That is your whole read surface. The rest of the tree is other lanes' work.
 - **Ownership.** Write only in your dossier's paths. If a slice must touch an unowned
   file: file an ownership note in your checkpoint and stop (PROTOCOL §3).
 - **Close tasks** with `pnpm factory close <change> "<task text>"` — it runs the
-  task's gate, ticks the box, and records the line. It never commits and never
-  promotes decisions.
+  task's gate, ticks the box, and records the line. It never promotes decisions.
+  When the slice's gates exit 0 on a settled tree, commit it (T45): one
+  conventional commit, then checkpoint.
 - Every task gate must be headless and deterministic. A visual or browser check is
   recorded as `NOT RUN: user review required`, never executed by default.
 - **The cap is 150,000 tokens per session.** It is enforced by the shape above, and

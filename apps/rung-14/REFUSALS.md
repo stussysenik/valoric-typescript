@@ -9,7 +9,7 @@ bytes and names the construct; the document stays valid and replayable.
 
 | Construct | Refusal | Where it fires |
 |---|---|---|
-| A STEP/DWG construct with no document node (BSPLINE, MESH, TENSION, a duplicate id, a malformed record) | `venue14_unmappable_construct` | `import.ts parseStep/parseDwg` — nothing dropped, nothing guessed; the import never journals a partial stream |
+| A STEP/DWG construct with no document node (BSPLINE, MESH, TENSION, a duplicate id, a malformed record) | `venue14_unmappable_construct` | `import.ts parseStep/parseDwg` — nothing dropped, nothing guessed; the import never journals a partial stream. "Malformed" includes a non-canonical integer (leading zeros or a value beyond `Number` precision — the canonical-digits law, rung-09), trailing bytes after the closing paren, and a surplus argument (the extended set is closed) |
 | A geometry node outside the extended set (a kind other than point/edge, or a path outside the venue) | `venue14_geometry_kind` | `document.ts gateGeometry` — the seam's judgment over the candidate fold |
 | A constraint the solver cannot express (a field outside the closed set, an edge or matrix reference to a missing point) | `rung09_constraint_kind` | `document.ts gateGeometry` — shared law (rung-09) |
 | A viewport holding a second document model | `venue14_second_model` | by construction — `runtime.ts read()` IS the engine's fold; `viewport()` is a deterministic read of it |

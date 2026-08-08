@@ -4,6 +4,26 @@
 
 /* CSS Custom Properties from ds/valoric.css */
 :root {
+  /* Base semantic tokens */
+  --color-bg: #0E0E10;
+  --color-surface: #17171C;
+  --color-surface-2: #1F1F26;
+  --color-border: #2C2C35;
+  --color-border-strong: #3A3A45;
+  --color-text: #EDEDF0;
+  --color-text-dim: #9A9AA6;
+  --color-text-faint: #63636E;
+  --color-accent: #5C7CFF;
+  --color-accent-hover: #7192FF;
+  --color-accent-pressed: #4665E0;
+  --color-accent-soft: #12182B;
+  --color-danger: #FF5C5C;
+  --color-danger-soft: #2C1414;
+  --color-warning: #E8A200;
+  --color-warning-soft: #2A2000;
+  --color-success: #14AE5C;
+  --color-success-soft: #0D2418;
+
   /* Colors - DESIGN.md dark-first closed token set */
   --amber-10: #2A2000;
   --amber-20: #3D2E00;
@@ -57,22 +77,22 @@
   --red-70: #A82A2E;
   
   /* Semantic colors */
-  --semantic-alive-soft: var(--green-10);
-  --semantic-alive: var(--green-60);
-  --semantic-focus: var(--blue-40);
-  --semantic-golem-soft: var(--amber-10);
-  --semantic-golem: var(--amber-60);
-  --semantic-grammar-border: var(--blue-40);
-  --semantic-grammar-soft: var(--blue-10);
-  --semantic-grammar: var(--blue-60);
-  --semantic-hairline: var(--paper-40);
-  --semantic-refusal-soft: var(--red-10);
-  --semantic-refusal: var(--red-60);
-  --semantic-surface-desk: var(--paper-20);
-  --semantic-surface-raised: var(--paper-30);
-  --semantic-text-muted: var(--ink-50);
-  --semantic-text-primary: var(--ink-100);
-  --semantic-text-secondary: var(--ink-70);
+  --semantic-alive-soft: var(--color-success-soft);
+  --semantic-alive: var(--color-success);
+  --semantic-focus: var(--color-accent-hover);
+  --semantic-golem-soft: var(--color-warning-soft);
+  --semantic-golem: var(--color-warning);
+  --semantic-grammar-border: var(--color-accent-hover);
+  --semantic-grammar-soft: var(--color-accent-soft);
+  --semantic-grammar: var(--color-accent);
+  --semantic-hairline: var(--color-border);
+  --semantic-refusal-soft: var(--color-danger-soft);
+  --semantic-refusal: var(--color-danger);
+  --semantic-surface-desk: var(--color-surface);
+  --semantic-surface-raised: var(--color-surface-2);
+  --semantic-text-muted: var(--color-text-faint);
+  --semantic-text-primary: var(--color-text);
+  --semantic-text-secondary: var(--color-text-dim);
   
   /* Spacing */
   --space-between-groups: 16px;
@@ -171,45 +191,35 @@
 
 /* Light Mode Overrides */
 body.light-mode {
-  --amber-10: #FFF9E6;
-  --amber-20: #FFECB3;
-  --amber-40: #FFD666;
-  --amber-60: #E8A200;
-  --amber-70: #B27B00;
-  --blue-10: #EEF2FF;
-  --blue-20: #DDE5FF;
-  --blue-40: #7192FF;
-  --blue-60: #5C7CFF;
-  --blue-70: #4665E0;
-  --blue-80: #2C4299;
-  --elev-1: 0 1px 2px rgba(0,0,0,0.1);
-  --elev-2: 0 2px 6px rgba(0,0,0,0.15);
-  --elev-3: 0 8px 24px rgba(0,0,0,0.2);
-  --elev-hard: 4px 4px 0 0 #FFFFFF;
-  --focus-ring: 0 0 0 1px #111118, 0 0 0 3px #5C7CFF;
-  --green-10: #E6F7ED;
-  --green-20: #C2EDD3;
-  --green-60: #14AE5C;
-  --green-70: #0E7A41;
-  --grid-dot: #E5E5E8;
-  --glass-bg: rgba(255, 255, 255, 0.75);
-  --glass-bg-soft: rgba(240, 240, 242, 0.6);
-  --ink-100: #111118;
-  --ink-30: #C2C2CC;
-  --ink-50: #8E8E99;
-  --ink-70: #575766;
-  --paper-0: #FFFFFF;
-  --paper-10: #F7F7F8;
-  --paper-20: #F0F0F2;
-  --paper-30: #E5E5E8;
-  --paper-40: #D4D4D9;
-  --paper-50: #C2C2CC;
-  --red-10: #FCE8E8;
-  --red-40: #F4A9A4;
-  --red-60: #E53935;
-  --red-70: #B71C1C;
-  --wb-bezel-phone-color: #E5E5E8;
-  --wb-bezel-tablet-color: #D4D4D9;
+  --color-bg: #FFFFFF;
+  --color-surface: #FAFAFA;
+  --color-surface-2: #F4F4F5;
+  --color-border: #E4E4E7;
+  --color-border-strong: #D4D4D8;
+  --color-text: #18181B;
+  --color-text-dim: #52525B;
+  --color-text-faint: #71717A;
+  --color-accent: #3B82F6;
+  --color-accent-hover: #2563EB;
+  --color-accent-pressed: #1D4ED8;
+  --color-accent-soft: #EFF6FF;
+  --color-danger: #EF4444;
+  --color-danger-soft: #FEF2F2;
+  --color-warning: #F59E0B;
+  --color-warning-soft: #FFFBEB;
+  --color-success: #10B981;
+  --color-success-soft: #ECFDF5;
+  
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-bg-soft: rgba(250, 250, 250, 0.65);
+  --focus-ring: 0 0 0 1px #FFFFFF, 0 0 0 3px var(--color-accent);
+  --elev-1: 0 1px 2px rgba(0,0,0,0.05);
+  --elev-2: 0 2px 6px rgba(0,0,0,0.08);
+  --elev-3: 0 8px 24px rgba(0,0,0,0.12);
+  --grid-dot: #E4E4E7;
+  
+  --wb-bezel-phone-color: #E4E4E7;
+  --wb-bezel-tablet-color: #D4D4D8;
 }
 
 /* ===========================================================================
@@ -225,8 +235,8 @@ body.light-mode {
 html, body {
   height: 100%;
   overflow: hidden;
-  background: var(--paper-0);
-  color: var(--ink-100);
+  background: var(--color-bg);
+  color: var(--color-text);
   font-family: var(--type-sans);
   font-size: 13px;
   -webkit-font-smoothing: antialiased;
@@ -278,7 +288,7 @@ html, body {
   background: var(--glass-bg);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border-bottom: 1px solid var(--paper-40);
+  border-bottom: 1px solid var(--color-border);
   user-select: none;
   z-index: 100;
 }
@@ -314,7 +324,7 @@ html, body {
 
 .name {
   font-weight: var(--weight-med);
-  color: var(--ink-70);
+  color: var(--color-text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -325,7 +335,7 @@ html, body {
 }
 
 .name:hover {
-  background: var(--paper-20);
+  background: var(--color-surface);
 }
 
 /* ===========================================================================
@@ -342,7 +352,7 @@ html, body {
   padding: 0 4px;
   border: none;
   background: transparent;
-  color: var(--ink-70);
+  color: var(--color-text-dim);
   cursor: pointer;
   border-radius: var(--radius-s);
   transition: all 0.15s ease;
@@ -350,18 +360,18 @@ html, body {
 }
 
 .ctl:hover {
-  background: var(--paper-20);
-  color: var(--ink-100);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .ctl:active {
-  background: var(--paper-30);
+  background: var(--color-surface-2);
   transform: scale(0.95);
 }
 
 .ctl[aria-pressed="true"] {
-  background: var(--paper-30);
-  color: var(--ink-100);
+  background: var(--color-surface-2);
+  color: var(--color-text);
 }
 
 .ctl .ico {
@@ -407,10 +417,10 @@ html, body {
 .ctl.cmd.dev select {
   width: 100%;
   height: 20px;
-  border: 1px solid var(--paper-40);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-s);
-  background: var(--paper-0);
-  color: var(--ink-100);
+  background: var(--color-bg);
+  color: var(--color-text);
   font-family: var(--type-sans);
   font-size: 12px;
   padding: 2px 4px;
@@ -419,7 +429,7 @@ html, body {
 
 .ctl.cmd.dev select:focus {
   outline: none;
-  border-color: var(--blue-60);
+  border-color: var(--color-accent);
 }
 
 .ctl.cmd.see {
@@ -448,14 +458,14 @@ html, body {
   background: var(--glass-bg);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border-right: 1px solid var(--paper-40);
+  border-right: 1px solid var(--color-border);
   overflow: hidden;
   transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .pane.r {
   border-right: none;
-  border-left: 1px solid var(--paper-40);
+  border-left: 1px solid var(--color-border);
 }
 
 .pane.half {
@@ -469,7 +479,7 @@ html, body {
   height: var(--wb-panel-title-row);
   padding: 0 var(--wb-margin-panel);
   background: var(--glass-bg-soft);
-  border-bottom: 1px solid var(--paper-40);
+  border-bottom: 1px solid var(--color-border);
   user-select: none;
 }
 
@@ -478,7 +488,7 @@ html, body {
   font-weight: var(--weight-bold);
   text-transform: uppercase;
   letter-spacing: var(--track-tight);
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -495,7 +505,7 @@ html, body {
 
 .rows .hint {
   font-size: 11px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   text-align: center;
   padding: var(--space-group-pad);
 }
@@ -503,7 +513,7 @@ html, body {
 /* Palette categories */
 .palette-category {
   font-size: 11px;
-  color: var(--ink-70);
+  color: var(--color-text-dim);
   padding: 6px 8px;
   border-radius: var(--radius-s);
   cursor: pointer;
@@ -515,8 +525,8 @@ html, body {
 }
 
 .palette-category:hover {
-  background: var(--paper-20);
-  color: var(--ink-100);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 /* ===========================================================================
@@ -557,7 +567,7 @@ html, body {
 .stage .label {
   font-size: 11px;
   font-weight: var(--weight-med);
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   margin-bottom: var(--space-micro);
   white-space: nowrap;
 }
@@ -580,7 +590,7 @@ html, body {
   display: block;
   touch-action: none;
   cursor: crosshair;
-  background: var(--paper-0);
+  background: var(--color-bg);
 }
 
 .preview {
@@ -592,7 +602,7 @@ html, body {
   position: relative;
   overflow: hidden;
   box-sizing: border-box;
-  background: var(--paper-0);
+  background: var(--color-bg);
   max-width: 100%;
   max-height: 100%;
 }
@@ -642,9 +652,9 @@ html, body {
 }
 
 /* Device-specific bezel styles */
-.frame[style*="#141414"] { background: var(--paper-0); }
-.frame[style*="#8C8C8C"] { background: var(--paper-10); }
-.frame[style*="#CFCFCF"] { background: var(--paper-20); }
+.frame[style*="#141414"] { background: var(--color-bg); }
+.frame[style*="#8C8C8C"] { background: var(--color-surface); }
+.frame[style*="#CFCFCF"] { background: var(--color-surface); }
 
 /* ===========================================================================
    Timeline
@@ -652,8 +662,8 @@ html, body {
 
 .timeline {
   height: var(--wb-timeline-min);
-  background: var(--paper-0);
-  border-top: 1px solid var(--paper-40);
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -664,8 +674,8 @@ html, body {
   align-items: center;
   padding: 0 var(--wb-margin-panel);
   height: var(--wb-panel-title-row);
-  background: var(--paper-10);
-  border-bottom: 1px solid var(--paper-40);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .timeline .tl-label {
@@ -673,7 +683,7 @@ html, body {
   font-weight: var(--weight-bold);
   text-transform: uppercase;
   letter-spacing: var(--track-tight);
-  color: var(--ink-50);
+  color: var(--color-text-faint);
 }
 
 .timeline .tl-body {
@@ -687,8 +697,8 @@ html, body {
 .timeline .tl-ruler {
   position: relative;
   height: var(--wb-row);
-  background: var(--paper-10);
-  border-bottom: 1px solid var(--paper-40);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
   overflow: hidden;
 }
 
@@ -704,11 +714,11 @@ html, body {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-left: 1px solid var(--paper-40);
+  border-left: 1px solid var(--color-border);
 }
 
 .timeline .tl-tick.major {
-  border-left-color: var(--ink-30);
+  border-left-color: var(--color-border-strong);
 }
 
 .timeline .tl-tick-label {
@@ -716,7 +726,7 @@ html, body {
   top: 2px;
   left: 4px;
   font-size: 9px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   font-family: var(--type-mono);
 }
 
@@ -729,7 +739,7 @@ html, body {
 
 .timeline .tl-row {
   display: flex;
-  border-bottom: 1px solid var(--paper-40);
+  border-bottom: 1px solid var(--color-border);
   height: var(--wb-row);
   align-items: center;
 }
@@ -740,12 +750,12 @@ html, body {
   padding: 0 var(--wb-margin-panel);
   font-family: var(--type-mono);
   font-size: 11px;
-  color: var(--ink-50);
-  border-right: 1px solid var(--paper-40);
+  color: var(--color-text-faint);
+  border-right: 1px solid var(--color-border);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: var(--paper-10);
+  background: var(--color-surface);
   height: 100%;
   display: flex;
   align-items: center;
@@ -755,7 +765,7 @@ html, body {
   flex: 1;
   position: relative;
   height: 100%;
-  background: var(--paper-0);
+  background: var(--color-bg);
 }
 
 .timeline .tl-range {
@@ -765,7 +775,7 @@ html, body {
   left: 0;
   border-radius: 2px;
   background: linear-gradient(90deg, hsla(210, 100%, 55%, 0.1), hsla(210, 100%, 55%, 0.3));
-  border: 1px dashed var(--blue-60);
+  border: 1px dashed var(--color-accent);
 }
 
 .timeline .tl-row.editable {
@@ -773,12 +783,12 @@ html, body {
 }
 
 .timeline .tl-row.editable:hover {
-  background: var(--paper-10);
+  background: var(--color-surface);
 }
 
 .timeline .tl-row.selected {
-  background: var(--amber-10);
-  box-shadow: inset 2px 0 0 var(--amber-60);
+  background: var(--color-warning-soft);
+  box-shadow: inset 2px 0 0 var(--color-warning);
 }
 
 .motion-status {
@@ -799,7 +809,7 @@ html, body {
   background: var(--glass-bg);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border-top: 1px solid var(--paper-40);
+  border-top: 1px solid var(--color-border);
   position: relative;
   user-select: none;
   z-index: 100;
@@ -824,24 +834,24 @@ html, body {
   min-width: 0;
   border: none;
   background: transparent;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .tab:hover {
-  background: var(--paper-20);
-  color: var(--ink-100);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .tab:active {
   transform: scale(0.95);
-  background: var(--paper-30);
+  background: var(--color-surface-2);
 }
 
 .tab[aria-selected="true"] {
-  background: var(--paper-30);
-  color: var(--ink-100);
+  background: var(--color-surface-2);
+  color: var(--color-text);
 }
 
 .cmd.pub {
@@ -851,7 +861,7 @@ html, body {
   padding: 0 16px;
   border: none;
   background: transparent;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -860,8 +870,8 @@ html, body {
 }
 
 .cmd.pub:hover {
-  background: var(--paper-20);
-  color: var(--ink-100);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 /* ===========================================================================
@@ -878,12 +888,12 @@ html, body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--paper-40);
+  background: var(--color-border);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--paper-50);
+  background: var(--color-border-strong);
 }
 
 /* ===========================================================================
@@ -896,11 +906,11 @@ html, body {
   gap: var(--space-inline);
   height: var(--wb-status-bar);
   padding: 0 var(--wb-margin-panel);
-  background: var(--paper-0);
-  border-top: 1px solid var(--paper-40);
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
   font-family: var(--type-mono);
   font-size: 11px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   user-select: none;
 }
 
@@ -911,13 +921,13 @@ html, body {
 .tl-resize-handle {
   width: 100%;
   height: 4px;
-  background: var(--paper-40);
+  background: var(--color-border);
   cursor: row-resize;
   user-select: none;
 }
 
 .tl-resize-handle:hover {
-  background: var(--blue-60);
+  background: var(--color-accent);
 }
 
 /* ===========================================================================
@@ -947,12 +957,12 @@ html, body {
 }
 
 .wiring-node:hover {
-  background: var(--paper-20);
+  background: var(--color-surface);
 }
 
 .wiring-node.selected {
-  background: var(--blue-10);
-  border: 1px solid var(--blue-60);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent);
 }
 
 .wiring-node.hover {
@@ -961,11 +971,11 @@ html, body {
 
 .wiring-connection-indicator {
   padding: 8px;
-  background: var(--blue-10);
-  border: 1px solid var(--blue-60);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent);
   border-radius: var(--radius-s);
   font-size: 11px;
-  color: var(--blue-70);
+  color: var(--color-accent-pressed);
 }
 
 .wiring-inspector {
@@ -985,14 +995,14 @@ html, body {
   align-items: center;
   justify-content: space-between;
   padding: 6px 8px;
-  background: var(--paper-10);
+  background: var(--color-surface);
   border-radius: var(--radius-s);
 }
 
 .wiring-connection-text {
   font-family: var(--type-mono);
   font-size: 11px;
-  color: var(--ink-70);
+  color: var(--color-text-dim);
 }
 
 /* ===========================================================================
@@ -1023,24 +1033,24 @@ html, body {
 }
 
 .motion-layer:hover {
-  background: var(--paper-20);
+  background: var(--color-surface);
 }
 
 .motion-layer.selected {
-  background: var(--amber-10);
-  border: 1px solid var(--amber-60);
+  background: var(--color-warning-soft);
+  border: 1px solid var(--color-warning);
 }
 
 .motion-layer-name {
   font-family: var(--type-mono);
   font-size: 11px;
-  color: var(--ink-70);
+  color: var(--color-text-dim);
 }
 
 .motion-layer-duration {
   font-family: var(--type-mono);
   font-size: 10px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
 }
 
 .motion-inspector {
@@ -1064,7 +1074,7 @@ html, body {
 .motion-field-label {
   font-size: 10px;
   font-weight: var(--weight-med);
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   text-transform: uppercase;
   letter-spacing: var(--track-tight);
 }
@@ -1073,18 +1083,18 @@ html, body {
   width: 100%;
   height: 24px;
   padding: 2px 6px;
-  border: 1px solid var(--paper-40);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-s);
-  background: var(--paper-0);
-  color: var(--ink-100);
+  background: var(--color-bg);
+  color: var(--color-text);
   font-family: var(--type-mono);
   font-size: 11px;
 }
 
 .motion-field-input:focus {
   outline: none;
-  border-color: var(--blue-60);
-  box-shadow: 0 0 0 1px var(--blue-40);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent-hover);
 }
 
 /* ===========================================================================
@@ -1093,8 +1103,8 @@ html, body {
 
 .command-palette {
   position: absolute;
-  background: var(--paper-0);
-  border: 1px solid var(--paper-40);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   box-shadow: var(--elev-3);
   width: 320px;
@@ -1107,25 +1117,25 @@ html, body {
 
 .command-input-container {
   padding: var(--space-inline);
-  border-bottom: 1px solid var(--paper-40);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .command-input {
   width: 100%;
   height: 28px;
-  border: 1px solid var(--paper-40);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-s);
   padding: 0 8px;
   font-family: var(--type-sans);
   font-size: 12px;
-  background: var(--paper-0);
-  color: var(--ink-100);
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .command-input:focus {
   outline: none;
-  border-color: var(--blue-60);
-  box-shadow: 0 0 0 1px var(--blue-40);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent-hover);
 }
 
 .command-results {
@@ -1142,7 +1152,7 @@ html, body {
   text-align: left;
   padding: 6px 12px;
   font-size: 12px;
-  color: var(--ink-70);
+  color: var(--color-text-dim);
   cursor: pointer;
   transition: all 0.15s ease;
   user-select: none;
@@ -1152,8 +1162,8 @@ html, body {
 }
 
 .command-row:hover {
-  background: var(--paper-20);
-  color: var(--ink-100);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 /* ===========================================================================
@@ -1162,8 +1172,8 @@ html, body {
 
 .publish-popover {
   position: absolute;
-  background: var(--paper-0);
-  border: 1px solid var(--paper-40);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-s);
   box-shadow: var(--elev-2);
   padding: var(--space-inline);
@@ -1181,20 +1191,20 @@ html, body {
 
 .publish-label {
   width: 60px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   font-weight: var(--weight-med);
 }
 
 .publish-value {
   flex: 1;
-  color: var(--ink-70);
+  color: var(--color-text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .publish-copy {
-  color: var(--blue-60);
+  color: var(--color-accent);
   background: none;
   border: none;
   font-size: 11px;
@@ -1204,17 +1214,17 @@ html, body {
 }
 
 .publish-copy:hover {
-  background: var(--blue-10);
+  background: var(--color-accent-soft);
 }
 
 .publish-download {
   width: 100%;
   margin-top: var(--space-inline);
-  border-top: 1px solid var(--paper-40);
+  border-top: 1px solid var(--color-border);
   border-radius: 0;
   justify-content: flex-start;
   padding: 8px 4px 2px;
-  color: var(--blue-60);
+  color: var(--color-accent);
 }
 
 /* ===========================================================================
@@ -1235,20 +1245,20 @@ canvas.wiring-mode {
 
 .name-input {
   height: 22px;
-  border: 1px solid var(--blue-60);
+  border: 1px solid var(--color-accent);
   border-radius: var(--radius-s);
   padding: 0 6px;
   font-family: var(--type-sans);
   font-size: 12px;
   font-weight: var(--weight-med);
-  background: var(--paper-0);
-  color: var(--ink-100);
+  background: var(--color-bg);
+  color: var(--color-text);
   outline: none;
 }
 
 .live {
   font-size: 11px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   white-space: nowrap;
   margin-right: var(--space-inline);
 }
@@ -1256,7 +1266,7 @@ canvas.wiring-mode {
 /* Relay sync line (relay 3.2) — the status strip's second readout. */
 .sync-line {
   font-size: 11px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   white-space: nowrap;
   margin-right: var(--space-inline);
 }
@@ -1279,12 +1289,12 @@ canvas.wiring-mode {
   bottom: var(--wb-rail, 56px);
   z-index: 1200;
   padding: var(--space-inline) var(--space-within-group);
-  background: var(--paper-0);
-  border: 1px solid var(--paper-40);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow-pop, 0 2px 8px rgba(0, 0, 0, 0.12));
   font-size: 12px;
-  color: var(--ink-90);
+  color: var(--color-text);
 }
 
 /* ===========================================================================
@@ -1293,8 +1303,8 @@ canvas.wiring-mode {
 
 .project-popover {
   position: absolute;
-  background: var(--paper-0);
-  border: 1px solid var(--paper-40);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   box-shadow: var(--elev-3);
   width: 280px;
@@ -1307,10 +1317,10 @@ canvas.wiring-mode {
 
 .project-title {
   font-weight: var(--weight-med);
-  color: var(--ink-100);
+  color: var(--color-text);
   font-size: 12px;
   padding-bottom: var(--space-micro);
-  border-bottom: 1px solid var(--paper-40);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .project-list {
@@ -1329,18 +1339,18 @@ canvas.wiring-mode {
 }
 
 .project-row:hover {
-  background: var(--paper-20);
+  background: var(--color-surface);
 }
 
 .project-row.current .project-name {
-  color: var(--ink-100);
+  color: var(--color-text);
   font-weight: var(--weight-med);
 }
 
 .project-name {
   flex: 1;
   font-size: 12px;
-  color: var(--ink-70);
+  color: var(--color-text-dim);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -1349,19 +1359,19 @@ canvas.wiring-mode {
 
 .project-remove {
   font-size: 11px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
 }
 
 .project-remove:hover {
-  color: var(--red-60);
+  color: var(--color-danger);
 }
 
 .project-new {
-  border-top: 1px solid var(--paper-40);
+  border-top: 1px solid var(--color-border);
   border-radius: 0;
   justify-content: flex-start;
   padding: 8px 6px 2px;
-  color: var(--blue-60);
+  color: var(--color-accent);
 }
 
 /* ===========================================================================
@@ -1374,8 +1384,8 @@ canvas.wiring-mode {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--paper-0);
-  border-left: 1px solid var(--paper-40);
+  background: var(--color-bg);
+  border-left: 1px solid var(--color-border);
   overflow: hidden;
 }
 
@@ -1385,19 +1395,19 @@ canvas.wiring-mode {
   gap: var(--space-inline);
   height: var(--wb-panel-title-row);
   padding: 0 var(--wb-margin-panel);
-  border-bottom: 1px solid var(--paper-40);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .aspect-title {
   font-weight: var(--weight-med);
-  color: var(--ink-100);
+  color: var(--color-text);
   font-size: 12px;
 }
 
 .aspect-status {
   margin-left: auto;
   font-size: 11px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -1418,14 +1428,14 @@ canvas.wiring-mode {
 .aspect-input {
   margin: var(--wb-margin-panel);
   margin-bottom: 0;
-  border: 1px solid var(--paper-40);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-s);
   padding: 6px 8px;
   font-family: var(--type-sans);
   font-size: 12px;
   resize: none;
-  background: var(--paper-0);
-  color: var(--ink-100);
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .aspect-input:focus {
@@ -1445,7 +1455,7 @@ canvas.wiring-mode {
 }
 
 .aspect-propose:hover {
-  background: var(--blue-70);
+  background: var(--color-accent-pressed);
   color: #fff;
 }
 
@@ -1466,9 +1476,9 @@ canvas.wiring-mode {
 
 .aspect-chip {
   font-size: 11px;
-  color: var(--ink-70);
-  background: var(--paper-10);
-  border: 1px solid var(--paper-40);
+  color: var(--color-text-dim);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   padding: 4px 8px;
   height: auto;
@@ -1482,16 +1492,16 @@ canvas.wiring-mode {
 }
 
 .aspect-chip:hover {
-  background: var(--blue-10);
-  border-color: var(--blue-40);
-  color: var(--blue-70);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-hover);
+  color: var(--color-accent-pressed);
 }
 
 .aspect-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  border-top: 1px solid var(--paper-40);
+  border-top: 1px solid var(--color-border);
   padding: var(--wb-margin-panel);
   display: flex;
   flex-direction: column;
@@ -1500,15 +1510,15 @@ canvas.wiring-mode {
 
 .aspect-empty {
   font-size: 12px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   padding: var(--space-inline) 0;
 }
 
 .aspect-intro {
   font-size: 11px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   padding-bottom: var(--space-micro);
-  border-bottom: 1px solid var(--paper-40);
+  border-bottom: 1px solid var(--color-border);
   overflow-wrap: anywhere;
 }
 
@@ -1519,14 +1529,14 @@ canvas.wiring-mode {
   font-size: 11px;
   padding: 4px 6px;
   border-radius: var(--radius-s);
-  background: var(--paper-10);
-  border: 1px solid var(--paper-30);
+  background: var(--color-surface);
+  border: 1px solid var(--color-surface-2);
   font-family: var(--type-mono);
 }
 
 .aspect-path {
   flex: 1;
-  color: var(--ink-70);
+  color: var(--color-text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1534,20 +1544,20 @@ canvas.wiring-mode {
 }
 
 .aspect-from {
-  color: var(--ink-50);
-  background: var(--paper-30);
+  color: var(--color-text-faint);
+  background: var(--color-surface-2);
   padding: 1px 5px;
   border-radius: 3px;
 }
 
 .aspect-arrow {
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   font-weight: 600;
 }
 
 .aspect-to {
-  color: var(--blue-70);
-  background: var(--blue-10);
+  color: var(--color-accent-pressed);
+  background: var(--color-accent-soft);
   padding: 1px 5px;
   border-radius: 3px;
   font-weight: 600;
@@ -1570,7 +1580,7 @@ canvas.wiring-mode {
 }
 
 .aspect-accept:hover {
-  background: var(--blue-70);
+  background: var(--color-accent-pressed);
   color: #fff;
 }
 
@@ -1599,7 +1609,7 @@ canvas.wiring-mode {
 
 .aspect-refusal-path {
   font-size: 11px;
-  color: var(--ink-70);
+  color: var(--color-text-dim);
   overflow-wrap: anywhere;
 }
 
@@ -1623,8 +1633,8 @@ canvas.wiring-mode {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--paper-0);
-  border-left: 1px solid var(--paper-40);
+  background: var(--color-bg);
+  border-left: 1px solid var(--color-border);
   overflow: hidden;
 }
 
@@ -1634,12 +1644,12 @@ canvas.wiring-mode {
   gap: var(--space-inline);
   height: var(--wb-panel-title-row);
   padding: 0 var(--wb-margin-panel);
-  border-bottom: 1px solid var(--paper-40);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .history-title {
   font-weight: var(--weight-med);
-  color: var(--ink-100);
+  color: var(--color-text);
   font-size: 12px;
 }
 
@@ -1661,7 +1671,7 @@ canvas.wiring-mode {
 }
 
 .history-undo:hover:not(:disabled) {
-  background: var(--blue-70);
+  background: var(--color-accent-pressed);
   color: #fff;
 }
 
@@ -1672,8 +1682,8 @@ canvas.wiring-mode {
 
 .history-redo {
   background: transparent;
-  color: var(--ink-70);
-  border: 1px solid var(--paper-40);
+  color: var(--color-text-dim);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-s);
   font-size: 12px;
   padding: 3px 10px;
@@ -1681,8 +1691,8 @@ canvas.wiring-mode {
 }
 
 .history-redo:hover:not(:disabled) {
-  background: var(--paper-20);
-  color: var(--ink-100);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .history-redo:disabled {
@@ -1711,18 +1721,18 @@ canvas.wiring-mode {
 }
 
 .history-row:hover {
-  background: var(--paper-20);
+  background: var(--color-surface);
 }
 
 .history-row.inspecting {
-  background: var(--paper-20);
+  background: var(--color-surface);
   box-shadow: inset 2px 0 0 var(--semantic-grammar);
 }
 
 .history-label {
   font-size: 12px;
   font-weight: var(--weight-med);
-  color: var(--ink-100);
+  color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1731,14 +1741,14 @@ canvas.wiring-mode {
 .history-op {
   font-family: var(--type-mono);
   font-size: 11px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .history-inspector {
-  border-top: 1px solid var(--paper-40);
+  border-top: 1px solid var(--color-border);
   max-height: 40%;
   overflow-y: auto;
 }
@@ -1746,9 +1756,9 @@ canvas.wiring-mode {
 .history-inspector-title {
   font-size: 11px;
   font-weight: var(--weight-med);
-  color: var(--ink-70);
+  color: var(--color-text-dim);
   padding: var(--space-micro) var(--wb-margin-panel);
-  border-bottom: 1px solid var(--paper-40);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .history-inspector-body {
@@ -1758,7 +1768,7 @@ canvas.wiring-mode {
 .history-inspected-line {
   font-family: var(--type-mono);
   font-size: 11px;
-  color: var(--ink-70);
+  color: var(--color-text-dim);
   padding: 2px 0;
   white-space: nowrap;
   overflow: hidden;
@@ -1767,7 +1777,7 @@ canvas.wiring-mode {
 
 .history-empty {
   font-size: 11px;
-  color: var(--ink-50);
+  color: var(--color-text-faint);
   padding: var(--space-micro) var(--wb-margin-panel);
 }
 

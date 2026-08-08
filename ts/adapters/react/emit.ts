@@ -27,6 +27,15 @@ interface Projections {
   readonly texts: ReadonlyMap<string, string>;
 }
 
+/** Decode a content path's text; malformed escapes render nothing (sweep-13 FINDING 2). */
+function decodeContentText(p: string, slash: number): string | null {
+  try {
+    return decodeURIComponent(p.slice(slash + 1));
+  } catch {
+    return null;
+  }
+}
+
 function collectProjections(state: State): Projections {
   const wires = new Map<string, string[]>();
   const motions = new Map<string, string[]>();
@@ -37,8 +46,8 @@ function collectProjections(state: State): Projections {
       const slash = p.lastIndexOf('/');
       if (slash > 8) {
         const nodePath = p.slice(8, slash);
-        const text = decodeURIComponent(p.slice(slash + 1));
-        texts.set(nodePath, text);
+        const text = decodeContentText(p, slash);
+        if (text !== null) texts.set(nodePath, text);
       }
       continue;
     }

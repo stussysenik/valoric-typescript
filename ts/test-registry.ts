@@ -11,12 +11,14 @@ import { foldEvents, validateState, type State } from './index.ts';
 import { BLIND_NEEDLES, importSource, registry } from './adapters/registry.ts';
 import type { ProjectionEvent } from './adapters/contract.ts';
 
-const PINNED_IDS = ['react', 'flutter', 'svelte', 'vue', 'next', 'python', 'haxe'] as const;
+const PINNED_IDS = ['react', 'flutter', 'svelte', 'vue', 'tokens', 'next', 'python', 'haxe'] as const;
 
-function listRsFiles(dir: string): string[] {
-  const out: string[] = [];
+function listRsFiles(dir: URL): URL[] {
+  const out: URL[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = `${dir}/${entry.name}`;
+    const full = entry.isDirectory()
+      ? new URL(entry.name + '/', dir.href)
+      : new URL(entry.name, dir.href);
     if (entry.isDirectory()) {
       out.push(...listRsFiles(full));
     } else if (entry.isFile() && entry.name.endsWith('.rs')) {
@@ -82,7 +84,7 @@ test('registry: implemented emitters produce deterministic bytes from their fixt
 });
 
 test('registry: the core never spells a target or provider id', () => {
-  const files = [...listRsFiles('core/src'), ...listRsFiles('core/tests')];
+  const files = [...listRsFiles(new URL('../core/src/', import.meta.url)), ...listRsFiles(new URL('../core/tests/', import.meta.url))];
   assert.ok(files.length > 0, 'core sources exist to audit');
   for (const file of files) {
     const content = fs.readFileSync(file, 'utf-8').toLowerCase();

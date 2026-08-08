@@ -9,6 +9,7 @@ use valoric_core::{
     encode_tree,
     eval_at,
     fold,
+    validate_state,
     ExprOp,
     Node,
     State,
@@ -142,6 +143,135 @@ fn motion_curves_pin_a_fingerprint() {
         }
     }
     assert_eq!(fnv1a(&samples), 17_219_774_990_389_093_193, "pin the motion timeline fingerprint on both legs");
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn layout_rule_tree_folds_grammar_valid_and_evaluates() {
+    // A layout rule is document data: an expr/layout/<id> tree over Refs to
+    // the document's fields (rules lane 2.1/2.2 — specs/layout-rules).
+    // `(= w (mul (ref root/0.w) 2))` encodes as mul(Ref(root/0.w), Lit(2)).
+    let state = State::from_json(&Json::Object(BTreeMap::from([
+        (
+            "root/0".to_owned(),
+            Json::Object(BTreeMap::from([
+                ("x".to_owned(), Json::Int(0)),
+                ("w".to_owned(), Json::Int(100)),
+            ])),
+        ),
+        (
+            "expr/layout/0".to_owned(),
+            Json::Object(BTreeMap::from([
+                ("kind".to_owned(), Json::Int(2)),
+                ("op".to_owned(), Json::Int(2)),
+            ])),
+        ),
+        (
+            "expr/layout/0/0".to_owned(),
+            Json::Object(BTreeMap::from([
+                ("kind".to_owned(), Json::Int(1)),
+                ("target:root/0.w".to_owned(), Json::Int(1)),
+            ])),
+        ),
+        (
+            "expr/layout/0/1".to_owned(),
+            Json::Object(BTreeMap::from([
+                ("kind".to_owned(), Json::Int(0)),
+                ("value".to_owned(), Json::Int(2)),
+            ])),
+        ),
+    ])))
+    .expect("layout rule state");
+
+    assert_eq!(validate_state(&state), Ok(()), "the rule tree folds grammar-valid");
+    assert_eq!(eval_at(&state, "expr/layout/0", 0).unwrap(), 200, "the solver's read equals the tree's value");
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn motion_curve_tree_evaluates_with_the_clock() {
+    // A motion curve is document data: an expr/motion/<id> tree with the
+    // Clock node as an input (rules lane 3.1/3.2 — specs/motion-curves).
+    // A 0 -> 100 ramp over 400 ms encodes as lerp(0, 100, Clock, 400).
+    let state = State::from_json(&Json::Object(BTreeMap::from([
+        (
+            "expr/motion/0".to_owned(),
+            Json::Object(BTreeMap::from([
+                ("kind".to_owned(), Json::Int(2)),
+                ("op".to_owned(), Json::Int(6)),
+            ])),
+        ),
+        (
+            "expr/motion/0/0".to_owned(),
+            Json::Object(BTreeMap::from([
+                ("kind".to_owned(), Json::Int(0)),
+                ("value".to_owned(), Json::Int(0)),
+            ])),
+        ),
+        (
+            "expr/motion/0/1".to_owned(),
+            Json::Object(BTreeMap::from([
+                ("kind".to_owned(), Json::Int(0)),
+                ("value".to_owned(), Json::Int(100)),
+            ])),
+        ),
+        (
+            "expr/motion/0/2".to_owned(),
+            Json::Object(BTreeMap::from([("kind".to_owned(), Json::Int(3))])),
+        ),
+        (
+            "expr/motion/0/3".to_owned(),
+            Json::Object(BTreeMap::from([
+                ("kind".to_owned(), Json::Int(0)),
+                ("value".to_owned(), Json::Int(400)),
+            ])),
+        ),
+    ])))
+    .expect("motion curve state");
+
+    assert_eq!(validate_state(&state), Ok(()), "the curve tree folds grammar-valid");
+    assert_eq!(eval_at(&state, "expr/motion/0", 200).unwrap(), 50, "the ramp's midpoint at clock 200");
+    assert_eq!(eval_at(&state, "expr/motion/0", 400).unwrap(), 100, "the ramp settles at clock 400");
+    assert_eq!(eval_at(&state, "expr/motion/0", 0).unwrap(), 0, "the ramp holds at zero");
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+fn rule_trees_do_not_break_the_v010_format() {
+    // The new nodes are additive: a v0.1.0 log still parses byte-identically
+    // with the rule trees beside it, and the rule state round-trips through
+    // the canonical serializer (rules lane 2.3/3.3 — no format break).
+    let log = [
+        r#"{"seq":0,"t":1000,"w":"human","kind":"mark_open","payload":{"path":"box/1","fields":{}}}"#,
+        r#"{"seq":1,"t":1010,"w":"human","kind":"set","payload":{"path":"box/1","fields":{"x":10,"y":20}}}"#,
+        r#"{"seq":2,"t":1020,"w":"human","kind":"mark_close","payload":{"path":"box/1","fields":{}}}"#,
+    ]
+    .join("\n")
+        + "\n";
+    // The canonical spelling is the serializer's (sorted keys); a log in
+    // that spelling is a fixed point — parse → serialize changes nothing.
+    let canonical_once = valoric_core::canonical::serialize_log(&valoric_core::canonical::parse_log(&log));
+    let canonical_twice = valoric_core::canonical::serialize_log(&valoric_core::canonical::parse_log(&canonical_once));
+    assert_eq!(canonical_twice, canonical_once, "a pre-existing log parses byte-identically (canonical fixed point)");
+    assert_eq!(
+        fold(valoric_core::parse_log(&log).as_slice()).canonical(),
+        "box/1\n\tx=10\n\ty=20\n",
+        "a pre-existing log folds the same way"
+    );
+
+    let tree = Node::Call(
+        ExprOp::Mul,
+        vec![
+            Node::Ref { path: "root/0".to_owned(), field: "w".to_owned() },
+            Node::Lit(2),
+        ],
+    );
+    let state = encode_tree(&tree, "layout/0");
+    let bytes = canonical::serialize(&state.to_json());
+    let reparsed = State::from_json(&canonical::parse(&bytes).expect("canonical json"))
+        .expect("state");
+    assert_eq!(canonical::serialize(&reparsed.to_json()), bytes);
+    assert_eq!(decode_tree(&reparsed, "expr/layout/0").expect("decode"), tree);
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]

@@ -135,6 +135,25 @@ fn validate_path_format(path: &str) -> Result<(), Refusal> {
                 return Err(Refusal::new("text_unescaped", path));
             }
         }
+        // A '%' must open a two-hex-digit escape: a bare '%' is unescaped
+        // input, and the emitters decode with decodeURIComponent, which
+        // throws on malformed escapes — grammar-valid must imply decodable
+        // (sweep-13 FINDING 2).
+        let bytes = text.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i] == b'%' {
+                if i + 2 >= bytes.len()
+                    || !bytes[i + 1].is_ascii_hexdigit()
+                    || !bytes[i + 2].is_ascii_hexdigit()
+                {
+                    return Err(Refusal::new("text_unescaped", path));
+                }
+                i += 3;
+            } else {
+                i += 1;
+            }
+        }
         if text.contains("%3C") || text.contains("%3c") || text.contains("%3E") || text.contains("%3e") {
             return Err(Refusal::new("text_rich", path));
         }
@@ -148,6 +167,18 @@ pub fn validate_state(state: &State) -> Result<(), Refusal> {
     // Validate path formats of all nodes in state
     for path in state.nodes.keys() {
         validate_path_format(path)?;
+
+        // A content node's anchor is an existing node in the document: a
+        // ghost anchor folds silently and its text never renders (sweep-13
+        // FINDING 3 — the proposal's text_unanchored covers a missing
+        // anchor, not just an empty one).
+        if let Some(body) = path.strip_prefix("content:")
+            && let Some(anchor) = body.rsplit_once('/').map(|(node, _)| node)
+            && !anchor.is_empty()
+            && state.node(anchor).is_none()
+        {
+            return Err(Refusal::new("text_unanchored", path));
+        }
 
         // Specific field checks for special nodes
         if path.starts_with("wire:") {
@@ -336,6 +367,17 @@ fn validate_expressions(state: &State) -> Result<(), Refusal> {
         }
     }
 
+    // The rules lanes (openspec/changes/rules, additive — no format break):
+    // `expr/layout/<id>` and `expr/motion/<id>` are ROOT trees — a layout
+    // rule or a motion curve — even though their id segment is a digit. The
+    // digit-suffix child rule still applies to their descendants
+    // (`expr/layout/0/0` is a child of the rule root, not a rule itself).
+    for path in &expr_paths {
+        if is_rules_namespace_root(path) {
+            child_paths.remove(path.as_str());
+        }
+    }
+
     let roots: Vec<&String> = expr_paths.iter()
         .filter(|p| !child_paths.contains(p.as_str()))
         .copied()
@@ -356,6 +398,21 @@ fn validate_expressions(state: &State) -> Result<(), Refusal> {
     }
 
     Ok(())
+}
+
+/// A rule-tree root in the rules namespaces: exactly one non-empty id segment
+/// after `expr/layout/` or `expr/motion/`, with no further `/` — a layout
+/// rule or a motion curve owns a tree root at that path (rules lane 2.2/3.2).
+/// The bare namespace (`expr/layout`) is not a tree; a deeper path
+/// (`expr/layout/0/extra`) is not a rule root either — both fall through to
+/// the ordinary root/child classification.
+fn is_rules_namespace_root(path: &str) -> bool {
+    for prefix in ["expr/layout/", "expr/motion/"] {
+        if let Some(rest) = path.strip_prefix(prefix) {
+            return !rest.is_empty() && !rest.contains('/');
+        }
+    }
+    false
 }
 
 fn validate_expr_node(
@@ -471,9 +528,13 @@ fn validate_clock(state: &State) -> Result<(), Refusal> {
         }
     }
 
-    // 2. Refuse any duplicate clock definitions (kind: 3 at any path other than "expr/clock")
+    // 2. Refuse any duplicate clock definitions (kind: 3 at any path other than "expr/clock").
+    // The rules lane's motion curves (additive — no format break) are the one
+    // exemption: a kind-3 node inside an `expr/motion/*` tree is the curve's
+    // clock PARAMETER — the tree's input slot, evaluated at the eval argument
+    // (expr.rs), never a second stored time source. The determinism law holds.
     for (path, fields) in &state.nodes {
-        if fields.get("kind") == Some(&3) && path != "expr/clock" {
+        if fields.get("kind") == Some(&3) && path != "expr/clock" && !path.starts_with("expr/motion/") {
             return Err(Refusal::new("duplicate_clock", path));
         }
         // 3. Refuse invalid shapes: clock path cannot have children (like "expr/clock/0")

@@ -269,6 +269,33 @@ test('venue15: a corrupt complete line refuses by name and never kills the boot 
   booted.runtime.free();
 });
 
+test('venue15: a rejecting store at first boot is named persist_failed — the seed stays in memory, the next act retries (sweep-13 FINDING 1)', async () => {
+  let writes = 0;
+  const inner = memoryPersistIo();
+  const flaky: PersistIo = {
+    read: async () => inner.read(),
+    write: async (contents) => {
+      writes++;
+      if (writes === 1) throw new Error('quota at boot');
+      await inner.write(contents);
+    },
+  };
+  const { runtime, refusal } = await Rung15Runtime.boot(flaky, () => 2);
+  assert.equal(refusal, null, 'the boot survives the seed rejection');
+  assert.equal(writes, 1, 'the boot seed attempted the write');
+  assert.deepEqual(runtime.persistRefusal(), { rule: 'persist_failed', path: ROOT }, 'the seed rejection is named persist_failed');
+  const settled = runtime.events();
+  assert.notEqual(settled, '', 'the seeded log is authoritative in memory');
+  assert.equal(await inner.read(), '', 'the store keeps its blank snapshot');
+
+  const priceRefusal = await runtime.setPrice(PRODUCT_1, 599);
+  assert.equal(priceRefusal, null, 'the next act journals');
+  assert.equal(writes, 2, 'the act attempted the write');
+  assert.equal(runtime.persistRefusal(), null, 'the successful write clears the refusal');
+  assert.equal(await inner.read(), runtime.events(), 'the store now holds the settled log');
+  runtime.free();
+});
+
 test('venue15: NOT PROVEN lines are printed, never claimed', () => {
   const lines = [
     'NOT PROVEN: the WebGPU rendering verdict — the visual face is the user\'s (Face Law)',

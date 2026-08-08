@@ -170,7 +170,7 @@ test('publish: a manifest whose asset rows are not typed refuses publish_invalid
 
 test('publish: constrained React fixture imports, emits, and preserves refusals', async () => {
   await initWasm();
-  const source = fs.readFileSync('ts/adapters/react/fixtures/page.tsx', 'utf8');
+  const source = fs.readFileSync(new URL('./adapters/react/fixtures/page.tsx', import.meta.url), 'utf8');
   const log = new LogEngine();
   let time = 0;
   const imported = importSource(

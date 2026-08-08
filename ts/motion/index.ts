@@ -8,6 +8,7 @@
 //! core/src/expr.rs `motion_value`, pinned against `evalAt` by ts/test-motion.ts.
 
 import type { Kind, Op } from '../index.ts';
+import { readMotionCurve, motionCurves, MOTION_PREFIX } from './curves.ts';
 
 export const MOTION_CURVES = ['linear', 'ease-in', 'ease-out', 'ease-in-out'] as const;
 export type MotionCurve = (typeof MOTION_CURVES)[number];
@@ -18,6 +19,29 @@ export const CURVE_CODE: Readonly<Record<MotionCurve, number>> = {
   'ease-out': 2,
   'ease-in-out': 3,
 };
+
+export type { MotionCurveRead, Refusal } from './curves.ts';
+export { motionCurves, MOTION_PREFIX };
+
+/**
+ * The integration lane's curve read (rules 4.1): a motion curve is document
+ * data — an expr/motion/* tree the core evaluates with the clock cell as an
+ * input. The evaluator reads it through the lane's typed seam (never
+ * re-derived); a curve the seam cannot read refuses by name instead of
+ * being guessed. The closed 0..=3 set still maps the surface beside the
+ * tree (open question 2: the tree sits beside CURVE_CODE, never replaces
+ * it).
+ */
+export function readCurve(
+  state: Readonly<Record<string, Readonly<Record<string, number>>>>,
+  path: string,
+  clock: number,
+): ReturnType<typeof readMotionCurve> {
+  if (!path.startsWith(MOTION_PREFIX)) {
+    return { kind: 'refusal', refusal: { rule: 'rules_motion_unreadable', path } };
+  }
+  return readMotionCurve(state, path, clock);
+}
 
 /** The create/update input shape: typed tokens only, defaults spelled out. */
 export interface MotionSpec {

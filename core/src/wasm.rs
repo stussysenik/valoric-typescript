@@ -304,6 +304,17 @@ impl LogEngine {
 #[wasm_bindgen]
 pub fn analyze_events(log_str: &str) -> Result<String, String> {
     let events = canonical::parse_log_strict(log_str)?;
+    // The Analysis queries index the event slice by op from/to (op.rs) —
+    // an out-of-order or duplicate-seq log made those indices escape the
+    // slice and PANIC (hostile.rs, the boundary gate; root cause routed to
+    // the op lane). A canonical log is strictly seq-ordered, so an
+    // unordered one is hostile input: refused by name, zero bytes.
+    if !events.is_sorted_by_key(|e| e.seq) {
+        return Err(canonical::serialize(&Json::Object(BTreeMap::from([(
+            "rule".to_owned(),
+            Json::String("analysis_unordered_log".to_owned()),
+        )]))));
+    }
     let op_stats = Analysis::per_op_stats(&events);
     let intervals = Analysis::inter_op_intervals(&events);
     let breakdown = Analysis::per_writer_breakdown(&events);

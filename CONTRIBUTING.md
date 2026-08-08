@@ -97,10 +97,11 @@ noise and is deleted.
 
 ## Agents
 
-- Agents commit a closed phase themselves when its gates are green on a
-  settled tree — one phase, one commit, per `DOCS/GIT-PROTOCOL.md` (T38).
-  Otherwise they never commit or stage in attended sessions; committing is
-  the user's act (CLAUDE.md §7).
+- Agents commit their finished work automatically: a closed phase whose
+  gates are green on a settled tree is committed by the agent — one phase,
+  one commit, per `DOCS/GIT-PROTOCOL.md` (T38, T45). In-flight churn and red
+  gates are never committed; the remote receives work only on user review
+  (CLAUDE.md §7).
 - A claim a gate did not run is printed `NOT PROVEN` in the same breath
   (CLAUDE.md §11).
 - One slice per session: failing repro, smallest fix, same repro green,

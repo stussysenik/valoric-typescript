@@ -1,12 +1,14 @@
 # GIT PROTOCOL — phased changes, clean starts
 
-Status: active, 2026-08-08. Decision T38, user-promoted. The law is `CLAUDE.md`
-§7 as amended; this file is the procedure. The habit stays in `CONTRIBUTING.md`.
+Status: active, 2026-08-08. Decisions T38, T45 (user-promoted). The law is
+`CLAUDE.md` §7 as amended; this file is the procedure. The habit stays in
+`CONTRIBUTING.md`.
 
-**The claim:** a phase that closes is committed when it closes, and a new agent
-starts a phase on a clean tree. A commit is the boundary between agents, not a
-release event. `main` stays gate-green by construction: nothing lands on it
-that is not gate-proven.
+**The claim:** every agent commits its finished work automatically — a phase
+that closes is committed when it closes, and a new agent starts a phase on a
+clean tree. A commit is the boundary between agents, not a release event.
+`main` stays gate-green by construction: nothing lands on it that is not
+gate-proven.
 
 ## 1. Phase = commit boundary
 
@@ -14,7 +16,8 @@ A phase is a closed slice of an OpenSpec change — the tasks a lane closed with
 their gates green, or a whole change when it closes. One phase, one commit, one
 commit message.
 
-A phase is committed only when **all** hold:
+A phase is committed only when **all** hold — and the commit is the closing
+move of every agent's work (T45), not an option:
 
 1. The phase's own named gate(s) exit 0 (the `Verify:` line in `tasks.md`).
 2. `pnpm check` exits 0 (oxlint + tsc at zero).
@@ -83,3 +86,14 @@ A red gate in a phase means the phase is not closed: fix red-first in a new
 slice, never in the same commit. A commit whose gate later goes red is
 repaired by a follow-up `fix(scope):` commit, never rewritten history on
 `main`.
+
+## 8. Push policy — remote on review
+
+Commits are local-first: `main` on this machine is the working truth, and the
+tree is backed up by committing often, not by pushing often. The remote
+receives work when the user reviews and asks, or through the night loop's
+gate-green rail (user-approved 2026-08-08): `git push origin main` after
+`./verify.sh` exit 0 on a settled, committed tree — one push per phase, never
+force, `main` only. Any other push (feature branch, tag, `--all`, force) is
+the user's act. An unpushed local lead is recorded in `tasks/state.json` and
+`tasks/session.log`, never silently absorbed.

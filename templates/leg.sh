@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if node --experimental-strip-types --test test.ts > /dev/null 2>&1 && npx oxlint . > /dev/null 2>&1; then
-  echo "PROVED: templates — the depth gate: 10/10 green (every template folds grammar-valid, carries meta/version + meta/template lineage, emits >= 4 components, re-emits byte-identically; the registry union covers structure/content/design/style/motion; four negative probes pin template_not_registered / template_missing_version / template_not_derived / template_folds_invalid / template_below_depth / template_deterministic_drift — zero unnamed refusals) (openspec/changes/templates)"
+  echo "PROVED: templates — the depth gate: 11/11 green (every template folds grammar-valid, carries meta/version + meta/template lineage, emits >= 4 components, re-emits byte-identically; the registry union covers structure/content/design/style/motion; four negative probes pin template_not_registered / template_missing_version / template_not_derived / template_folds_invalid / template_below_depth / template_deterministic_drift — zero unnamed refusals) (openspec/changes/templates)"
 else
   echo "NOT PROVEN: templates — the depth-gate suite failed"
   exit 1

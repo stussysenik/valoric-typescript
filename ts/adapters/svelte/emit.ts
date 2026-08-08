@@ -44,6 +44,30 @@ function styleLiteral(fields: Readonly<Record<string, number>>): string {
   return parts.length === 0 ? '' : ` style="${parts.join('; ')}"`;
 }
 
+/** Decode a content path's text; malformed escapes render nothing (the react
+ *  emitter's seam, sweep-13 FINDING 2 class — the emitters share the law). */
+function decodeContentText(p: string, slash: number): string | null {
+  try {
+    return decodeURIComponent(p.slice(slash + 1));
+  } catch {
+    return null;
+  }
+}
+
+function textsOf(state: State): ReadonlyMap<string, string> {
+  const texts = new Map<string, string>();
+  for (const p of Object.keys(state).toSorted()) {
+    if (!p.startsWith('content:')) continue;
+    const slash = p.lastIndexOf('/');
+    if (slash > 8) {
+      const nodePath = p.slice(8, slash);
+      const text = decodeContentText(p, slash);
+      if (text !== null) texts.set(nodePath, text);
+    }
+  }
+  return texts;
+}
+
 function nodeTag(fields: Readonly<Record<string, number>>): string {
   const tag = fields['tag'];
   if (typeof tag === 'number' && tag >= 0 && tag < TAGS.length) return TAGS[tag]!;
@@ -77,7 +101,7 @@ function importPath(fromPath: string, toPath: string): string {
   return rel.startsWith('.') ? rel : `./${rel}`;
 }
 
-function emitNode(state: State, path: string, files: TargetFile[]): void {
+function emitNode(state: State, path: string, files: TargetFile[], texts: ReadonlyMap<string, string>): void {
   const fields = state[path];
   if (fields === undefined || !isNode(fields)) return;
 
@@ -85,21 +109,22 @@ function emitNode(state: State, path: string, files: TargetFile[]): void {
   const tag = nodeTag(fields);
   const style = styleLiteral(fields);
   const imports = kids.map((child) => `import ${componentName(child)} from '${importPath(filePath(path), filePath(child))}';`);
+  const text = texts.get(path);
 
   const body =
     kids.length === 0
-      ? `<${tag}${style}></${tag}>`
-      : `<${tag}${style}>\n${kids.map((child) => `  <${componentName(child)} />`).join('\n')}\n</${tag}>`;
+      ? `<${tag}${style}>${text ?? ''}</${tag}>`
+      : `<${tag}${style}>\n${text !== undefined ? `  ${text}\n` : ''}${kids.map((child) => `  <${componentName(child)} />`).join('\n')}\n</${tag}>`;
 
   const content =
     imports.length > 0 ? `<script>\n${imports.join('\n')}\n</script>\n\n${body}\n` : `${body}\n`;
   files.push({ path: filePath(path), body: content });
 
-  for (const child of kids) emitNode(state, child, files);
+  for (const child of kids) emitNode(state, child, files, texts);
 }
 
 export function emitSvelteFiles(state: State, rootPath: string): readonly TargetFile[] {
   const files: TargetFile[] = [];
-  emitNode(state, rootPath, files);
+  emitNode(state, rootPath, files, textsOf(state));
   return files.toSorted((a, b) => a.path.localeCompare(b.path));
 }

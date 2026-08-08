@@ -753,3 +753,37 @@ for its own tree so a decision is re-read, never re-derived.
   gated by grep, not promise. Gates never touch the network.
   Spec-impact: the golem legs here inherit two-shapes-one-interface, the
   single-location bound, and network-free gates against recorded transcripts.
+
+---
+
+## Queued from the investor sync (feeds: the founder's scholar queue, 2026-08-08)
+
+Source: the user's investor sync (INVESTOR-SYNC-01), whose opening counsel is a
+functional-programming learning path. Status `queued` — nothing here is read
+or distilled yet; the entries record the recommended path and its stated
+reason so the founder's queue is re-readable, not re-derived.
+
+- **SICP — "Structure and Interpretation of Computer Programs"** — `queued
+  2026-08-08` — the sync names it the gold standard for understanding how
+  languages are constructed and how complex logic is expressed through simple
+  building blocks. Queued, not yet read.
+
+- **Category Theory for Programmers (Bartosz Milewski)** — `queued
+  2026-08-08` — the sync names it as the mathematical basis for Monads and
+  Functors, the patterns governing how data flows through composed functions.
+  Queued, not yet read.
+
+- **Elixir official getting-started guide + Elixir School** — `queued
+  2026-08-08` — the sync's recommended Elixir entry points; the loaded
+  concepts are the pipe operator `|>` (chains that read as data pipelines)
+  and pattern matching (replacing conditionals). Queued, not yet read.
+  Relevance note: Elixir/BEAM stays vocabulary, never a compiler here (T1,
+  T25) — the queue is the founder's, not the product's.
+
+- **BEAM experiments (GenServer chat server, distributed counter,
+  fault-tolerant pipeline, turn-based game server)** — `queued 2026-08-08` —
+  the sync's four practice builds for the Actor Model: `GenServer` state and
+  per-user processes, distributed Erlang clustering, supervision-tree
+  restarts ("let it crash"), and one lightweight process per game session.
+  Queued, not yet built. The fault-tolerance lesson is the one the tree
+  already answers with the log, not a supervisor (T1 note, T27 L5).

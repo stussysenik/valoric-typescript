@@ -49,7 +49,11 @@ function pushStyle(fields: Record<string, number>, style: ReactStyle | undefined
       refusals.push({ path, construct: `style.${key}`, reason: 'style field must be a finite number' });
       continue;
     }
-    fields[GEOMETRY_ALIAS[key] ?? key] = Math.trunc(value);
+    if (!Number.isInteger(value)) {
+      refusals.push({ path, construct: `style.${key}`, reason: 'style field must be an integer (i64 document)' });
+      continue;
+    }
+    fields[GEOMETRY_ALIAS[key] ?? key] = value;
   }
 }
 

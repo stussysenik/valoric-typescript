@@ -27,6 +27,7 @@ function fresh(): WorkspaceState {
     rules: false,
     aspect: false,
     history: false,
+    reads: false,
     monochrome: false,
     theme: 'dark',
   });
@@ -67,7 +68,7 @@ test('panel regions: the three-state ladder is total over {closed, open, half}',
 });
 
 test('view toggles fold through the machine: one flag flips, nothing else moves', () => {
-  for (const name of ['words', 'rules', 'aspect', 'history', 'peek', 'playing'] as const) {
+  for (const name of ['words', 'rules', 'aspect', 'history', 'reads', 'peek', 'playing'] as const) {
     const s = fresh();
     const m = transition(s, { kind: 'toggle', name });
     assert.ok(m !== null, `toggle ${name} is allowed`);

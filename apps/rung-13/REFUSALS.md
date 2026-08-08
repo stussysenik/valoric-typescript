@@ -12,7 +12,7 @@ construct; the document stays valid and replayable.
 | An agent act that edits outside the intent's declared edits | `venue13_act_out_of_scope` | `runtime.ts act` — a declaration with zero result edits (nothing in scope to journal), or a declared edit targeting outside `venue13/**` |
 | An intent surface holding a second model | `venue13_second_model` | by construction — `surface.ts` never folds and stores no state copy; `runtime.ts read()` IS the engine's fold; the host's only fold is the core's |
 | Unregistered intent target | `unregistered_source` | registry law — `surface.ts gateIntentDocument` — the intent's `target` code is not in the registered set (`document.ts TARGETS` = `apple_intents`) |
-| A rejected store write (shared seam law, sweep-7) | `persist_failed` | `runtime.ts persist` — the in-memory log stays authoritative; the store keeps its last settled snapshot; the next persist retries |
+| A rejected store write (shared seam law, sweep-7) | `persist_failed` | `runtime.ts persist` — every write incl. the boot seed (sweep-13 FINDING 1) goes through the seam; the in-memory log stays authoritative; the store keeps its last settled snapshot; the next persist retries |
 
 ## The round trip (the gate list)
 

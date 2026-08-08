@@ -18,7 +18,7 @@ import {
 } from './binding.ts';
 import { drawScene } from './painter.ts';
 import { Gesture } from './gesture.ts';
-import { hitBox, nextBoxPath, renderScene, getAnimTracks } from './render.ts';
+import { hitBox, nextBoxPath, renderScene, getAnimTracks, type AnimTrack } from './render.ts';
 import { timingStrip } from './timing.ts';
 import { propose } from '../golem/index.ts';
 
@@ -298,7 +298,7 @@ function renderRuler(maxDuration: number): void {
   }
 }
 
-function renderTracks(state: State, maxDuration: number, tracks: readonly any[]): void {
+function renderTracks(state: State, maxDuration: number, tracks: readonly AnimTrack[]): void {
   const tracksJson = JSON.stringify(tracks);
   if (tracksJson === lastTracksJson) return;
   lastTracksJson = tracksJson;

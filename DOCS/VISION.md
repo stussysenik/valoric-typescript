@@ -207,7 +207,11 @@ and feel. Locked 2026-08-07. Three things have to be true at once, in one served
    drag committed, a proposal accepted, a playhead dropped, a project opened — folds
    and re-renders in the same breath. There is no save button and no refresh; the
    document is the state and the frame is its projection. The status strip shows the
-   log's live event/op count so "hot" is visible, not asserted.
+   log's live event/op count so "hot" is visible, not asserted. The mechanical half
+   of the claim is gated headlessly at 320/768/1440px — one constraint record, one
+   re-solve, one byte-identical re-emit, zero events journaled on resize
+   (`ts/workspace/test-hot-reload-gate.ts`); the served-browser half is the user's
+   act.
 2. **The generative side panel.** A model proposes from a panel, not from a hidden
    script: a prompt in, a typed diff out, the grammar gate refusing by name, and
    Accept/Reject landing or discarding the op — which is an ordinary event on the same

@@ -24,6 +24,7 @@
 
 import type { State } from '../index.ts';
 import { RUNG09 } from '../../apps/rung-09/document.ts';
+import { layoutRules, readLayoutRule } from './rules.ts';
 
 export { RUNG09 };
 
@@ -141,10 +142,29 @@ function findEqCycle(specs: readonly BoxSpec[], byIndex: ReadonlyMap<number, Box
 }
 
 /** The cold solve: folded state + one projection width -> solved integer
- * geometry for every box, or a named refusal. Reads only; never journals. */
+ *  geometry for every box, or a named refusal. Reads only; never journals.
+ *  The integration lane's rule read (rules 4.1): a layout rule is document
+ *  data — an expr/layout/* tree the core evaluates; the solver reads it
+ *  through the lane's typed seam (never re-derived), and a rule the seam
+ *  cannot read refuses by name instead of being guessed. */
 export function solveLayout(state: State, width: number): LayoutResult {
   if (!Number.isInteger(width) || width <= 0) {
     return refusal('rung09_underdetermined', 'projection');
+  }
+
+  // The rule read (rules 4.1): every expr/layout/* rule in the document, in
+  // path order, evaluated through the core seam. The solver and the rules
+  // lane share ONE reader — nothing here re-implements the evaluator. A
+  // rule the seam cannot read refuses the projection by name instead of
+  // being guessed; readable rules are read, never dropped (the integration
+  // lane's contract — rule-driven geometry lands when the rules lane's own
+  // root enumeration settles).
+  const rules = layoutRules(state);
+  for (const rule of rules) {
+    const read = readLayoutRule(state, rule.path, 0);
+    if (read.kind === 'refusal') {
+      return { kind: 'refusal', refusal: read.refusal };
+    }
   }
 
   const paths = Object.keys(state).filter((p) => p.startsWith(BOX_PREFIX)).toSorted();

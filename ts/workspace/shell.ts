@@ -19,10 +19,22 @@ import { createPublishArtifact } from '../publish.ts';
 import { settleLastOperation } from '../settle.ts';
 import { syncProject, describeMerge, fetchCall, RelayError } from '../relay.ts';
 import { registryForPage, resolveCommand, type CommandId, type CommandRow } from './commands.ts';
-import { connectOp, disconnectOp, renderWires, type Wire } from '../wiring/index.ts';
+import { disconnectOp, renderWires, type Wire } from '../wiring/index.ts';
 import { graphNodes } from './graph.ts';
 import { createMotionPath, parseMotion, renderMotion, updateMotionOp, removeMotionOp, CURVE_CODE, MOTION_CURVES, type MotionCurve } from '../motion/index.ts';
-import { timelineTokens, rulerEnd, rulerTicks, clampTimelineHeight } from './timeline.ts';
+import { timelineTokens, rulerTicks, clampTimelineHeight } from './timeline.ts';
+// The edit wave's seven writer modules (openspec/changes/edit, lane 9 wiring):
+// the shell MOUNTS them — every edit path below journals through these
+// writers, nothing re-derived.
+import { DirectDrag, directTarget, type DirectInFrame } from './edit-direct.ts';
+import { commitField, FIELD_BOUNDS } from './edit-inspector.ts';
+import { addRow, deleteRow, reorderRow, rowPaths, type LayersSeam } from './edit-layers.ts';
+import { addNodeOp, wireOp } from './edit-graph.ts';
+import { keyframeOp, removeTrackOp, timelineEndMs, trackKeyframes } from './edit-timeline.ts';
+import { REFUSAL_SCRUB_OUT_OF_RANGE, scrub, setSpeed, SPEEDS, type MotionSeam } from './edit-motion.ts';
+import { editRedo, editUndo, type UndoSeam } from './edit-undo.ts';
+import { readTiming, formatTiming } from './read-timing.ts';
+import { readGolem, formatGolem, type ProposalRecord } from './read-golem.ts';
 import { CLOCK_PATH, advanceClock, clockFields, shouldTick } from './play.ts';
 import { dup, transition, type PageKind, type WorkspaceState } from './statechart.ts';
 import { TEMPLATES, byId } from '../../templates/registry.ts';
@@ -97,6 +109,14 @@ let historyView: HistoryView = { kind: 'empty' };
 let historyInspecting: string | null = null;
 let projectPopover: HTMLElement | null = null;
 
+// The read docks' state (VISION §5): the timing read derives purely from
+// the log; the golem read needs the session's proposal journal — the read
+// derives from the log and this record, never from the live model. The
+// journal is appended by the accept/reject path, never by the dock.
+let timingDockEl: HTMLElement | null = null;
+let golemDockEl: HTMLElement | null = null;
+let proposalJournal: ProposalRecord[] = [];
+
 // The relay seam (openspec/changes/relay): transport is lazy — the first
 // Sync creates the fetch call; the span restates per render.
 let syncLine = 'not synced';
@@ -116,6 +136,10 @@ const panelElements: Map<PageKind, { left: HTMLElement; right: HTMLElement; tool
 // Selection and gesture state
 let selection: string | null = null;
 let gesture: Gesture | null = null;
+// The edit wave's direct-manipulation writer (edit-direct.ts): a drag on a
+// PLACED box journals through DirectDrag — the frame law and the named
+// refusals live in the module, never re-derived here.
+let directDrag: DirectDrag | null = null;
 let isPlaying = false;
 let animationFrameId: number | null = null;
 let lastFrameTime = 0;
@@ -159,6 +183,7 @@ function initState(): WorkspaceState {
     rules: true,
     aspect: false,
     history: false,
+    reads: false,
     monochrome: true,
     theme: 'dark',
   };
@@ -192,6 +217,7 @@ function glyph(name: string): string {
     Golem: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5v6"/><path d="M5 8h6"/>',
     Projects: '<rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M2.5 6.5h11"/><rect x="5.5" y="3" width="5" height="3"/>',
     Sync: '<circle cx="8" cy="8" r="5.5"/><path d="M4.5 8a3.5 3.5 0 1 1 1 2.5"/><path d="M5 11v-2h2"/>',
+    Reads: '<path d="M4 3v10"/><path d="M7 3v10"/><path d="M10 5v8"/><path d="M13 7v6"/>',
   }[name] || '';
 
   if (!body) return '';
@@ -221,6 +247,18 @@ function btn(cls: string, label: string, icon: string): HTMLButtonElement {
   const w = el('span', 'word');
   w.textContent = label;
   b.appendChild(w);
+  return b;
+}
+
+/** The edit wave's row action buttons (layers rows, motion tracks): a bare
+ * text button with a named title — compact, no icon dependency. */
+function rowBtn(label: string, title: string, onClick: () => void): HTMLButtonElement {
+  const b = el('button', 'row-btn') as HTMLButtonElement;
+  b.type = 'button';
+  b.textContent = label;
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  on(b, 'click', onClick);
   return b;
 }
 
@@ -315,11 +353,43 @@ function toolbarForPage(page: PageKind): HTMLElement {
       render();
     });
     left.appendChild(preview);
+
+    // The edit wave's graph editor (edit-graph.ts): a palette drop adds a
+    // node as ONE insert op naming its path and rounded position.
+    const addNode = btn('ctl cmd add', 'Add Node', glyph('Insert'));
+    on(addNode, 'click', () => {
+      if (!log || !hist) return;
+      const op = addNodeOp(hist.state(), 120, 80);
+      journalOp(log, 'human', op);
+      settleLastOperation(log, hist);
+      persist();
+      render();
+    });
+    left.appendChild(addNode);
   } else if (page === 'motion') {
     const play = btn('ctl cmd play', 'Play', glyph('Play'));
     play.setAttribute('aria-pressed', String(ws.playing));
     on(play, 'click', togglePlay);
     left.appendChild(play);
+
+    // The edit wave's speed control (edit-motion.ts): one typed op on the
+    // closed set — the preview reads the same field the fold evaluates.
+    const speedSel = el('select', '') as HTMLSelectElement;
+    speedSel.name = 'playback-speed';
+    speedSel.setAttribute('aria-label', 'Playback speed');
+    for (const speed of SPEEDS) {
+      const opt = el('option', '') as HTMLOptionElement;
+      opt.value = String(speed);
+      opt.textContent = `${speed / 1000}×`;
+      if (speed === 1000) opt.selected = true;
+      speedSel.appendChild(opt);
+    }
+    on(speedSel, 'change', () => {
+      if (!log || !hist) return;
+      const refusal = setSpeed(hist.state(), editSeam(), Number(speedSel.value));
+      if (refusal !== null) console.warn(refusal);
+    });
+    left.appendChild(speedSel);
   }
   
   // Panel toggles
@@ -410,6 +480,20 @@ function toolbarForPage(page: PageKind): HTMLElement {
     render();
   });
   right.appendChild(historyBtn);
+
+  // The read docks (VISION §5, read-series lane 4 wiring): the timing read
+  // and the golem read, toggled from the same toolbar control family — one
+  // toggle on every page.
+  const readsBtn = btn('ctl cmd', 'Reads', glyph('Reads'));
+  readsBtn.setAttribute('aria-pressed', String(ws.reads));
+  on(readsBtn, 'click', () => {
+    const next = transition(ws, { kind: 'toggle', name: 'reads' });
+    if (next === null) return;
+    ws = next;
+    buildPages();
+    render();
+  });
+  right.appendChild(readsBtn);
   
   document.body.classList.toggle('monochrome-mode', ws.monochrome);
   document.body.classList.toggle('light-mode', ws.theme === 'light');
@@ -718,15 +802,24 @@ function graphPointerDown(event: PointerEvent): void {
       connectSource = null;
       setGraphStatus('');
     } else {
-      const op = connectOp(connectSource, pinHit.endpoint);
-      const refusal = validateOpAgainstState(hist.state(), op);
-      if (refusal !== null) {
-        setGraphStatus(`refused ${refusal.rule}: ${refusal.path}`);
+      // The edit wave's graph writer (edit-graph.ts): the single endpoint
+      // parser (graph.ts parseEndpoint) and the named refusals —
+      // edit_graph_malformed_endpoint / edit_graph_self_wire /
+      // edit_graph_no_wire_slot — fire before any append; the grammar gate
+      // stays the second line, both before the journal.
+      const res = wireOp(hist.state(), connectSource, pinHit.endpoint);
+      if (res.kind === 'refusal') {
+        setGraphStatus(`refused ${res.refusal.rule}: ${res.refusal.path}`);
       } else {
-        journalOp(log, 'human', op);
-        settleLastOperation(log, hist);
-        persist();
-        setGraphStatus(`connected ${connectSource} -> ${pinHit.endpoint}`);
+        const refusal = validateOpAgainstState(hist.state(), res.op);
+        if (refusal !== null) {
+          setGraphStatus(`refused ${refusal.rule}: ${refusal.path}`);
+        } else {
+          journalOp(log, 'human', res.op);
+          settleLastOperation(log, hist);
+          persist();
+          setGraphStatus(`connected ${connectSource} -> ${pinHit.endpoint}`);
+        }
       }
       connectSource = null;
       render();
@@ -923,36 +1016,40 @@ function buildTimeline(): HTMLElement {
   header.appendChild(timeDisplay);
   timelineDisplay = timeDisplay;
   
-  // Playhead drag handling
+  // Playhead drag handling — the edit wave's scrubber (edit-motion.ts): ONE
+  // clock gesture per drag (open at the first move, sets during the drag,
+  // close at release), refused by name beyond the timeline end; a click (no
+  // drag) journals through the module's single-shot scrub writer.
   ruler.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     isDraggingPlayhead = true;
+    playheadMoved = false;
     ruler.setPointerCapture(e.pointerId);
     
     if (isPlaying) {
       stopPlayback();
     }
-    
-    updatePlayheadFromPointer(e);
   });
   
   ruler.addEventListener('pointermove', (e) => {
     if (!isDraggingPlayhead) return;
     e.stopPropagation();
+    playheadMoved = true;
+    playheadOpen();
     updatePlayheadFromPointer(e);
   });
   
   const endPlayheadDrag = () => {
     if (!isDraggingPlayhead) return;
     isDraggingPlayhead = false;
-    if (log) {
-      log.append(Date.now(), 'human', 'mark_close', 'expr/clock', {});
+    if (playheadMoved) {
+      playheadClose();
+    } else if (log && hist && timelineRuler) {
+      // A click without a drag: the module's single-shot scrub writer.
+      const rect = timelineRuler.getBoundingClientRect();
+      const time = Math.max(0, Math.round((lastScrubX - rect.left) / PLAYHEAD_PX_PER_MS));
+      scrub(hist.state(), editSeam(), timelineEndMs(hist.state()), time);
     }
-    if (hist && log) {
-      settleLastOperation(log, hist);
-    }
-    persist();
-    render();
   };
   
   ruler.addEventListener('pointerup', endPlayheadDrag);
@@ -961,15 +1058,43 @@ function buildTimeline(): HTMLElement {
   return tl;
 }
 
+const PLAYHEAD_PX_PER_MS = 0.2;
+let playheadMoved = false;
+let playheadGestureOpen = false;
+let lastScrubX = 0;
+
+/** Open the scrub gesture: the one mark_open a drag journals (edit-motion's
+ *  gesture law — open once, sets during the drag, close at release). */
+function playheadOpen(): void {
+  if (playheadGestureOpen) return;
+  playheadGestureOpen = true;
+  editSeam().append('mark_open', CLOCK_PATH, {});
+}
+
+/** Close the scrub gesture and commit the op. */
+function playheadClose(): void {
+  if (!playheadGestureOpen) return;
+  playheadGestureOpen = false;
+  editSeam().append('mark_close', CLOCK_PATH, {});
+  editSeam().settle(CLOCK_PATH);
+}
+
 function updatePlayheadFromPointer(e: PointerEvent): void {
   if (!timelineRuler || !log || !hist) return;
   
   const rect = timelineRuler.getBoundingClientRect();
   const x = e.clientX - rect.left;
-  const scale = 0.2;
-  const time = Math.max(0, Math.round(x / scale));
+  lastScrubX = e.clientX;
+  const time = Math.max(0, Math.round(x / PLAYHEAD_PX_PER_MS));
   
-  log.append(Date.now(), 'human', 'set', 'expr/clock', clockFields(hist.state(), time));
+  // The range law is the module's: a scrub beyond the timeline end (the
+  // rulerEnd law, keyframes included) refuses by name and appends zero bytes.
+  if (time > timelineEndMs(hist.state())) {
+    console.warn(`${REFUSAL_SCRUB_OUT_OF_RANGE}: ${CLOCK_PATH}`);
+    return;
+  }
+  
+  log.append(Date.now(), 'human', 'set', CLOCK_PATH, clockFields(hist.state(), time));
   render();
 }
 
@@ -990,12 +1115,13 @@ function renderTimeline(state: State): void {
     timelinePlayhead.style.left = `${clock * PX_PER_MS}px`;
   }
   
-  // Render ruler ticks — one derivation: rulerEnd/rulerTicks in timeline.ts,
-  // the same ticks the unit gate asserts, never a second ruler.
+  // Render ruler ticks — ONE derivation: the edit wave's timelineEndMs
+  // (edit-timeline.ts) over the ruler law in timeline.ts — the same end the
+  // scrubber refuses past, keyframes included; never a second ruler.
   const ticksEl = timelineRuler.querySelector('.tl-ticks');
   if (ticksEl) {
     ticksEl.innerHTML = '';
-    const maxDuration = rulerEnd(tracks.map((track) => track.duration));
+    const maxDuration = timelineEndMs(state);
     for (const tick of rulerTicks(maxDuration)) {
       const tickEl = el('div', `tl-tick ${tick.major ? 'major' : ''}`);
       tickEl.style.left = `${tick.at * 0.2}px`;
@@ -1148,6 +1274,27 @@ function buildPage(page: PageKind): HTMLElement {
     });
     historyDock.render(historyView);
     body.appendChild(historyDock.el);
+  }
+
+  // The read docks (VISION §5, read-series lane 4 wiring): the timing read
+  // and the golem read, mounted on the current page — the shell imports the
+  // lanes' modules and renders what they derive, nothing re-derived.
+  if (ws.reads && page === ws.page) {
+    const readWrap = el('div', 'reads-dock');
+    const timingTitle = el('div', 'reads-title');
+    timingTitle.textContent = 'Timing';
+    readWrap.appendChild(timingTitle);
+    const timingBody = el('div', 'reads-timing');
+    readWrap.appendChild(timingBody);
+    const golemTitle = el('div', 'reads-title');
+    golemTitle.textContent = 'Golem';
+    readWrap.appendChild(golemTitle);
+    const golemBody = el('div', 'reads-golem');
+    readWrap.appendChild(golemBody);
+    timingDockEl = timingBody;
+    golemDockEl = golemBody;
+    refreshReads();
+    body.appendChild(readWrap);
   }
   
   pg.appendChild(body);
@@ -1338,6 +1485,17 @@ function pointOfCanvas(event: PointerEvent, canvas: HTMLCanvasElement): { x: num
   };
 }
 
+/** The frame law (edit-direct.ts): a drag must keep the box inside the
+ * device frame's inner bounds — the bezel band subtracted, the same numbers
+ * the frame renderer draws. */
+function frameInBounds(): DirectInFrame {
+  const frame = (frameSizes[ws.frame] ?? frameSizes['desktop']) as { w: number; h: number };
+  const bezel = (bezelTokens[ws.frame] ?? bezelTokens['desktop']) as { color: string; radius: number; band: number };
+  const innerW = frame.w - 2 * bezel.band;
+  const innerH = frame.h - 2 * bezel.band;
+  return (x: number, y: number) => x >= 0 && y >= 0 && x <= innerW && y <= innerH;
+}
+
 function pointerDown(event: PointerEvent): void {
   if (event.button !== 0) return;
   
@@ -1349,24 +1507,8 @@ function pointerDown(event: PointerEvent): void {
   const scene = renderScene(state);
   const hit = hitBox(scene, x, y);
   
-  let path: string;
-  let fieldsFor: (x: number, y: number) => Readonly<Record<string, number>>;
-  
-  if (hit === null) {
-    path = nextBoxPath(state);
-    const anchor = { x, y };
-    fieldsFor = (px: number, py: number) => ({
-      x: anchor.x,
-      y: anchor.y,
-      w: Math.max(1, px - anchor.x),
-      h: Math.max(1, py - anchor.y),
-    });
-  } else {
-    path = hit.path;
-    fieldsFor = (px: number, py: number) => ({ x: px, y: py });
-  }
-  
-  selection = path;
+  selection = hit?.path ?? nextBoxPath(state);
+
   // Pointer capture is a nicety, not a contract: a pointer that cannot be
   // captured (synthetic events, fast releases) must not abort the gesture.
   try {
@@ -1374,7 +1516,47 @@ function pointerDown(event: PointerEvent): void {
   } catch {
     // no capture — the canvas still receives the drag via its own listeners
   }
-  
+
+  if (hit !== null) {
+    // The edit wave's direct manipulation: a drag on a PLACED box journals
+    // through DirectDrag (edit-direct.ts) — the same append → coalesce →
+    // commit path, with the frame law and the named refusals in the module.
+    const target = directTarget(state, scene, x, y);
+    directDrag = new DirectDrag(
+      (kind, p, fields) => {
+        if (log) log.append(Date.now(), 'human', kind, p, fields);
+      },
+      (px, py) => ({ x: px, y: py }),
+      () => {
+        if (hist && log) {
+          settleLastOperation(log, hist);
+        }
+        persist();
+        directDrag = null;
+        render();
+      },
+      frameInBounds(),
+    );
+    directDrag.down(target, x, y);
+    const refusal = directDrag.lastRefusal();
+    if (refusal !== null) {
+      console.warn(`${refusal.rule}: ${refusal.path}`);
+      directDrag = null;
+      render();
+      return;
+    }
+    renderCanvas(ws.page);
+    return;
+  }
+
+  // Empty canvas: the create verb (a new box), the pointing gesture seam.
+  const anchor = { x, y };
+  const fieldsFor = (px: number, py: number) => ({
+    x: anchor.x,
+    y: anchor.y,
+    w: Math.max(1, px - anchor.x),
+    h: Math.max(1, py - anchor.y),
+  });
   gesture = new Gesture(
     (kind, p, fields) => {
       if (log) log.append(Date.now(), 'human', kind, p, fields);
@@ -1389,20 +1571,36 @@ function pointerDown(event: PointerEvent): void {
       render();
     },
   );
-  gesture.down(path, x, y);
+  gesture.down(nextBoxPath(state), x, y);
   renderCanvas(ws.page);
 }
 
 function pointerMove(event: PointerEvent): void {
-  if (gesture === null) return;
   const entry = canvasElements.get(ws.page);
   if (!entry) return;
   const { x, y } = pointOfCanvas(event, entry.canvas);
+  if (directDrag !== null) {
+    directDrag.move(x, y);
+    renderCanvas(ws.page);
+    return;
+  }
+  if (gesture === null) return;
   gesture.move(x, y);
   renderCanvas(ws.page);
 }
 
 function pointerUp(): void {
+  if (directDrag !== null) {
+    const drag = directDrag;
+    directDrag = null;
+    const refusal = drag.lastRefusal();
+    if (refusal !== null) {
+      console.warn(`${refusal.rule}: ${refusal.path}`);
+      render();
+    }
+    drag.up();
+    return;
+  }
   if (gesture === null) return;
   gesture.up();
 }
@@ -1545,8 +1743,18 @@ function executeCommand(id: CommandId): void {
       const publish = panelElements.get(ws.page)?.toolbar.querySelector<HTMLButtonElement>('[aria-label="Publish"]');
       if (publish) togglePublishPopover(publish);
     },
-    undo: undoJournaled,
-    redo: redoJournaled,
+    undo: () => {
+      editUndo(undoSeam());
+    },
+    redo: () => {
+      editRedo(undoSeam());
+    },
+    'edit.undo': () => {
+      editUndo(undoSeam());
+    },
+    'edit.redo': () => {
+      editRedo(undoSeam());
+    },
   };
   actions[row.id]?.();
 }
@@ -1564,8 +1772,8 @@ function onKeyDown(event: KeyboardEvent): void {
     'cmd+2': 'page.logic',
     'cmd+3': 'page.motion',
     'cmd+k': 'palette',
-    'cmd+z': 'undo',
-    'cmd+shift+z': 'redo',
+    'cmd+z': 'edit.undo',
+    'cmd+shift+z': 'edit.redo',
   };
   const key = event.key.toLowerCase();
   const chord = `${mod ? 'cmd+' : ''}${event.shiftKey && mod ? 'shift+' : ''}${key}`;
@@ -1594,6 +1802,36 @@ function undoJournaled(): void {
   if (op && log) journalOp(log, 'human', op);
   persist();
   render();
+}
+
+/** The edit wave's undo seam: the same history api the dock's buttons wrap
+ * (edit-undo.ts's UndoSeam), armed by the DAG — one implementation, two
+ * surfaces. */
+function undoSeam(): UndoSeam {
+  return {
+    undo: undoJournaled,
+    redo: redoJournaled,
+    inspect: () => {},
+    canUndo: () => hist?.canUndo() ?? false,
+    canRedo: () => hist?.canRedo() ?? false,
+  };
+}
+
+/** The edit wave's append → coalesce → commit seam: the ONE shape the
+ * layers and motion writers journal through (edit-layers.ts's LayersSeam,
+ * edit-motion.ts's MotionSeam — the same contract). The shell wires the
+ * live log and the DAG; the writers never touch them directly. */
+function editSeam(): LayersSeam & MotionSeam {
+  return {
+    append: (kind, path, fields) => {
+      if (log) log.append(Date.now(), 'human', kind, path, fields);
+    },
+    settle: () => {
+      if (hist && log) settleLastOperation(log, hist);
+      persist();
+      render();
+    },
+  };
 }
 
 /** Redo through the DAG, journaling the re-applied op as a human write. */
@@ -1794,7 +2032,9 @@ function togglePublishPopover(host: HTMLElement): void {
 
 /** Run the model seam for a prompt: thinking view, then the proposal view or
  * a refusal by name. The grammar gate runs BEFORE the user sees Accept, so a
- * refused proposal never reaches the document (golem law: byte-neutral). */
+ * refused proposal never reaches the document (golem law: byte-neutral). The
+ * proposal journal feeds the golem read (read-series lane 4): the read
+ * derives from the log and this record, never from the live model. */
 async function runAspectPropose(prompt: string): Promise<void> {
   if (!hist) return;
   aspectView = { kind: 'running', prompt };
@@ -1811,13 +2051,26 @@ async function runAspectPropose(prompt: string): Promise<void> {
   
   const refusal = validateOpAgainstState(hist.state(), op);
   if (refusal !== null) {
+    journalProposal({ prompt, outcome: 'refused', rule: refusal.rule, path: refusal.path });
     aspectView = { kind: 'refusal', prompt, refusal };
     refreshAspect();
+    refreshReads();
     return;
   }
   
+  journalProposal({ prompt, outcome: 'pending' });
   aspectView = { kind: 'proposal', prompt, op, current: hist.state() };
   refreshAspect();
+  refreshReads();
+}
+
+/** The proposal journal (read-series lane 4): one entry per session proposal
+ * — accepted proposals must agree with the journaled golem ops (the count
+ * law), so the shell records what the accept path actually wrote. A pending
+ * proposal awaiting the user's Accept/Reject is held apart. */
+function journalProposal(entry: ProposalRecord): void {
+  // A fresh proposal replaces the prior pending one (one proposal at a time).
+  proposalJournal = [...proposalJournal.filter((p) => p.outcome !== 'pending'), entry];
 }
 
 /** Accept writes the proposal through the log with `w: "golem"` (the same
@@ -1842,23 +2095,48 @@ function acceptAspectProposal(op: Op): void {
   } catch (err) {
     // The document moved between propose and accept (the gate still refuses).
     if (err instanceof RefusalError) {
+      journalProposal({ prompt: '', outcome: 'refused', rule: err.refusal.rule, path: err.refusal.path });
       aspectView = { kind: 'refusal', prompt: '', refusal: err.refusal };
     } else {
       aspectView = { kind: 'error', prompt: '', message: err instanceof Error ? err.message : String(err) };
     }
     refreshAspect();
+    refreshReads();
     return;
   }
   
+  journalProposal({ prompt: '', outcome: 'accepted' });
   aspectView = { kind: 'idle' };
   persist();
   render();
 }
 
-/** Reject discards the proposal; the document is byte-neutral. */
+/** Reject discards the proposal; the document is byte-neutral. The proposal
+ * never became an op — the journal holds it as the pending it was (the read
+ * counts it apart from accept and refuse). */
 function rejectAspectProposal(): void {
   aspectView = { kind: 'idle' };
   refreshAspect();
+}
+
+/** Restate the two read docks (read-series lane 4 wiring): the timing read
+ * derives from the log alone; the golem read from the log plus the session's
+ * proposal journal. A log the seam refuses renders the refusal by name —
+ * the read never invents a number. */
+function refreshReads(): void {
+  if (!log || !golemDockEl) return;
+  try {
+    const timing = readTiming(log.events());
+    if (timingDockEl) timingDockEl.textContent = formatTiming(timing);
+  } catch (err) {
+    if (timingDockEl) timingDockEl.textContent = err instanceof RefusalError ? `refused ${err.refusal.rule}` : String(err);
+  }
+  try {
+    const golem = readGolem(log.events(), proposalJournal);
+    golemDockEl.textContent = formatGolem(golem);
+  } catch (err) {
+    golemDockEl.textContent = err instanceof RefusalError ? `refused ${err.refusal.rule}` : String(err);
+  }
 }
 
 function refreshAspect(): void {
@@ -2115,12 +2393,66 @@ function closeProjectPopover(): void {
 function restateInspector(rows: Element, pane: string): void {
   rows.innerHTML = '';
   
+  // Design page: the Layers panel is a WRITER (edit-layers.ts) — rows derive
+  // from the folded state (rowPaths); each row reorders (one remove+add
+  // gesture), deletes (one remove, refused by name when childful), and the
+  // Add button inserts one row. Refusals are console.warned by name.
+  if (ws.page === 'design' && pane === 'Layers') {
+    const wrap = el('div', 'box-layers');
+    const list = el('div', 'layer-row-list');
+    const state = hist?.state() ?? {};
+    const layerRowsArr = rowPaths(state);
+    for (let i = 0; i < layerRowsArr.length; i += 1) {
+      const path = layerRowsArr[i] as string;
+      const row = el('div', `layer-row${selection === path ? ' selected' : ''}`);
+      const name = el('span', 'layer-row-name');
+      name.textContent = path;
+      name.title = 'Select row';
+      on(name, 'click', () => {
+        selection = path;
+        render();
+      });
+      row.appendChild(name);
+      const up = rowBtn('↑', 'Move up', () => {
+        const refusal = reorderRow(hist?.state() ?? {}, editSeam(), i, i - 1);
+        if (refusal !== null) console.warn(refusal);
+      });
+      up.disabled = i === 0;
+      row.appendChild(up);
+      const down = rowBtn('↓', 'Move down', () => {
+        const refusal = reorderRow(hist?.state() ?? {}, editSeam(), i, i + 1);
+        if (refusal !== null) console.warn(refusal);
+      });
+      down.disabled = i === layerRowsArr.length - 1;
+      row.appendChild(down);
+      row.appendChild(rowBtn('✕', 'Delete row', () => {
+        const refusal = deleteRow(hist?.state() ?? {}, editSeam(), path);
+        if (refusal !== null) console.warn(refusal);
+      }));
+      list.appendChild(row);
+    }
+    wrap.appendChild(list);
+    const add = btn('ctl cmd add', 'Add Box', glyph('Insert'));
+    on(add, 'click', () => {
+      if (!hist) return;
+      addRow(hist.state(), editSeam(), { x: 96, y: 96, w: 240, h: 160 });
+    });
+    wrap.appendChild(add);
+    rows.appendChild(wrap);
+    return;
+  }
+
   // Motion page: the Layers panel lists every live motion track — the
-  // timeline's left half. Clicking a track selects its motion node.
+  // timeline's left half. Clicking a track selects its motion node; the
+  // edit wave's timeline writer (edit-timeline.ts) mounts here: a Keyframe
+  // button places one explicit-time op at the current clock, a Remove
+  // button deletes the track (refused by name when it still carries
+  // keyframes).
   if (ws.page === 'motion' && pane === 'Layers') {
     const wrap = el('div', 'motion-layers');
     const list = el('div', 'motion-layer-list');
-    for (const motion of renderMotion(hist?.state() ?? {})) {
+    const state = hist?.state() ?? {};
+    for (const motion of renderMotion(state)) {
       const layer = el('div', `motion-layer${selection === motion.path ? ' selected' : ''}`);
       const name = el('span', 'motion-layer-name');
       name.textContent = motion.target;
@@ -2132,6 +2464,38 @@ function restateInspector(rows: Element, pane: string): void {
         selection = motion.path;
         render();
       });
+      const keyframes = trackKeyframes(state[motion.path] ?? {});
+      if (keyframes.length > 0) {
+        const kf = el('span', 'motion-layer-keyframes');
+        kf.textContent = keyframes.map((k) => `${k.t_key}ms`).join(', ');
+        layer.appendChild(kf);
+      }
+      layer.appendChild(rowBtn('◆', 'Place keyframe at the current clock', () => {
+        if (!log || !hist) return;
+        const clock = hist.state()['expr/clock']?.['value'] ?? 0;
+        const result = keyframeOp(hist.state(), motion.path, clock, 90);
+        if (result.kind === 'refusal') {
+          console.warn(`${result.refusal.rule}: ${result.refusal.path}`);
+          return;
+        }
+        if (result.kind === 'noop') return;
+        journalOp(log, 'human', result.op);
+        settleLastOperation(log, hist);
+        persist();
+        render();
+      }));
+      layer.appendChild(rowBtn('✕', 'Remove track', () => {
+        if (!log || !hist) return;
+        const result = removeTrackOp(hist.state(), motion.path);
+        if (result.kind === 'refusal') {
+          console.warn(`${result.refusal.rule}: ${result.refusal.path}`);
+          return;
+        }
+        journalOp(log, 'human', result.op);
+        settleLastOperation(log, hist);
+        persist();
+        render();
+      }));
       list.appendChild(layer);
     }
     wrap.appendChild(list);
@@ -2155,11 +2519,24 @@ function restateInspector(rows: Element, pane: string): void {
     wrap.style.marginTop = '8px';
     const form = el('div', 'motion-form');
 
-    const updateBox = (fields: Readonly<Record<string, number>>) => {
+    // The edit wave's inspector writer (edit-inspector.ts): a typed leaf
+    // value journals ONE set op through the grammar gate, refused by name
+    // before any append — a structured row or an out-of-bounds value is a
+    // named refusal, zero bytes.
+    const commitFieldValue = (field: string, value: number): void => {
       if (!log || !hist || !selection) return;
-      log.append(Date.now(), 'human', 'mark_open', selection, {});
-      log.append(Date.now(), 'human', 'set', selection, { ...nodeFields, ...fields });
-      log.append(Date.now(), 'human', 'mark_close', selection, {});
+      const result = commitField(hist.state(), selection, field, value, FIELD_BOUNDS[field] ?? null);
+      if (result.kind === 'refusal') {
+        hint.textContent = `refused ${result.refusal.rule}: ${result.refusal.path}`;
+        return;
+      }
+      if (result.kind === 'noop') return;
+      const refusal = validateOpAgainstState(hist.state(), result.op);
+      if (refusal !== null) {
+        hint.textContent = `refused ${refusal.rule}: ${refusal.path}`;
+        return;
+      }
+      journalOp(log, 'human', result.op);
       settleLastOperation(log, hist);
       persist();
       render();
@@ -2185,10 +2562,10 @@ function restateInspector(rows: Element, pane: string): void {
       return group;
     };
 
-    form.appendChild(fieldGroup('X Position', makeNumInput(curX, (x) => updateBox({ x }))));
-    form.appendChild(fieldGroup('Y Position', makeNumInput(curY, (y) => updateBox({ y }))));
-    form.appendChild(fieldGroup('Width', makeNumInput(curW, (w) => updateBox({ w }))));
-    form.appendChild(fieldGroup('Height', makeNumInput(curH, (h) => updateBox({ h }))));
+    form.appendChild(fieldGroup('X Position', makeNumInput(curX, (x) => commitFieldValue('x', x))));
+    form.appendChild(fieldGroup('Y Position', makeNumInput(curY, (y) => commitFieldValue('y', y))));
+    form.appendChild(fieldGroup('Width', makeNumInput(curW, (w) => commitFieldValue('w', w))));
+    form.appendChild(fieldGroup('Height', makeNumInput(curH, (h) => commitFieldValue('h', h))));
     wrap.appendChild(form);
     rows.appendChild(wrap);
   }

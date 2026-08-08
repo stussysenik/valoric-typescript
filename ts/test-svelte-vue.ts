@@ -68,7 +68,7 @@ function planBody(id: 'svelte' | 'vue', body: string) {
 
 for (const c of CASES) {
   test(`emit: ${c.id} brownfield fixture imports, folds valid, and emits deterministic files`, () => {
-    const source = fs.readFileSync(c.file, 'utf8');
+    const source = fs.readFileSync(new URL('../' + c.file, import.meta.url), 'utf8');
     const rec = collector();
     const plan = importSource(rec.append, c.id, source, c.root);
     assert.deepEqual(plan.refusals, [], `${c.id} fixture imports with zero refusals`);
@@ -84,6 +84,28 @@ for (const c of CASES) {
       assert.ok(file.path.length > 0 && file.body.length > 0, 'files are non-empty');
     }
     assert.ok(first.some((f) => f.path === `${c.root}.${extOf(c.id)}`), 'the root emits a single-file component');
+  });
+
+  test(`emit: ${c.id} text content round-trips import -> fold -> emit -> re-import`, () => {
+    const source =
+      c.id === 'svelte'
+        ? '<div style="left: 10px; top: 20px; width: 200px; height: 100px">Hello World</div>'
+        : '<template><div style="left: 10px; top: 20px; width: 200px; height: 100px">Hello World</div></template>';
+    const rec = collector();
+    importSource(rec.append, c.id, source, c.root);
+    const state = foldEvents(logFrom(rec.records));
+    const textPaths = Object.keys(state).filter((p) => p.startsWith('content:'));
+    assert.equal(textPaths.length, 1, 'the text is a path-carried content node');
+    assert.match(textPaths[0]!, /^content:.*Hello%20World$/);
+
+    const files = emitOf(c.id)(state, c.root);
+    assert.equal(files.length, 1, 'a text leaf emits exactly one file');
+    const body = files[0]!.body;
+    assert.ok(body.includes('Hello World'), 'the decoded text is rendered in the emitted markup');
+
+    const replan = planBody(c.id, body);
+    assert.deepEqual(replan.refusals, [], 'text-emitting markup re-imports with zero refusals');
+    assert.deepEqual(replan.events, setEvents(rec.records), 're-import plans the same document events');
   });
 
   test(`emit: ${c.id} a representable leaf re-imports to the same document events`, () => {
@@ -104,7 +126,7 @@ for (const c of CASES) {
   });
 
   test(`emit: ${c.id} an emitted tree names its component references, never drops them`, () => {
-    const source = fs.readFileSync(c.file, 'utf8');
+    const source = fs.readFileSync(new URL('../' + c.file, import.meta.url), 'utf8');
     const rec = collector();
     importSource(rec.append, c.id, source, c.root);
     const state = foldEvents(logFrom(rec.records));

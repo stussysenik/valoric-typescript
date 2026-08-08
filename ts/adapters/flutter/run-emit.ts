@@ -11,7 +11,7 @@ import { emitFlutterFiles } from './emit.ts';
 const ROOT = 'flutter/root';
 
 function main() {
-  const source = readFileSync('./ts/adapters/react/fixtures/page.tsx', 'utf-8');
+  const source = readFileSync(new URL('../../adapters/react/fixtures/page.tsx', import.meta.url), 'utf-8');
   
   const engine = new LogEngine();
   let t = 0;

@@ -101,6 +101,51 @@ test('venue14 clause 1: a construct with no document node refuses venue14_unmapp
   runtime.free();
 });
 
+test('venue14 clause 1: a malformed number, trailing bytes, or surplus arguments refuse venue14_unmappable_construct — nothing dropped, nothing guessed', async () => {
+  const io = memoryPersistIo();
+  const { runtime } = await Rung14Runtime.boot(io, () => 2);
+  const before = runtime.events();
+
+  const precision = await runtime.importStep('#1=POINT(9007199254740993,2);\n', 2);
+  assert.ok(
+    precision !== null && precision.rule === 'venue14_unmappable_construct',
+    'a coordinate beyond Number precision refuses — it must not silently round (the canonical-digits law, rung-09)',
+  );
+
+  const trailing = await runtime.importStep('#1=POINT(1,2)JUNK;\n', 2);
+  assert.ok(
+    trailing !== null && trailing.rule === 'venue14_unmappable_construct',
+    'trailing bytes after the closing paren refuse — the import never drops a byte',
+  );
+
+  const afterSemi = await runtime.importStep('#1=POINT(1,2);JUNK\n', 2);
+  assert.ok(
+    afterSemi !== null && afterSemi.rule === 'venue14_unmappable_construct',
+    'bytes after the statement terminator refuse',
+  );
+
+  const surplus = await runtime.importStep('#1=POINT(1,2,3,4);\n', 2);
+  assert.ok(
+    surplus !== null && surplus.rule === 'venue14_unmappable_construct',
+    'a surplus argument refuses — the extended set is closed',
+  );
+
+  const dwgPrecision = await runtime.importDwg('POINT 1 9007199254740993 2\n', 2);
+  assert.ok(
+    dwgPrecision !== null && dwgPrecision.rule === 'venue14_unmappable_construct',
+    'the DWG envelope speaks the same law',
+  );
+
+  const dwgSurplus = await runtime.importDwg('POINT 1 10 20 30 40\n', 2);
+  assert.ok(
+    dwgSurplus !== null && dwgSurplus.rule === 'venue14_unmappable_construct',
+    'a surplus DWG argument refuses',
+  );
+
+  assert.equal(runtime.events(), before, 'zero bytes across every refusal');
+  runtime.free();
+});
+
 test('venue14 clause 2: a geometry node outside the extended set refuses venue14_geometry_kind', async () => {
   const result = parseDwg(GEOMETRY_KIND_FIXTURE);
   assert.equal(result.ok, false, 'a MESH record has no node in the DWG vocabulary — refused at the parse seam');

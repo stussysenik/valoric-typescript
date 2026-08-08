@@ -160,6 +160,17 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
     ts_ok=0
   fi
   run 'TypeScript test (responsive constraints)' node --experimental-strip-types --test ts/test-responsive.ts || ts_ok=0
+  # hot-reload frame gate (VISION §11.1, FIGMA-VS-VALORIC §4, mechanical leg;
+  # the recorded re-wire shape from boot-seed-seam-and-frame-gate-2026-08-08.md):
+  # one log, the three falsifier widths (320/768/1440), live event/op counts
+  # read from the same bytes, refusals named at the boundary. The real-browser
+  # measure stays the user's serve and judge (the gate prints its own NOT
+  # PROVEN lines).
+  if run 'TypeScript test (hot-reload frame gate: one log, three widths)' node --experimental-strip-types --test ts/test-frame.ts; then
+    printf '  PROVED: hot reload, mechanical leg — the frame is a pure projection of the log: one fold, the three falsifier widths (320/768/1440), live event/op counts read from the same bytes, refusals named at the boundary; a committed drag re-folds and re-renders in the same breath, and the real-browser measure stays NOT PROVEN by design (VISION 11.1, FIGMA-VS-VALORIC 4)\n'
+  else
+    ts_ok=0
+  fi
   run 'TypeScript test (factory records)' node --experimental-strip-types --test ts/test-factory.ts || ts_ok=0
   run 'TypeScript test (launch factory protocol)' node --experimental-strip-types --test tasks/test-protocol.ts || ts_ok=0
   run 'TypeScript test (hot reload: mixed settled edits)' node --experimental-strip-types --test ts/test-hot-reload.ts || ts_ok=0
@@ -175,6 +186,11 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   fi
   if run 'TypeScript test (svelte/vue: import + emit + round trip)' node --experimental-strip-types --test ts/test-svelte-vue.ts; then
     printf '  PROVED: svelte/vue — a brownfield .svelte and .vue single-file component imports through the registry with zero refusals, folds to a grammar-valid state, and emits one deterministic file per node path; a representable leaf re-imports to the same document events; an emitted tree names its component references (product-horizon)\n'
+  else
+    ts_ok=0
+  fi
+  if run 'TypeScript test (react reader: canonical digits + bounded recovery)' node --experimental-strip-types --test ts/test-react-reader.ts; then
+    printf '  PROVED: react reader boundary — a style integer beyond Number precision or a fractional style value refuses by name (the i64 document law), a refused style never hangs the import (bounded recovery at the object end), and representable integers still import clean (sweep-14)\n'
   else
     ts_ok=0
   fi
@@ -231,6 +247,15 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   # line.
   if run 'Rung 08 leg (agent-built app)' bash apps/rung-08/leg.sh; then
     :
+  else
+    ts_ok=0
+  fi
+  # rung-08 app-local suite (task 2.2's red-first repro — the FINDING-4
+  # class): the leg above runs the contract test (ts/test-rung-08.ts); the
+  # app's own suite ran under the lane's Verify gates but nowhere under the
+  # cumulative gate. Wired house-style by PM-01.
+  if run 'TypeScript test (rung 08: app-local suite)' node --experimental-strip-types --test apps/rung-08/test.ts; then
+    printf '  PROVED: rung 08 lane suite — the app-local red-first repro holds: prose and grammar-invalid proposals refuse by name with zero bytes, an accept journals ONE w:golem gesture that folds grammar-valid, emit is deterministic, reload replays byte-identically, a corrupt complete log line at boot refuses by name (boot never throws), and an io rejection at the persist seam is named persist_failed with retry (openspec/changes/rung-08 task 2.2)\n'
   else
     ts_ok=0
   fi
@@ -316,13 +341,26 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # text-in-document (path-carried content; the proposed T-number in
+  # DOCS/DECISIONS.md, promotion is the user's act): the importer parses
+  # text nodes into escaped content: paths and refuses oversized text
+  # before the core boundary; the react/flutter emitters decode and render;
+  # editing text is one remove+add pair whose undo restores the prior text;
+  # hostile escapes are omitted, never rendered, never thrown. The core
+  # refusals (text_unescaped/text_unanchored/text_too_long/text_rich) run
+  # under the cargo leg (text_grammar + text_merge).
+  if run 'TypeScript test (text: path-carried content)' node --experimental-strip-types --test ts/adapters/markup/test-text-import.ts ts/test-text-emit.ts ts/test-text-undo.ts ts/test-text-materialize.ts; then
+    printf '  PROVED: text-in-document — text imports as escaped content: paths (oversized text refused before the core boundary), renders decoded in react and flutter, hostile escapes are omitted not rendered, a text edit is one remove+add pair whose undo restores the prior text, and imported text materializes in the fold (the core fold law: an empty {} set folds to nothing — the importer carries the materializer field)\n'
+  else
+    ts_ok=0
+  fi
   # templates (depth gate): the derivation depth ladder (CLAUDE.md §12).
   # templates/leg.sh — every template folds grammar-valid, carries
   # meta/version + meta/template lineage, emits >= 4 components, re-emits
   # byte-identically; the registry union covers structure/content/design/
-  # style/motion; six named refusals, zero unnamed. Text-in-document, the
-  # tenth template, the 500-2000 LOC depth class, and the visual quality of
-  # every emitted surface stay NOT PROVEN (user gates).
+  # style/motion; six named refusals, zero unnamed. The tenth template,
+  # the 500-2000 LOC depth class, and the visual quality of every emitted
+  # surface stay NOT PROVEN (user gates).
   if run 'Templates leg (depth gate)' bash templates/leg.sh; then
     :
   else
@@ -377,6 +415,10 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   run 'Workspace test (scan)' node --experimental-strip-types --test ts/workspace/test-scan.ts || ws_ok=0
   run 'Workspace test (view states)' node --experimental-strip-types --test ts/workspace/test-view-state.ts || ws_ok=0
   run 'Workspace test (statechart)' node --experimental-strip-types --test ts/workspace/test-statechart.ts || ws_ok=0
+  run 'Workspace test (MVP hot-reload gate)' node --experimental-strip-types --test ts/workspace/test-hot-reload-gate.ts || ws_ok=0
+  run 'Workspace test (frame-fit law)' node --experimental-strip-types --test ts/workspace/test-fit.ts || ws_ok=0
+  run 'Workspace test (persist seam)' node --experimental-strip-types --test ts/workspace/test-persist-seam.ts || ws_ok=0
+  run 'Workspace test (sync adopt seam)' node --experimental-strip-types --test ts/workspace/test-sync-adopt.ts || ws_ok=0
   if lsof -nP -iTCP:4173 -sTCP:LISTEN >/dev/null 2>&1; then
     printf '  NOT PROVEN: workspace gate — the review port (:4173) is bound; the gate never runs while it is (workspace task 9.2)\n'
     ws_gate_ran=0
@@ -387,9 +429,9 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   fi
   if [ "$ws_ok" -eq 1 ]; then
     if [ "$ws_gate_ran" -eq 1 ]; then
-      printf '  PROVED: workspace shell — the timeline panel, play transport, command registry + palette, per-page scan, view states, and the one statechart hold their gates; the mechanical gate runs every named criterion and prints GATE OK per line plus its NOT PROVEN lines (openspec/changes/workspace)\n'
+      printf '  PROVED: workspace shell — the timeline panel, play transport, command registry + palette, per-page scan, view states, the one statechart, the MVP hot-reload gate at 320/768/1440px, and the frame-fit law hold their gates; the mechanical gate runs every named criterion and prints GATE OK per line plus its NOT PROVEN lines (openspec/changes/workspace)\n'
     else
-      printf '  PROVED: workspace shell — the timeline panel, play transport, command registry + palette, per-page scan, view states, and the one statechart hold their gates (openspec/changes/workspace); the mechanical gate leg was skipped — review port bound, NOT PROVEN (workspace task 9.2)\n'
+      printf '  PROVED: workspace shell — the timeline panel, play transport, command registry + palette, per-page scan, view states, the one statechart, the MVP hot-reload gate at 320/768/1440px, and the frame-fit law hold their gates (openspec/changes/workspace); the mechanical gate leg was skipped — review port bound, NOT PROVEN (workspace task 9.2)\n'
     fi
   else
     notproven+=('Workspace shell: the TS leg FAILED — the shell gate is NOT proven')
@@ -420,6 +462,24 @@ if run 'Swarm readiness (board, dossiers, budgets, ownership, deps)' node tasks/
   printf '  PROVED: the 12-lane board is safe to launch — every lane has a dossier and a budget, the cap is the hard 150000, owned paths are disjoint, dependencies are acyclic, and every open or parked openspec change has a custodian (tasks/swarm/MANIFEST.md)\n'
 else
   printf '  NOT PROVEN: swarm board readiness\n'
+  fail=1
+fi
+# Leg coverage (tasks/check-legs.mjs): every test file and leg script this
+# gate references must exist (a dangling ref breaks the cumulative gate with a
+# confusing not-found — a hard FAIL), and every tasks.md Verify command that
+# names a TS test file must be wired into verify.sh or a leg; unwired ones
+# print NOT PROVEN (the FINDING-2 class — wiring is PM-01's act or a
+# user-review gate), never a hidden pass.
+run 'Leg coverage (verify.sh refs resolve + tasks.md Verify wiring)' node tasks/check-legs.mjs
+# Lane 08's harness (tests/): the inventory and the leg-coverage report —
+# deterministic, closed leg set, wired/unwired partition (unwired listed,
+# never hidden). These suites ran nowhere under the cumulative gate (the
+# FINDING-2 class — a gate that runs nowhere can go red silently); wired
+# house-style by PM-01.
+if run 'Inventory + leg coverage (lane 08 harness)' node --experimental-strip-types --test tests/test-inventory.ts tests/test-leg-coverage.ts; then
+  printf '  PROVED: inventory — the same tree serializes to the same bytes twice, the closed leg set carries positive counts, every leg the gate runs is inventoried, the fixture pins the shape, core and server tests run on native with the same core files on wasm, and the TS seam carries the closed-set test files (tests/, lane 08)\n'
+  printf '  PROVED: leg coverage — every leg the inventory carries is reported exactly once, the wired/unwired partition sums to the total, and an unwired leg is listed, never hidden (tests/, lane 08)\n'
+else
   fail=1
 fi
 
@@ -647,6 +707,35 @@ fi
 
 if [ "$golem_ok" -eq 1 ] && [ "$fail" -eq 0 ]; then
   printf '  PROVED: golem — model proposals are grammar-validated, and the rejection rate is measured over 20 frozen prompts, offline, printed as the number it is (v0.7.0, lane 04 leg)\n'
+fi
+# golem rate suite (golem tasks.md 5.2, the FINDING-4 class — a gate that runs
+# nowhere can go red silently): the counting law with stubbed seams, the exact
+# gate line, and the offline integration pin over the frozen tape. The suite is
+# the drop-in's own test; the drop-in leg above is the measure.
+if run 'TypeScript test (golem rate suite: counting law + frozen-tape pin)' node --experimental-strip-types --test ts/test-gl-rate.ts; then
+  printf '  PROVED: golem rate suite — named refusals and errors both count, passes do not; the gate line matches the drop-in'\''s byte shape; the frozen tape pins the offline integration (ts/test-gl-rate.ts, golem tasks.md 5.2)\n'
+else
+  fail=1
+fi
+# Hot-reload latency (FIGMA-VS-VALORIC §4, the ms dimension — PM-01): one
+# folded MVP document, the measured event/op counts, fold/render/solve/re-emit
+# wall-clock. The gate line must be seen by its exact shape — a grammar or
+# latency regression changes it (ts/measure-hot-reload.ts formatHotReload).
+hr_ok=0
+if hr_out=$(node --experimental-strip-types ts/measure-hot-reload.ts 2>&1); then
+  hr_ok=1
+else
+  fail=1
+fi
+hr_line=$(printf '%s\n' "$hr_out" | grep -E '^MVP Hot Reload: [0-9]+ events / [0-9]+ ops, fold [0-9]+\.[0-9]+ms, render [0-9]+\.[0-9]+ms, solve 320px [0-9]+\.[0-9]+ms / 768px [0-9]+\.[0-9]+ms / 1440px [0-9]+\.[0-9]+ms, re-emit [0-9]+\.[0-9]+ms$' | tail -1)
+if [ -n "$hr_line" ]; then
+  printf '\n  PASS  %s\n' "$hr_line"
+else
+  printf '\n  FAIL  hot-reload latency leg ran without its measure line:\n%s\n' "$hr_out"
+  fail=1
+fi
+if [ "$hr_ok" -eq 1 ] && [ "$fail" -eq 0 ]; then
+  printf '  PROVED: hot-reload latency — the measured document folds, renders, solves at 320/768/1440px, and re-emits a settled edit inside the budget envelope; the numbers are printed as they were measured (FIGMA-VS-VALORIC §4 mechanical leg; the real-browser half is the user'\''s verdict)\n'
 fi
 
 printf '\nface: REVIEW sitting — not self-certifiable (CLAUDE.md §5, §9).\n'

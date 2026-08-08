@@ -17,10 +17,12 @@ import { renderScene, hitBox, evaluateState, getAnimTracks } from './canvas/rend
 import { appendReactImport, emitReactFiles, planReactImport, reactExamplePage } from './adapters/react/index.ts';
 import { emitFlutterFiles } from './adapters/flutter/index.ts';
 
-function listRsFiles(dir: string): string[] {
-  const out: string[] = [];
+function listRsFiles(dir: URL): URL[] {
+  const out: URL[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = `${dir}/${entry.name}`;
+    const full = entry.isDirectory()
+      ? new URL(entry.name + '/', dir.href)
+      : new URL(entry.name, dir.href);
     if (entry.isDirectory()) {
       out.push(...listRsFiles(full));
     } else if (entry.isFile() && entry.name.endsWith('.rs')) {
@@ -368,11 +370,11 @@ test('Canvas shell audit: no state/stack accumulation & fork preservation', () =
 
   // 2. Grep test across ts/ files enforcing shell purity
   const tsFiles = [
-    'ts/index.ts',
-    'ts/canvas/render.ts',
-    'ts/canvas/view.ts',
-    'ts/canvas/gesture.ts',
-    'ts/canvas/timing.ts',
+    new URL('./index.ts', import.meta.url),
+    new URL('./canvas/render.ts', import.meta.url),
+    new URL('./canvas/view.ts', import.meta.url),
+    new URL('./canvas/gesture.ts', import.meta.url),
+    new URL('./canvas/timing.ts', import.meta.url),
   ];
   const forbiddenPatterns = [
     /class\s+Stack/i,
@@ -532,12 +534,12 @@ test('One fold, three readers: wiring op is visible in canvas and motion readers
 
 test('The absence gate: absence of bridge, sync, export-to, adapter, subscribe & panel cross-imports', () => {
   const panelFiles = [
-    'ts/canvas/render.ts',
-    'ts/canvas/view.ts',
-    'ts/canvas/gesture.ts',
-    'ts/canvas/timing.ts',
-    'ts/wiring/index.ts',
-    'ts/motion/index.ts',
+    new URL('./canvas/render.ts', import.meta.url),
+    new URL('./canvas/view.ts', import.meta.url),
+    new URL('./canvas/gesture.ts', import.meta.url),
+    new URL('./canvas/timing.ts', import.meta.url),
+    new URL('./wiring/index.ts', import.meta.url),
+    new URL('./motion/index.ts', import.meta.url),
   ];
 
   const forbiddenNeedles = [
@@ -563,7 +565,7 @@ test('The absence gate: absence of bridge, sync, export-to, adapter, subscribe &
   // relay, the local-first seam named by spec) spells 'sync' exactly as the
   // relaySync export and nothing else. A second sync spelling in the seam is
   // the same absence violation as one in a panel.
-  const indexContent = fs.readFileSync('ts/index.ts', 'utf-8');
+  const indexContent = fs.readFileSync(new URL('./index.ts', import.meta.url), 'utf-8');
   const syncLines = indexContent.split('\n').filter((line) => line.toLowerCase().includes('sync'));
   assert.ok(syncLines.length > 0, 'the relaySync export is present');
   for (const line of syncLines) {
@@ -575,13 +577,13 @@ test('The absence gate: absence of bridge, sync, export-to, adapter, subscribe &
   }
 
   // Cross-panel import isolation
-  const canvasContent = fs.readFileSync('ts/canvas/render.ts', 'utf-8');
+  const canvasContent = fs.readFileSync(new URL('./canvas/render.ts', import.meta.url), 'utf-8');
   assert.equal(canvasContent.includes('wiring') || canvasContent.includes('motion'), false);
 
-  const wiringContent = fs.readFileSync('ts/wiring/index.ts', 'utf-8');
+  const wiringContent = fs.readFileSync(new URL('./wiring/index.ts', import.meta.url), 'utf-8');
   assert.equal(wiringContent.includes('canvas') || wiringContent.includes('motion'), false);
 
-  const motionContent = fs.readFileSync('ts/motion/index.ts', 'utf-8');
+  const motionContent = fs.readFileSync(new URL('./motion/index.ts', import.meta.url), 'utf-8');
   assert.equal(motionContent.includes('canvas') || motionContent.includes('wiring'), false);
 });
 
@@ -754,7 +756,7 @@ test('React emitter: wire and motion edits remain visible in emitted DOM props',
 
 test('Core target blindness: core never spells react, flutter, widget, or jsx', () => {
   const needles = ['react', 'flutter', 'widget', 'jsx'];
-  for (const file of [...listRsFiles('core/src'), ...listRsFiles('core/tests')]) {
+  for (const file of [...listRsFiles(new URL('../core/src/', import.meta.url)), ...listRsFiles(new URL('../core/tests/', import.meta.url))]) {
     const content = fs.readFileSync(file, 'utf-8').toLowerCase();
     for (const needle of needles) {
       assert.equal(content.includes(needle), false, `${file} contains forbidden needle '${needle}'`);
@@ -838,7 +840,7 @@ import { hasStyle as hasReactStyle, hasWire as hasReactWire, hasMotion as hasRea
 import { parseEmittedFlutter, hasStyle as hasFlutterStyle, hasWire as hasFlutterWire, hasMotion as hasFlutterMotion } from './adapters/flutter/test-harness.ts';
 
 test('Dual target round trip: one document emits React and Flutter matching edits', () => {
-  const source = readFileSync('./ts/adapters/react/fixtures/page.tsx', 'utf-8');
+  const source = readFileSync(new URL('./adapters/react/fixtures/page.tsx', import.meta.url), 'utf-8');
   const result = roundTripPage(source);
   
   assert.equal(result.refusals.length, 0, 'Import should have no refusals');
