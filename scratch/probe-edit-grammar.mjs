@@ -4,7 +4,7 @@
 //! (b) a clock node carrying a speed field;
 //! (c) one op whose fwd removes a path and sets another (reorder pair).
 
-import { initWasm, LogEngine, HistoryEngine, validateOpAgainstState, foldEvents, coalesceEvents } from '../ts/canvas/binding.ts';
+import { initWasm, LogEngine, validateOpAgainstState, foldEvents, coalesceEvents } from '../ts/canvas/binding.ts';
 import { journalOp } from '../ts/journal.ts';
 
 await initWasm();

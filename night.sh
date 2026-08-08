@@ -89,6 +89,16 @@ fi
 touch "$LOCK"
 trap 'rm -f "$LOCK"' EXIT
 
+# Stale-agent sweep (DEV-OPS §1): hung sessions from earlier dispatches must
+# not hold the tree or the machine through the night. Report-only unless
+# NIGHT_STALE_KILL=1 — the sweep refuses to touch this night run's own chain.
+STALE_MIN="${NIGHT_STALE_MIN:-240}"
+if [ "${NIGHT_STALE_KILL:-0}" = "1" ]; then
+  bash tasks/stale-sessions.sh --kill --age-min "$STALE_MIN" || true
+else
+  bash tasks/stale-sessions.sh --age-min "$STALE_MIN" || echo "night: stale sessions present — set NIGHT_STALE_KILL=1 to sweep"
+fi
+
 RUN_ID="run-$(date +%Y%m%d-%H%M)"
 JOURNAL="$RUN_DIR/$RUN_ID.log"
 STATE="$RUN_DIR/state.json"

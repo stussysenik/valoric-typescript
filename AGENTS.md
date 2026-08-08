@@ -38,6 +38,7 @@ Do not read broadly. Read the slice's spec and its source. Research is
 | How do parallel agents work? | `DOCS/LAUNCH-FACTORY.md` |
 | What is the git discipline? | `DOCS/GIT-PROTOCOL.md` |
 | How does the night loop work? | `DOCS/NIGHT.md` |
+| What keeps the machine the user's? | `DOCS/DEV-OPS.md` (stale-session guard) |
 | What is the competitive position? | `DOCS/PAPER-VS-VALORIC.md` |
 
 A settled question is re-read, never re-derived.
@@ -91,6 +92,8 @@ one closed slice, one commit — and reach the remote only on user review (the n
 loop's gate-green push rail excepted). The unattended overnight loop is
 `DOCS/NIGHT.md` (`night.sh` + `.opencode/agent/night.md`): the mechanized Ralph,
 cost-capped, one gate-green phase per fresh session, resumable any night.
+Sessions exit when their slice closes; a session that did not exit is swept by
+`tasks/stale-sessions.sh` (`pnpm devops:stale`, `DOCS/DEV-OPS.md`).
 
 Read `DOCS/AGENT-REASONING.md` before starting a factory, autoresearch, Ralph, agent,
 parallel, or concurrent session. It is the shared prompt and harness, not a second

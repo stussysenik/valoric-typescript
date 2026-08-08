@@ -2,7 +2,7 @@
 //! The lane appends raw events and settles through the seam; the DAG's commit
 //! validates. If the gate runs AFTER the append, a refused write leaves bytes
 //! in the log — the house's zero-byte law. Read-only probe, army's bytes.
-import { initWasm, LogEngine, HistoryEngine, foldEvents, coalesceEvents } from '../ts/canvas/binding.ts';
+import { initWasm, LogEngine, HistoryEngine, foldEvents } from '../ts/canvas/binding.ts';
 import { rowPaths, deleteRow } from '../ts/workspace/edit-layers.ts';
 import { settleLastOperation } from '../ts/settle.ts';
 
@@ -36,7 +36,7 @@ const seam = {
   append: (kind: string, path: string, fields: Readonly<Record<string, number>>): void => {
     log.append(9, 'human', kind as 'mark_open' | 'set' | 'remove' | 'mark_close', path, fields);
   },
-  settle: (path: string): void => {
+  settle: (_path: string): void => {
     try {
       settleLastOperation(log, hist);
     } catch (err) {
@@ -67,7 +67,7 @@ const seam2 = {
   append: (kind: string, path: string, fields: Readonly<Record<string, number>>): void => {
     log2.append(9, 'human', kind as 'mark_open' | 'set' | 'remove' | 'mark_close', path, fields);
   },
-  settle: (path: string): void => {
+  settle: (_path: string): void => {
     try {
       settleLastOperation(log2, hist2);
     } catch (err) {

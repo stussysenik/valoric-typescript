@@ -256,8 +256,10 @@ const CALL_SHEET_PROMPT = 'a production call sheet for a film with schedule, cas
 /** True when the main module is a repo test file (names starting with
  * "test"): the deterministic tape gate must never pick up local keys. */
 function isTestProcess(): boolean {
-  if (typeof process === "undefined" || !process.argv[1]) return false;
-  return process.argv[1].split("/").pop()?.startsWith("test") ?? false;
+  if (typeof process === "undefined") return false;
+  const main: string | undefined = process.argv[1];
+  if (!main) return false;
+  return main.split("/").pop()?.startsWith("test") ?? false;
 }
 
 /** Load KEY=VALUE lines from `.env.local` at the repo root (Node only).
@@ -272,7 +274,7 @@ async function localEnv(): Promise<Record<string, string>> {
     const raw = readFileSync(`${process.cwd()}/.env.local`, "utf8");
     for (const line of raw.split("\n")) {
       const m = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(line.trim());
-      if (m) out[m[1]] = m[2];
+      if (m && m[1] !== undefined && m[2] !== undefined) out[m[1]] = m[2];
     }
   } catch {
     // no .env.local reachable from cwd — process.env only

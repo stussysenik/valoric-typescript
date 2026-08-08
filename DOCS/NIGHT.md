@@ -11,7 +11,7 @@ verification cadence.
 
 | Layer | Where | What it does |
 |---|---|---|
-| Local launcher | `night.sh` | Budget/time-capped loop: one `opencode run` per phase, JSON cost accounting, crash-resume, settle gate, stop reasons |
+| Local launcher | `night.sh` | Budget/time-capped loop: one `opencode run` per phase, JSON cost accounting, crash-resume, settle gate, stop reasons, stale-session sweep (DEV-OPS §1: report-only unless `NIGHT_STALE_KILL=1`) |
 | Harness agent | `.opencode/agent/night.md` | The loop protocol: one slice per fresh session, gate-first, T45 commit, handoff, marker line; denies push/force/browser/subagents |
 | Per-model config | `.opencode/opencode.json` | `deepseek-v4-flash` context 150k / output 8k caps (the provider bills ~full window per call, so the cap is the price), chrome-devtools + sequential-thinking disabled |
 

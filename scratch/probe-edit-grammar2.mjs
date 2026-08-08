@@ -1,7 +1,7 @@
 //! Probe 2: the layers lane shapes — reorder pair without live motions,
 //! childful delete, and the clock gesture scrub.
 
-import { initWasm, LogEngine, HistoryEngine, validateOpAgainstState, foldEvents, coalesceEvents } from '../ts/canvas/binding.ts';
+import { initWasm, LogEngine, validateOpAgainstState, foldEvents, coalesceEvents } from '../ts/canvas/binding.ts';
 import { journalOp } from '../ts/journal.ts';
 
 await initWasm();
