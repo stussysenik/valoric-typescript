@@ -71,6 +71,16 @@ explanation so the close is durable.
   T38 §1.3). Cumulative ./verify.sh NOT run — same reason; a fresh single
   runner re-closes on a settled tree.
 
+## Live-path proof (post-fix, real API call)
+
+The counter brief against the LIVE model (the exact class the probes exposed):
+terminal refusal `{"rule":"malformed_wire","path":"wire:button.pressed->expr/call/inc"}`
+with every stage row refused (chat:refused ... reopen:refused) — a complete
+typed report, zero bytes, no throw. Pre-fix the same call threw an uncaught
+RefusalError from the replay loop. The model still emits the non-conforming
+wire (its prompt could be tightened later — unverifiable deterministically,
+recorded NOT PROVEN); the ENGINE now refuses by name by construction.
+
 ## Collision discipline
 
 - My files (ts/launch.ts, apps/launch-demo/runtime.ts, ts/test-launch-checkpoint.ts)
