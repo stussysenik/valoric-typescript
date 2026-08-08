@@ -223,6 +223,145 @@ body.light-mode {
 }
 
 /* ===========================================================================
+   History Dock (The Ledger)
+   =========================================================================== */
+
+.history-dock {
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-bg);
+  border-left: 1px solid var(--color-border);
+  overflow: hidden;
+  box-shadow: -2px 0 6px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(24px);
+}
+
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--wb-panel-title-row);
+  padding: 0 var(--wb-margin-panel);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--glass-bg-soft);
+}
+
+.history-title {
+  font-weight: var(--weight-med);
+  color: var(--color-text);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.history-actions {
+  display: flex;
+  gap: var(--space-micro);
+}
+
+.history-undo, .history-redo {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--color-text);
+  border-radius: var(--radius-s);
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s var(--motion-ease);
+}
+
+.history-undo:hover:not(:disabled), .history-redo:hover:not(:disabled) {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+}
+
+.history-undo:disabled, .history-redo:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.history-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-inline);
+  gap: 2px;
+}
+
+.history-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  transition: all 0.2s var(--motion-ease);
+  text-align: left;
+}
+
+.history-row:hover {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+.history-row.inspecting {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  box-shadow: inset 2px 0 0 var(--color-warning);
+}
+
+.history-label {
+  font-size: 12px;
+  font-weight: var(--weight-med);
+  color: var(--color-text);
+}
+
+.history-op {
+  font-size: 10px;
+  font-family: var(--type-mono);
+  color: var(--color-text-dim);
+  margin-top: 2px;
+}
+
+.history-inspector {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding: var(--space-inline);
+  max-height: 40%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.history-inspector-title {
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  color: var(--color-text-faint);
+  text-transform: uppercase;
+  margin-bottom: var(--space-micro);
+}
+
+.history-inspected-line {
+  font-family: var(--type-mono);
+  font-size: 11px;
+  color: var(--color-text-dim);
+  line-height: 1.4;
+}
+
+.history-empty {
+  font-size: 12px;
+  color: var(--color-text-faint);
+  padding: var(--space-group-pad);
+  text-align: center;
+}
+
+/* ===========================================================================
    Reset
    =========================================================================== */
 
@@ -350,28 +489,32 @@ html, body {
   min-width: var(--wb-ctl);
   height: var(--wb-ctl);
   padding: 0 4px;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--color-text-dim);
   cursor: pointer;
   border-radius: var(--radius-s);
-  transition: all 0.15s ease;
+  transition: all 0.2s var(--motion-ease);
   white-space: nowrap;
 }
 
 .ctl:hover {
-  background: var(--color-surface);
+  background: var(--color-surface-2);
   color: var(--color-text);
+  border-color: var(--color-border-strong);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .ctl:active {
-  background: var(--color-surface-2);
-  transform: scale(0.95);
+  background: var(--color-surface);
+  transform: scale(0.96);
 }
 
 .ctl[aria-pressed="true"] {
-  background: var(--color-surface-2);
-  color: var(--color-text);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 .ctl .ico {
@@ -461,11 +604,13 @@ html, body {
   border-right: 1px solid var(--color-border);
   overflow: hidden;
   transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: var(--elev-1);
 }
 
 .pane.r {
   border-right: none;
   border-left: 1px solid var(--color-border);
+  box-shadow: -2px 0 6px rgba(0, 0, 0, 0.1);
 }
 
 .pane.half {
@@ -836,7 +981,22 @@ html, body {
   background: transparent;
   color: var(--color-text-faint);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.2s var(--motion-ease);
+  position: relative;
+}
+
+.tab::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 2px;
+  background: var(--color-accent);
+  border-radius: 0 0 4px 4px;
+  opacity: 0;
+  transform: scaleX(0.5);
+  transition: all 0.2s var(--motion-ease);
 }
 
 .tab:hover {
@@ -845,33 +1005,48 @@ html, body {
 }
 
 .tab:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
   background: var(--color-surface-2);
 }
 
 .tab[aria-selected="true"] {
-  background: var(--color-surface-2);
+  background: linear-gradient(to top, var(--color-surface-2), transparent);
   color: var(--color-text);
+}
+
+.tab[aria-selected="true"]::before {
+  opacity: 1;
+  transform: scaleX(1);
+  box-shadow: 0 2px 8px var(--color-accent);
 }
 
 .cmd.pub {
   flex: none;
-  height: 100%;
+  height: calc(100% - 16px);
+  margin: 8px 16px;
   min-width: 0;
-  padding: 0 16px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-faint);
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-hover));
+  color: #FFF;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: var(--space-micro);
-  transition: all 0.15s ease;
+  transition: all 0.2s var(--motion-ease);
+  box-shadow: 0 4px 12px var(--color-accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .cmd.pub:hover {
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: linear-gradient(135deg, var(--color-accent-hover), var(--color-accent));
+  color: #FFF;
+  box-shadow: 0 6px 16px var(--color-accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+.cmd.pub:active {
+  transform: scale(0.96) translateY(0);
 }
 
 /* ===========================================================================
@@ -1256,20 +1431,33 @@ canvas.wiring-mode {
   outline: none;
 }
 
-.live {
+.live, .sync-line {
+  font-family: var(--type-mono);
   font-size: 11px;
-  color: var(--color-text-faint);
+  color: var(--semantic-text-primary);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  padding: 4px 8px;
   white-space: nowrap;
   margin-right: var(--space-inline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-/* Relay sync line (relay 3.2) — the status strip's second readout. */
-.sync-line {
-  font-size: 11px;
-  color: var(--color-text-faint);
-  white-space: nowrap;
-  margin-right: var(--space-inline);
+.live::before {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  background: var(--semantic-alive);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--semantic-alive);
 }
+
+/* Replaced below together with .live */
 
 /* The boot refusal — a document the grammar refuses is named on every page
    toolbar; the face survives, the log is byte-neutral (persist 4.2). */
