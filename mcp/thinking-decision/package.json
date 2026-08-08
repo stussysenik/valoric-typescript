@@ -1,0 +1,9 @@
+{
+  "name": "thinking-decision-mcp",
+  "private": true,
+  "type": "module",
+  "description": "The thinking stack (T49): decision frameworks as MCP tools — inversion, second-order, premortem, expected value, regret minimization, opportunity cost, calibrated confidence, first principles, recency. The mechanics live in ts/thinking/decide.ts; this package is only the transport.",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0"
+  }
+}

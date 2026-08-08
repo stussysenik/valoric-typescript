@@ -2,7 +2,12 @@
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "chrome-devtools": { "enabled": false },
-    "sequential_thinking": { "enabled": false }
+    "sequential_thinking": { "enabled": false },
+    "thinking-decision": {
+      "type": "local",
+      "command": ["node", "--experimental-strip-types", "mcp/thinking-decision/server.ts"],
+      "enabled": true
+    }
   },
   "provider": {
     "opencode-go": {

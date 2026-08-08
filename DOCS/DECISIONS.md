@@ -737,6 +737,43 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
   remains the complement, per T38/T45); the remote flow stays the
   user's act.
 
+### T49 — proposed: the thinking stack — technical decisions cite a framework
+
+- **Date:** 2026-08-08
+- **Status:** `proposed`
+- **Decision:** Every technical decision in this tree is a thesis with a
+  confidence, not a verdict. The Farnam Street canon — inversion,
+  second-order thinking, premortem, expected value, regret minimization,
+  opportunity cost, calibrated confidence, first principles — plus the
+  recency read (rules never decay; information has a half-life; stale
+  information is not evidence) is the decision procedure. Landed as:
+  `.agents/skills/thinking-frameworks/SKILL.md` (the procedure),
+  `ts/thinking/decide.ts` + `ts/thinking/test-decide.ts` (the mechanics,
+  13/13 green, deterministic, no wall-clock), and the
+  `thinking-decision` MCP server (`mcp/thinking-decision/server.ts`,
+  9 tools, registered in `.opencode/opencode.json` — requires an opencode
+  restart to load). A DECISIONS entry that cannot name its falsifier or
+  its framework stays `proposed` (§17).
+- **Why:** the user's session directive — "always thesis, and confidence
+  building", "distinguish between the rules, the information, and the
+  recency of information", "question the status quo" — had no mechanical
+  half: decisions were grilling prose with no gated procedure. The
+  recency read is the epistemics of the corpus: journaled facts decay,
+  laws do not, and the session that cites a stale fact as evidence is
+  guessing.
+- **Specified in:** `CLAUDE.md` §17; the skill; the gate
+  (`ts/thinking/test-decide.ts`); the MCP registration.
+- **Falsifier:** if the next five DECISIONS entries cite no framework and
+  no falsifier, the stack is decoration and ships as a decision, not a
+  retune.
+- **Refused:** wall-clock dependence in the gate (tests pass `today`
+  explicitly), throwing from the frameworks (total functions, named
+  refusals), a framework adopted without its gate.
+- **NOT PROVEN:** that framed decisions beat unframed ones (measured
+  only after N entries); MCP tool adoption by the agents (requires the
+  opencode restart; the library gate is green today); the skill is
+  invoked by role, not by mood.
+
 ### T48 — proposed: the speed doctrine — development is an optimization over the intention
 
 - **Date:** 2026-08-08

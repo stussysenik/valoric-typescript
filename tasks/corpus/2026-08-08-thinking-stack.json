@@ -1,0 +1,15 @@
+{
+  "timestamp": 1785897600000,
+  "kind": "generation",
+  "archetype": "thinking-stack",
+  "model": "deepseek-v4-flash",
+  "briefId": "2026-08-08-thinking-stack-001",
+  "events": 0,
+  "components": 3,
+  "bytes": 9800,
+  "gateResult": "pass",
+  "refusals": [],
+  "userVerdict": null,
+  "mechanism": "gate",
+  "note": "T49: the thinking stack — .agents/skills/thinking-frameworks/SKILL.md + ts/thinking/decide.ts (9 frameworks, positive-space, no wall-clock) + test-decide.ts (13/13 red-first) + mcp/thinking-decision/server.ts (9 MCP tools, registered in .opencode/opencode.json, restart required). The recency read mechanizes the user's 'rules vs information vs recency' epistemics. Corpus record #2."
+}
