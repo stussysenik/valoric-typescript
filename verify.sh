@@ -464,6 +464,17 @@ else
   printf '  NOT PROVEN: swarm board readiness\n'
   fail=1
 fi
+# Team contract (DOCS/TEAM.md + tasks/check-team.mjs): the studio roster —
+# every real-life role maps to a factory role, skills (procedures), and a gate
+# (mechanical half). A skill with no gate is decoration; the gate asserts the
+# roster is closed, every named gate resolves on disk, and the corpus exists.
+# Zero corpus records is an honest NOT PROVEN (the flywheel is law in
+# CLAUDE.md §15, not built — next[0] agentic-loop), never a hidden pass.
+if run 'Team contract (roster, gates resolve, corpus home)' node tasks/check-team.mjs; then
+  printf '  PROVED: the team contract — the studio roster is closed, every named gate resolves on disk, and the user role is never simulated (DOCS/TEAM.md)\n'
+else
+  fail=1
+fi
 # Leg coverage (tasks/check-legs.mjs): every test file and leg script this
 # gate references must exist (a dangling ref breaks the cumulative gate with a
 # confusing not-found — a hard FAIL), and every tasks.md Verify command that

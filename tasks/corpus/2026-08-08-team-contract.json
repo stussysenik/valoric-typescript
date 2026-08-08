@@ -1,0 +1,15 @@
+{
+  "timestamp": 1785897600000,
+  "kind": "generation",
+  "archetype": "team-contract",
+  "model": "deepseek-v4-flash",
+  "briefId": "2026-08-08-team-contract-001",
+  "events": 0,
+  "components": 9,
+  "bytes": 5400,
+  "gateResult": "pass",
+  "refusals": ["check-team-draft-1: roster parse (role cells), DOCS-relative gate paths, EISDIR on dir read — three defects in my own gate, fixed red-first before green"],
+  "userVerdict": null,
+  "mechanism": "gate",
+  "note": "The team contract: DOCS/TEAM.md (studio roster) + tasks/check-team.mjs (roster closed, gates resolve, corpus home) + verify.sh leg. Skills became mechanical phases with gates — the F2 finding of the same session. Corpus empty still: the loop scientist role has no records to read."
+}
