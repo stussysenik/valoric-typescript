@@ -108,7 +108,7 @@
   "gates": {
     "verify.sh": {
       "date": "2026-08-08",
-      "unit": "FOURTH FULL GREEN \u2014 cumulative single-runner re-measure after the 19:5x-20:4x fold (edit/read/projections/rules/agentic-loop/model-contract closes, PM-01 wiring, b3531ca checkpoint fix): ./verify.sh exit 0, 112 PASS legs, 0 FAIL, verify: PASS bounded by the NOT PROVEN list",
+      "unit": "FOURTH FULL GREEN — cumulative single-runner re-measure after the 19:5x-20:4x fold (edit/read/projections/rules/agentic-loop/model-contract closes, PM-01 wiring, b3531ca checkpoint fix): ./verify.sh exit 0, 112 PASS legs, 0 FAIL, verify: PASS bounded by the NOT PROVEN list",
       "exit": 0,
       "tests": [
         "112 PASS leg lines, 0 FAIL, final 'verify: PASS (bounded by the NOT PROVEN list above)'",
@@ -116,22 +116,22 @@
         "settle discipline: probed-settled before (1 dirty) and after (4 dirty, stable 20s); 3 docs-only commits mid-run (65f86c1/efa36ef/ed8a35e); ts/launch.ts + templates registry frozen pre-run; the one mid-run tracked write (session.log 20:35) is read by no gate leg (grep-verified)"
       ],
       "ran": [
-        "./verify.sh (20:28-20:38, detached PID 8863): exit 0, 112 PASS / 0 FAIL \u2014 log /tmp/valoric-verify-run.log; report tasks/swarm/reports/agent-a-cumulative-gate-closed-2026-08-08.md",
-        "./verify.sh (20:51-20:56, corroborating PID 39047, the army's watcher's single-runner): exit 0, 112 PASS / 0 FAIL / 72 PROVED \u2014 log /tmp/agent-a-verify-singlerunner.log; the second independent green on the same settled tree, measured BEFORE the 3ed895d templates commit (which registered already-measured bytes; templates suite re-run 12/12 at the fold)",
-        "NOT a CLEAN-tree run \u2014 bounded by the recorded collisions (docs commits mid-run, duplicate watcher runner live at fold)"
+        "./verify.sh (20:28-20:38, detached PID 8863): exit 0, 112 PASS / 0 FAIL — log /tmp/valoric-verify-run.log; report tasks/swarm/reports/agent-a-cumulative-gate-closed-2026-08-08.md",
+        "./verify.sh (20:51-20:56, corroborating PID 39047, the army's watcher's single-runner): exit 0, 112 PASS / 0 FAIL / 72 PROVED — log /tmp/agent-a-verify-singlerunner.log; the second independent green on the same settled tree, measured BEFORE the 3ed895d templates commit (which registered already-measured bytes; templates suite re-run 12/12 at the fold)",
+        "NOT a CLEAN-tree run — bounded by the recorded collisions (docs commits mid-run, duplicate watcher runner live at fold)"
       ],
       "skipped": [
         "a CLEAN-tree single-runner re-run (the swarm's drain convention; a green duplicate run corroborates, the user's or night rail's re-run re-closes)",
-        "visual verdicts, real-browser 320/768/1440, live model leg, rung-04 patient, 7.1 price/margin, desktop E2E \u2014 user gates"
+        "visual verdicts, real-browser 320/768/1440, live model leg, rung-04 patient, 7.1 price/margin, desktop E2E — user gates"
       ]
     },
     "factory": {
       "date": "2026-08-08",
-      "unit": "model-contract: 7.1 Run the smallest commercial experiment: one named user completes and repeats",
+      "unit": "generation-quality: 1.4 Add a served-browser review packet at 320/768/1440. The packet is",
       "exit": 0,
       "tests": [],
       "ran": [
-        "test -s tasks/model-contract-review.md"
+        "pnpm check"
       ]
     },
     "model-contract": {

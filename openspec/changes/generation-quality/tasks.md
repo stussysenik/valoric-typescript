@@ -10,6 +10,6 @@
 - [x] 1.3 Add region, state, action, and runtime evidence to the artifact quality
       packet; reject missing evidence before publish.
   - Verify: `node --experimental-strip-types --test apps/model-contract/test-quality.ts`
-- [ ] 1.4 Add a served-browser review packet at 320/768/1440. The packet is
+- [x] 1.4 Add a served-browser review packet at 320/768/1440. The packet is
       evidence for the user and never self-certifies visual quality.
   - Verify: `pnpm check`
