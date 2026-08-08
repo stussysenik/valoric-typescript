@@ -12,6 +12,7 @@ import { RefusalError, type State } from '../../ts/canvas/binding.ts';
 import { MODEL_UNTYPED_OUTPUT } from './refusals.ts';
 import type { PacketValidation, ProposalPacket, ProposalStage, ProposalCost } from './packet.ts';
 import { PROPOSAL_STAGES, validateOperations } from './packet.ts';
+import { isAppPlan, type AppPlan } from './plan.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -80,13 +81,13 @@ export function parseProviderOutput(raw: string, sourceState: State): ProposalPa
 
   const allowed = new Set([
     'id', 'stage', 'sourceHead', 'operations', 'touchedPaths', 'assumptions',
-    'validation', 'estimatedCost', 'summary',
+    'validation', 'estimatedCost', 'summary', 'plan',
   ]);
   for (const key of Object.keys(parsed)) {
     if (!allowed.has(key)) refusal(key);
   }
 
-  const { id, stage, sourceHead, operations, touchedPaths, assumptions, estimatedCost, summary } = parsed;
+  const { id, stage, sourceHead, operations, touchedPaths, assumptions, estimatedCost, summary, plan } = parsed;
 
   if (typeof id !== 'string' || id === '') refusal('id');
   if (typeof stage !== 'string' || !(PROPOSAL_STAGES as readonly string[]).includes(stage)) refusal('stage');
@@ -100,6 +101,7 @@ export function parseProviderOutput(raw: string, sourceState: State): ProposalPa
     if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) refusal(`estimatedCost.${field}`);
   }
   if (typeof summary !== 'string' || summary === '') refusal('summary');
+  if (plan !== null && plan !== undefined && !isAppPlan(plan)) refusal('plan');
 
   const derived: PacketValidation = validateOperations(sourceState, operations as Op[]);
 
@@ -113,5 +115,6 @@ export function parseProviderOutput(raw: string, sourceState: State): ProposalPa
     validation: derived,
     estimatedCost: estimatedCost as unknown as ProposalCost,
     summary: summary as string,
+    plan: plan === undefined || plan === null ? null : (plan as AppPlan),
   };
 }

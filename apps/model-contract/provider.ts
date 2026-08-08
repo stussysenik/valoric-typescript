@@ -13,10 +13,14 @@ import type { State } from '../../ts/index.ts';
 import { parseProviderOutput } from './boundary.ts';
 import type { ProposalPacket, ProposalStage } from './packet.ts';
 import type { BriefPlan } from './brief.ts';
+import type { AppPlan } from './plan.ts';
 
 export interface ProviderRequest {
   readonly brief: string;
   readonly briefPlan: BriefPlan;
+  /** The typed application plan the structure stage produced — every stage
+   *  receives the SAME plan, threaded by the loop, never re-derived. */
+  readonly plan: AppPlan | null;
   readonly stage: ProposalStage;
   readonly sourceHead: string;
   readonly sourceState: State;
@@ -45,6 +49,7 @@ export class TapeProvider implements Provider {
       assumptions: ['frozen tape: MOCK_TAPE entry'],
       estimatedCost: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
       summary: request.brief,
+      plan: request.plan,
     };
     return JSON.stringify(packet);
   }

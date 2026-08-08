@@ -11,12 +11,13 @@
 //! The quality fixture is the landing-06 order landing: the offline document
 //! the staged loop builds and the quality gate evaluates.
 
-import { foldEvents, validateOpAgainstState, type Refusal, type State } from '../../ts/canvas/binding.ts';
-import { applyOpToState, validateState } from '../../ts/index.ts';
+import { foldEvents, type Refusal, type State } from '../../ts/canvas/binding.ts';
+import { validateState } from '../../ts/index.ts';
 import { renderResponsiveScene } from '../../ts/layout/responsive.ts';
-import { evaluateState, getAnimTracks } from '../../ts/canvas/render.ts';
+import { getAnimTracks } from '../../ts/canvas/render.ts';
 import { createPublishArtifact, unpackPublishArtifact } from '../../ts/publish.ts';
 import type { InteractionDescriptor } from './corpus.ts';
+import { evaluatePlanEvidence, evaluateRuntimeEvidence, simulateAction, type AppPlan } from './plan.ts';
 
 /** The publish seam's stable names — the only messages allowed to become a
  *  refusal rule. Anything else (an internal error, a non-Error throw) maps
@@ -66,39 +67,34 @@ export interface QualityVerdict {
   readonly publishDeterministic: boolean;
   readonly reopenFolds: boolean;
   /** A named refusal from the pack seam (version-as-data, preview drift,
-   * fingerprint) — the gate refuses by name, never an uncaught throw. */
+   *  fingerprint) — the gate refuses by name, never an uncaught throw. */
   readonly publishRefusal: Refusal | null;
+  /** Whether the application plan was supplied and evaluated. */
+  readonly planPresent: boolean;
+  /** The plan evidence refusals — a region with no document evidence
+   *  (`artifact_region_missing`), an action whose wire or endpoint is absent
+   *  (`artifact_action_unreachable`), a state whose addressed value is not in
+   *  the fold (`artifact_state_missing`). */
+  readonly planEvidence: readonly Refusal[];
+  /** The runtime evidence refusals — an active wire that does not resolve,
+   *  an unsatisfiable layout at a plan width, an action that does not fire
+   *  (`artifact_runtime_failed`, each with the visible path). */
+  readonly runtimeRefusals: readonly Refusal[];
   readonly verdict: 'PASS' | 'FAIL';
   /** What the gate does NOT claim: the visual verdict is the user's. */
   readonly notProven: readonly string[];
 }
 
 /** Simulate one click on the folded document: a human set on the button
- * field, applied through the same op seam and evaluated through the same wire
- * projection the surface paints. Pure — nothing persists, nothing serves. */
+ *  field, applied through the same op seam and evaluated through the same wire
+ *  projection the surface paints. Pure — nothing persists, nothing serves.
+ *  The mechanics live in plan.ts's `simulateAction` (the runtime evidence
+ *  gate shares them); this wrapper renders the human-readable detail. */
 function simulateClick(state: State, button: string, sourceField: string, target: string): { readonly ok: boolean; readonly detail: string } {
-  const wirePath = `wire:${button}.${sourceField}->${target}`;
-  const wire = state[wirePath];
-  if (wire === undefined || wire['active'] !== 1) {
-    return { ok: false, detail: `no active wire ${wirePath}` };
-  }
-  const op = {
-    name: 'click',
-    fwd: { [button]: { [sourceField]: 1 } },
-    inv: { [button]: { [sourceField]: 0 } },
-    from: 0,
-    to: 0,
-  };
-  const refusal = validateOpAgainstState(state, op);
-  if (refusal !== null) {
-    return { ok: false, detail: `the click itself refuses: ${refusal.rule} at ${refusal.path}` };
-  }
-  const [targetPath, targetField] = target.split('.') as [string, string];
-  const after = evaluateState(applyOpToState(state, op), 1)[targetPath]?.[targetField];
-  if (after !== 1) {
-    return { ok: false, detail: `the click did not light ${target} (is ${after})` };
-  }
-  return { ok: true, detail: `a click on ${button} lights ${target} through ${wirePath}` };
+  const result = simulateAction(state, button, sourceField, target);
+  return result.ok
+    ? { ok: true, detail: `a click on ${button} lights ${target} through wire:${button}.${sourceField}->${target}` }
+    : { ok: false, detail: `the click failed at ${result.path}` };
 }
 
 /** The primary interaction, machine-checked against a folded document: for a
@@ -131,18 +127,26 @@ export function evaluateInteraction(state: State, descriptor: InteractionDescrip
   return { works: click.ok, detail: click.detail };
 }
 
-/** The quality verdict: structure, responsive widths, interaction, and
- * deterministic publish + reopen. Pure — no serve, no browser, no GUI. */
+/** The quality verdict: structure, responsive widths, interaction, plan and
+ *  runtime evidence, and deterministic publish + reopen. Pure — no serve, no
+ *  browser, no GUI. The plan (when supplied) names the regions, actions, and
+ *  states the artifact must evidence — the widths tested are the plan's own
+ *  responsive list, and a plan item without evidence refuses the verdict. */
 export function evaluateArtifact(
   state: State,
   descriptor: InteractionDescriptor,
   opts: { readonly log: string; readonly artifact: Uint8Array },
+  plan: AppPlan | null = null,
 ): QualityVerdict {
   const structure = validateState(state) === null;
 
+  const planEvidence = plan === null ? [] : evaluatePlanEvidence(state, plan);
+  const runtimeRefusals = plan === null ? [] : evaluateRuntimeEvidence(state, plan);
+
+  const widthsToTest = plan !== null && plan.responsive.length > 0 ? plan.responsive : QUALITY_WIDTHS;
   const widths: Record<number, boolean> = {};
   const widthRefusals: Refusal[] = [];
-  for (const width of QUALITY_WIDTHS) {
+  for (const width of widthsToTest) {
     const result = renderResponsiveScene(state, width);
     if (result.kind === 'ok') {
       widths[width] = true;
@@ -178,6 +182,8 @@ export function evaluateArtifact(
     structure &&
     Object.values(widths).every((ok) => ok) &&
     interaction.works &&
+    planEvidence.length === 0 &&
+    runtimeRefusals.length === 0 &&
     publishDeterministic &&
     reopenFolds &&
     publishRefusal === null;
@@ -191,6 +197,9 @@ export function evaluateArtifact(
     publishDeterministic,
     reopenFolds,
     publishRefusal,
+    planPresent: plan !== null,
+    planEvidence,
+    runtimeRefusals,
     verdict: pass ? 'PASS' : 'FAIL',
     notProven: ['visual verdict at 320/768/1440 is the user\'s (Face Law)'],
   };

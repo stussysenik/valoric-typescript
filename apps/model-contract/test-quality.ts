@@ -16,7 +16,7 @@ import { memoryPersistIo } from '../../ts/persist.ts';
 import { runModelLoop, type LoopInput } from './live-loop.ts';
 import { evaluateArtifact, evaluateInteraction, publishRefusalRule, QUALITY_DOCUMENT, QUALITY_WIDTHS } from './quality.ts';
 import { findBrief } from './corpus.ts';
-import { BEHAVIOR, BEHAVIOR_BAD, BRIEF, ORDER, PREFLIGHT, stagedProvider } from './tape.ts';
+import { BEHAVIOR, BEHAVIOR_BAD, BRIEF, LANDING_PLAN, ORDER, PREFLIGHT, stagedProvider } from './tape.ts';
 
 const DESCRIPTOR = findBrief('landing-06')!.expected.primaryInteraction;
 
@@ -59,6 +59,32 @@ test('quality: the looped artifact PASSES structure, widths, interaction, publis
   assert.equal(verdict.publishDeterministic, true, 'publish twice is byte-identical');
   assert.equal(verdict.reopenFolds, true, 'reopen folds to the published state');
   assert.ok(verdict.notProven.some((line) => line.includes('user\'s')), 'the visual verdict stays the user\'s');
+});
+
+test('quality: the looped artifact evidences the LANDING_PLAN when the plan is supplied', async () => {
+  await initWasm();
+  const report = await loopedArtifact();
+  assert.ok(report.artifact !== null, 'the loop produced an artifact');
+  assert.ok(report.state !== null, 'the loop produced a folded state');
+  const verdict = evaluateArtifact(report.state!, DESCRIPTOR, { log: report.log, artifact: report.artifact! }, LANDING_PLAN);
+  assert.equal(verdict.planPresent, true, 'the plan is present in the verdict');
+  assert.deepEqual(verdict.planEvidence, [], 'every planned region, action, and state is evidenced');
+  assert.deepEqual(verdict.runtimeRefusals, [], 'the runtime evaluation passes at every plan width');
+  assert.equal(verdict.verdict, 'PASS', 'a fold evidencing the plan still passes');
+});
+
+test('quality: a fold missing a planned state refuses artifact_state_missing, never a silent pass', async () => {
+  await initWasm();
+  const report = await loopedArtifact();
+  assert.ok(report.artifact !== null, 'the loop produced an artifact');
+  const stripped: State = structuredClone(QUALITY_DOCUMENT);
+  delete (stripped as Record<string, Record<string, number>>)['shop']!['ordered'];
+  const verdict = evaluateArtifact(stripped, DESCRIPTOR, { log: report.log, artifact: report.artifact! }, LANDING_PLAN);
+  assert.equal(verdict.verdict, 'FAIL', 'a fold without the planned state refuses');
+  assert.ok(
+    verdict.planEvidence.some((r) => r.rule === 'artifact_state_missing'),
+    'the refusal names the plan state rule',
+  );
 });
 
 test('quality: the quality fixture folds to the loop state and is grammar-valid', async () => {

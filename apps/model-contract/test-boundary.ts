@@ -12,6 +12,7 @@ import { RefusalError, hashOp, initWasm } from '../../ts/canvas/binding.ts';
 import { parseProviderOutput } from './boundary.ts';
 import { PROPOSAL_STAGES } from './packet.ts';
 import { MODEL_UNTYPED_OUTPUT } from './refusals.ts';
+import { LANDING_PLAN } from './tape.ts';
 
 // The packets hash their ops through the core; the wasm leg must be live
 // before the fixture builds.
@@ -45,6 +46,29 @@ test('boundary: a typed packet parses into the typed packet with derived validat
   assert.equal(packet.operations.length, 1, 'the operations cross');
   assert.equal(packet.validation.valid, true, 'the derived validation passes');
   assert.deepEqual(packet.assumptions, GOOD_PACKET.assumptions, 'the assumptions cross');
+});
+
+test('boundary: a typed application plan parses into the packet typed and closed', () => {
+  const packet = parseProviderOutput(JSON.stringify({ ...GOOD_PACKET, plan: LANDING_PLAN }), EMPTY);
+  assert.ok(packet.plan !== null, 'the plan crosses');
+  assert.equal(packet.plan!.regions.length, 3, 'the regions cross');
+  assert.equal(packet.plan!.actions.length, 1, 'the actions cross');
+  assert.equal(packet.plan!.states.length, 2, 'the states cross');
+  assert.deepEqual(packet.plan!.responsive, [320, 768, 1440], 'the responsive widths cross');
+  assert.equal(packet.plan!.actions[0]!.name, 'place-order', 'the core interaction crosses');
+});
+
+test('boundary: a malformed plan refuses by name at the plan path', () => {
+  assert.throws(
+    () => parseProviderOutput(JSON.stringify({ ...GOOD_PACKET, plan: { regions: 'not-an-array' } }), EMPTY),
+    (err: unknown) => err instanceof RefusalError && err.refusal.rule === MODEL_UNTYPED_OUTPUT && err.refusal.path === 'plan',
+    'a malformed plan names its own path',
+  );
+  assert.throws(
+    () => parseProviderOutput(JSON.stringify({ ...GOOD_PACKET, plan: { regions: [{ name: 'hero' }], actions: [], states: [], responsive: [], coreInteraction: { kind: 'switch', button: 'btn/order', sourceField: 'pressed', target: 'shop.ordered' }, brief: 'x', ownership: 'model' } }), EMPTY),
+    (err: unknown) => err instanceof RefusalError && err.refusal.path === 'plan',
+    'a plan missing a required region shape refuses',
+  );
 });
 
 test('boundary: a code-fenced typed packet still parses', () => {

@@ -6,6 +6,7 @@
 
 import { validateOpAgainstState } from '../../ts/canvas/binding.ts';
 import type { Op, Refusal, State } from '../../ts/index.ts';
+import type { AppPlan } from './plan.ts';
 
 export type ProposalStage = 'structure' | 'content' | 'design' | 'behavior' | 'repair' | 'publish-preflight';
 
@@ -39,6 +40,11 @@ export interface ProposalPacket {
   readonly validation: PacketValidation;
   readonly estimatedCost: ProposalCost;
   readonly summary: string;
+  /** The typed application plan. The structure stage SHALL produce it (the
+   *  live loop refuses `brief_unplanned` when it does not); every later stage
+   *  echoes the inherited plan so the packet proves it addressed the plan
+   *  items. Null on a malformed or pre-plan packet — never a silent default. */
+  readonly plan: AppPlan | null;
 }
 
 /** Validation is derived at the boundary, never trusted from the provider.

@@ -36,7 +36,7 @@ import {
   REPAIR_EXHAUSTED,
 } from './refusals.ts';
 
-import { BEHAVIOR, BEHAVIOR_BAD, BEHAVIOR_SCOPE, BRIEF, CONTENT, DESIGN, LANDING_PLAN, ORDER, STRUCTURE, stagedProvider } from './tape.ts';
+import { BEHAVIOR, BEHAVIOR_BAD, BEHAVIOR_SCOPE, BRIEF, CONTENT, DESIGN, LANDING_PLAN, ORDER, PREFLIGHT, STRUCTURE, stagedProvider } from './tape.ts';
 import type { WorkOrder } from './work-order.ts';
 
 function ticker(): () => number {
@@ -98,15 +98,19 @@ test('model loop: one brief walks all five sessions and publishes deterministica
 test('model loop: the plan threads into every request and report; every packet echoes the same plan', async () => {
   await initWasm();
   const seen: (AppPlan | null)[] = [];
+  const byStage: Record<string, unknown> = { structure: STRUCTURE, content: CONTENT, design: DESIGN, behavior: BEHAVIOR };
   const planTracking: Provider = {
     propose: (request) => {
       seen.push(request.plan);
       if (request.stage === 'structure') return JSON.stringify({ ...STRUCTURE, plan: request.plan ?? LANDING_PLAN });
-      return JSON.stringify({ ...STRUCTURE, plan: request.plan });
+      if (request.stage === 'publish-preflight') return JSON.stringify({ ...PREFLIGHT, plan: request.plan });
+      const packet = byStage[request.stage as keyof typeof byStage];
+      if (packet === undefined) throw new Error(`unexpected stage ${request.stage}`);
+      return JSON.stringify({ ...(packet as object), plan: request.plan });
     },
   };
   const tape = stagedProvider({ first: BEHAVIOR_BAD, repair: BEHAVIOR, refusals: 1 });
-  const report = await runModelLoop(input({ provider: planTracking.provider }));
+  const report = await runModelLoop(input({ provider: planTracking }));
   assert.ok(report.plan !== null, 'the structure packet produces the plan');
   assert.deepEqual(report.plan, LANDING_PLAN, 'the report carries the same plan the structure produced');
   assert.equal(seen[0], null, 'the structure request arrives unplanned');
@@ -121,23 +125,31 @@ test('model loop: the plan threads into every request and report; every packet e
 test('model loop: an unplanned structure packet refuses brief_unplanned and repairs', async () => {
   await initWasm();
   let structureCalls = 0;
+  const byStage: Record<string, unknown> = { structure: STRUCTURE, content: CONTENT, design: DESIGN, behavior: BEHAVIOR };
   const unplanned: Provider = {
     propose: (request) => {
-      if (request.stage === 'structure') {
+      if (request.stage === 'structure' || request.stage === 'repair') {
         structureCalls += 1;
-        return JSON.stringify({ ...STRUCTURE, plan: null });
+        return JSON.stringify({ ...STRUCTURE, id: `tape:unplanned:${request.stage}`, stage: request.stage, plan: null });
       }
-      return JSON.stringify({ ...STRUCTURE, plan: request.plan });
+      const packet = byStage[request.stage as keyof typeof byStage];
+      if (packet === undefined) throw new Error(`unexpected stage ${request.stage}`);
+      return JSON.stringify({ ...(packet as object), plan: request.plan });
     },
   };
   const report = await runModelLoop(input({ provider: unplanned }));
   assert.ok(report.refusals.some((r) => r.refusal.rule === BRIEF_UNPLANNED && r.refusal.path === 'plan'), 'the unplanned structure refuses by name');
   assert.ok(structureCalls >= 2, 'the repair loop asks again');
+  assert.ok(
+    report.refusals.some((r) => r.refusal.rule === REPAIR_EXHAUSTED || r.refusal.rule === MODEL_REPEAT_PROPOSAL),
+    'the unplanned packet bounds the repair loop, never a silent default',
+  );
   assert.equal(report.artifact, null, 'nothing publishes without a plan');
 });
 
 test('model loop: a fold that misses a planned region refuses artifact_region_missing before any artifact byte', async () => {
   await initWasm();
+  const byStage: Record<string, unknown> = { structure: STRUCTURE, content: CONTENT, design: DESIGN, behavior: BEHAVIOR };
   const phantom: Provider = {
     propose: (request) => {
       if (request.stage === 'structure') {
@@ -146,7 +158,9 @@ test('model loop: a fold that misses a planned region refuses artifact_region_mi
           plan: { ...LANDING_PLAN, regions: [...LANDING_PLAN.regions, { name: 'footer', path: 'footer', responsibility: 'the footer' }] },
         });
       }
-      return JSON.stringify({ ...CONTENT, plan: request.plan });
+      const packet = byStage[request.stage as keyof typeof byStage];
+      if (packet === undefined) throw new Error(`unexpected stage ${request.stage}`);
+      return JSON.stringify({ ...(packet as object), plan: request.plan });
     },
   };
   const report = await runModelLoop(input({ provider: phantom }));

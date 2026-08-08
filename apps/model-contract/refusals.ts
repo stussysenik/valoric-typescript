@@ -49,10 +49,30 @@ export const HUMAN_REFUSED = 'human_refused';
 export const MODEL_PREFLIGHT_OPS = 'model_preflight_ops';
 
 /** The provider rejected the call (network outage, upstream 500) or threw a
- * non-RefusalError. The run stops with the document untouched; the repair
- * budget never spends on a provider failure (it is not a document failure),
- * and the message is recorded in the reason, never as the rule. */
+ *  non-RefusalError. The run stops with the document untouched; the repair
+ *  budget never spends on a provider failure (it is not a document failure),
+ *  and the message is recorded in the reason, never as the rule. */
 export const PROVIDER_DOWN = 'provider_down';
+
+/** The structure stage produced no application plan, or a plan naming no
+ *  region — the brief was planned, the plan is not. Nothing publishes. */
+export const BRIEF_UNPLANNED = 'brief_unplanned';
+
+/** A plan region has no document evidence: no node at its path or under its
+ *  prefix, or only placeholder geometry ({tag, x, y, w, h} alone). */
+export const ARTIFACT_REGION_MISSING = 'artifact_region_missing';
+
+/** A required user-visible state is not reachable: the addressed field does
+ *  not hold the plan's value in the fold. */
+export const ARTIFACT_STATE_MISSING = 'artifact_state_missing';
+
+/** A primary action has no reachable result: its live wire or an endpoint
+ *  field is missing from the fold. */
+export const ARTIFACT_ACTION_UNREACHABLE = 'artifact_action_unreachable';
+
+/** The folded surface fails at runtime: an active wire does not resolve, the
+ *  responsive layout refuses at a plan width, or a plan action does not fire. */
+export const ARTIFACT_RUNTIME_FAILED = 'artifact_runtime_failed';
 
 /** The refusals the model-contract wedge must be able to print, as data. */
 export const MODEL_REFUSALS: readonly { readonly rule: string; readonly path: string }[] = [
@@ -69,4 +89,9 @@ export const MODEL_REFUSALS: readonly { readonly rule: string; readonly path: st
   { rule: HUMAN_REFUSED, path: '' },
   { rule: MODEL_PREFLIGHT_OPS, path: 'packet.operations' },
   { rule: PROVIDER_DOWN, path: 'provider' },
+  { rule: BRIEF_UNPLANNED, path: 'plan' },
+  { rule: ARTIFACT_REGION_MISSING, path: 'plan.regions' },
+  { rule: ARTIFACT_STATE_MISSING, path: 'plan.states' },
+  { rule: ARTIFACT_ACTION_UNREACHABLE, path: 'plan.actions' },
+  { rule: ARTIFACT_RUNTIME_FAILED, path: 'artifact' },
 ];
