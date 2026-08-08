@@ -147,8 +147,8 @@
   --wb-frame-phone-w: 375px;
   --wb-frame-tablet-h: 1194px;
   --wb-frame-tablet-w: 834px;
-  --wb-gutter: 24px;
-  --wb-margin-page: 24px;
+  --wb-gutter: 0px;
+  --wb-margin-page: 0px;
   --wb-margin-panel: 16px;
   --wb-page-design-panel1: 240px;
   --wb-page-design-panel2: 240px;
@@ -378,6 +378,8 @@ html, body {
   color: var(--color-text);
   font-family: var(--type-sans);
   font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -449,11 +451,7 @@ html, body {
   overflow: hidden;
 }
 
-.bar.center {
-  flex: 0 0 auto;
-  justify-content: center;
-  gap: var(--space-inline);
-}
+
 
 .bar.right {
   flex: 1 1 0%;

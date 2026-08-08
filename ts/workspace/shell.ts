@@ -406,29 +406,29 @@ function toolbarForPage(page: PageKind): HTMLElement {
   on(rightToggle, 'click', () => show(page, true, !shown(page, true)));
   left.appendChild(rightToggle);
   
-  // Center side — View & Canvas Controls cluster
-  const center = el('div', 'bar center');
-  
+  // Right side — Intelligence & System Group cluster
+  const right = el('div', 'bar right');
+
   const zoomOut = btn('ctl cmd', 'Zoom Out', glyph('ZoomOut'));
   on(zoomOut, 'click', () => {
     const next = transition(ws, { kind: 'zoom', delta: -0.2 });
     if (next) { ws = next; fitFrames(); }
   });
-  center.appendChild(zoomOut);
+  right.appendChild(zoomOut);
   
   const zoomIn = btn('ctl cmd', 'Zoom In', glyph('ZoomIn'));
   on(zoomIn, 'click', () => {
     const next = transition(ws, { kind: 'zoom', delta: 0.2 });
     if (next) { ws = next; fitFrames(); }
   });
-  center.appendChild(zoomIn);
+  right.appendChild(zoomIn);
   
   const fit = btn('ctl cmd', 'Fit', glyph('Fit'));
   on(fit, 'click', () => {
     const next = transition(ws, { kind: 'zoom', reset: true });
     if (next) { ws = next; fitFrames(); }
   });
-  center.appendChild(fit);
+  right.appendChild(fit);
   
   const rulers = btn('ctl cmd', 'Rulers', glyph('Rulers'));
   rulers.setAttribute('aria-pressed', String(ws.rules));
@@ -438,10 +438,7 @@ function toolbarForPage(page: PageKind): HTMLElement {
     ws = next;
     render();
   });
-  center.appendChild(rulers);
-
-  // Right side — Intelligence & System Group cluster
-  const right = el('div', 'bar right');
+  right.appendChild(rulers);
   
   const mono = btn('ctl cmd', 'Monochrome', glyph('Monochrome'));
   mono.setAttribute('aria-pressed', String(ws.monochrome));
@@ -546,7 +543,6 @@ function toolbarForPage(page: PageKind): HTMLElement {
   right.appendChild(publish);
   
   tb.appendChild(left);
-  tb.appendChild(center);
   tb.appendChild(right);
   
   return tb;
