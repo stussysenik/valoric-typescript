@@ -60,40 +60,40 @@ planning).
 
 ## 4. dogfood-rollout — emit → fold → gates → measure → observe (batch 2)
 
-- [ ] 4.1 `tasks/test-rollout.mjs` exists and fails red against the
+- [x] 4.1 `tasks/test-rollout.mjs` exists and fails red against the
       missing module: it names the lane, imports `rollout.mjs`, and maps
       every round-trip clause in `specs/dogfood-rollout/spec.md` to an
       assertion (one observation per rollout, ungated refuses, measured
       numbers print, determinism).
   - Verify: `bash -lc 'test -f tasks/test-rollout.mjs && grep -q "dogfood-rollout" tasks/test-rollout.mjs && grep -q "rollout.mjs" tasks/test-rollout.mjs'`
-- [ ] 4.2 `tasks/rollout.mjs` ships the pass: emit a candidate from a
+- [x] 4.2 `tasks/rollout.mjs` ships the pass: emit a candidate from a
       brief via the template registry, fold it, run the full gate set,
       measure (events, ops, emitted bytes, fold ms, solves at
       320/768/1440), and journal one observation per rollout — with the
       refusals `rollout_ungated` / `rollout_unmeasured` /
       `rollout_invented_measurement`.
   - Verify: `node --test tasks/test-rollout.mjs`
-- [ ] 4.3 **Gate:** the round trip holds — the same rollout on the same
+- [x] 4.3 **Gate:** the round trip holds — the same rollout on the same
       tree prints identical numbers twice; an observation without a
       completed gate run refuses with zero bytes.
   - Verify: `bash -lc 'grep -q "rollout_ungated" tasks/rollout.mjs && grep -q "320" tasks/rollout.mjs'`
 
 ## 5. planning-policy — evidence-driven next[] (batch 2)
 
-- [ ] 5.1 `tasks/test-planning.mjs` exists and fails red against the
+- [x] 5.1 `tasks/test-planning.mjs` exists and fails red against the
       missing module: it names the lane, imports `planning.mjs`, and maps
       every round-trip clause in `specs/planning-policy/spec.md` to an
       assertion (derived ordering, every entry cited, reproducible,
       never mutates the register).
   - Verify: `bash -lc 'test -f tasks/test-planning.mjs && grep -q "planning-policy" tasks/test-planning.mjs && grep -q "planning.mjs" tasks/test-planning.mjs'`
-- [ ] 5.2 `tasks/planning.mjs` ships the proposal: the `next[]` ordering
+- [x] 5.2 `tasks/planning.mjs` ships the proposal: the `next[]` ordering
       derived from the lessons delta (refusal frequency first, NOT
       PROVEN chain-blockers second, worst gate trend third), every entry
       citing its corpus evidence, the refusals `planning_uncited` /
       `planning_untasted` / `planning_mutation`, and the proposal printed
       as `proposed`.
   - Verify: `node --test tasks/test-planning.mjs`
-- [ ] 5.3 **Gate:** the round trip holds — the same corpus prints the
+- [x] 5.3 **Gate:** the round trip holds — the same corpus prints the
       same ordering twice and `tasks/state.json` is byte-unchanged; an
       uncited entry refuses with zero bytes.
   - Verify: `bash -lc 'grep -q "planning_uncited" tasks/planning.mjs && grep -q "proposed" tasks/planning.mjs'`

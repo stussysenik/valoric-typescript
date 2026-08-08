@@ -71,16 +71,21 @@ export function deltaFromCorpus(dir, input) {
     .toSorted();
 
   const perMechanism = {};
-  const accepted = { perArchetype: {}, perModel: {} };
+  const acceptance = { perArchetype: {}, perModel: {} };
   for (const record of newer) {
     if (record.kind === 'reveal' && typeof record.mechanism === 'string') {
       perMechanism[record.mechanism] = (perMechanism[record.mechanism] ?? 0) + 1;
     }
-    if (record.kind === 'generation' && record.userVerdict === 'accepted') {
-      const archetype = typeof record.archetype === 'string' ? record.archetype : 'unknown';
-      const model = typeof record.model === 'string' ? record.model : 'unknown';
-      accepted.perArchetype[archetype] = (accepted.perArchetype[archetype] ?? 0) + 1;
-      accepted.perModel[model] = (accepted.perModel[model] ?? 0) + 1;
+    if (record.kind !== 'generation') continue;
+    const archetype = typeof record.archetype === 'string' ? record.archetype : 'unknown';
+    const model = typeof record.model === 'string' ? record.model : 'unknown';
+    const verdict = typeof record.userVerdict === 'string' ? record.userVerdict : 'pending';
+    for (const [bucket, key] of [
+      [acceptance.perArchetype, archetype],
+      [acceptance.perModel, model],
+    ]) {
+      const row = (bucket[key] ??= { accepted: 0, refused: 0, pending: 0 });
+      row[verdict] = (row[verdict] ?? 0) + 1;
     }
   }
 
@@ -89,8 +94,8 @@ export function deltaFromCorpus(dir, input) {
     `records since last delta: ${newer.length}${since === null ? ' (all)' : ''}`,
     `refusal classes: ${classes.map((c) => `${c.rule}:${c.count}`).join(', ') || 'none'}`,
     `pending verdicts (${pendingVerdicts.length}): ${pendingVerdicts.join(', ') || 'none'}`,
-    `acceptance per archetype: ${JSON.stringify(accepted.perArchetype)}`,
-    `acceptance per model: ${JSON.stringify(accepted.perModel)}`,
+    `acceptance per archetype: ${JSON.stringify(acceptance.perArchetype)}`,
+    `acceptance per model: ${JSON.stringify(acceptance.perModel)}`,
     `reveals per mechanism: ${JSON.stringify(perMechanism)}`,
     `lessons: ${lessons.length}, defects: ${lessonDefects}`,
     '',
@@ -101,7 +106,7 @@ export function deltaFromCorpus(dir, input) {
       classes,
       pendingVerdicts,
       perMechanism,
-      acceptance: accepted,
+      acceptance,
       lessons,
       lessonDefects,
       deltaText,

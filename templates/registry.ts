@@ -8,9 +8,19 @@ import { toolTemplate } from './tool.ts';
 import { heroTemplate } from './hero.ts';
 import { dashboardTemplate } from './dashboard.ts';
 import { callSheetTemplate } from './call-sheet/document.ts';
+import { golemDockTemplate, readDockTemplate } from './dock.ts';
 
-/** The closed registry — the shipped templates. */
-export const TEMPLATES: readonly Template[] = [landingTemplate, toolTemplate, heroTemplate, dashboardTemplate, callSheetTemplate];
+/** The closed registry — the shipped templates, including the loop's own
+ * surfaces (the golem and read docks, CLAUDE.md §15). */
+export const TEMPLATES: readonly Template[] = [
+  landingTemplate,
+  toolTemplate,
+  heroTemplate,
+  dashboardTemplate,
+  callSheetTemplate,
+  golemDockTemplate,
+  readDockTemplate,
+];
 
 /** Resolve an id against the registry, or return null for `template_not_registered`. */
 export function byId(id: string): Template | null {
