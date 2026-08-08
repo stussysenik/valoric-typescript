@@ -17,6 +17,32 @@ can be emitted to. Patch = the same verbs, more correct. Major = the format is f
 
 ---
 
+## Build position, re-baselined 2026-08-08
+
+The dates below are targets; the gates are conditions. The statuses were audited
+against the tree on 2026-08-08 (changes ticked, verify.sh legs, openspec 43/43,
+cumulative gate green — 119 PASS + 73 PROVED lines, 0 FAIL). The build is ahead of the
+dates: every version's mechanical gate exists or is within a handful of in-flight
+tasks. What the statuses below cannot say is user-verdict; every line that needs a
+human eye says so.
+
+| Version | Gate | Status 2026-08-08 |
+|---|---|---|
+| v0.1.0 "the log holds" | fold, invert, DAG, canonical, capacity | **CLOSED** — ledger 29/29, durable 11/11, merge 12/12, removal 16/16, clock 9/9; FORMAT.md third-party parseable; fold/replay/invert/capacity legs green in the cumulative gate |
+| v0.2.0 "one panel" | TS binding + first panel, pnpm check zero | **BUILT** — canvas 13/13, workspace 42/43, mvp 12/12, nav 9/9, verbs 10/10; gesture→op→undo→redo through WASM wired; face served, verdict is the user's |
+| v0.3.0 "three verbs" | no bridge/sync/export in the call graph | **CLOSED** — verbs 10/10, workspace statechart; the falsifiable claim is a mechanical grep, per the verbs change's gate |
+| v0.4.0 "IR is document data" | expr trees in the log, deterministic native+wasm32, v0.1.0 format still parses | **PARTIAL** — expr 12/12 closed (core/src/expr.rs), clock trees closed; rules 5/10 in flight (layout rules + motion curves as expr trees) |
+| v0.5.0 "first emit: React" | import, edit, emit, undo across the boundary | **CLOSED** — emit-react 9/9; ts/adapters/react/ import+read+emit+roundtrip; react-reader leg green; rung-06 multi-surface |
+| v0.6.0 "second emit: Flutter — the IR proved" | one document, two emits, no target branch in core | **CLOSED mechanically** — emit-flutter 12/12; `Flutter emit (always)` leg green in verify.sh; target-blindness absence greps wired (core/ contains neither react nor flutter); real `flutter build bundle` NOT PROVEN — toolchain absent on this machine |
+| v0.7.0 "the golem proposes" | proposals as w:golem ops, rejection readable, rate measured | **CLOSED mechanically** — golem 11/11; rate suite (test-gl-rate.ts) wired; the "grammar too tight → decision" finding rides on the corpus (agentic-loop), not yet measured |
+| v1.0.0 "arbitrary applications" | five panels, format frozen, replication as paid tier | **PARTIAL** — see the v1.0.0 section for the exact remainder |
+
+The Haxe adapter is a fourth emit (target-blind, six named refusals, absence-grep
+wired) — past the Flutter proof, every further emit is a projection lane, not a
+milestone.
+
+---
+
 ## The through-line: the IR is the product
 
 The panels are not five features. They are five *views of one intermediate
@@ -53,7 +79,8 @@ version DAG, canonical serialization, the timing read, the 36,000-event capacity
   36k events on native *and* wasm32.
 - **Also required:** `DOCS/FORMAT.md`, one page, sufficient for a third party to parse
   the log without reading Rust.
-- **Status 2026-08-02:** §1, §2, §3 closed. §4–§9 specified, unimplemented.
+- **Status:** CLOSED — see the re-baseline table above; the old §4–§9 were delivered
+  by the ledger/durable/merge/removal changes.
 
 ## v0.2.0 — "one document, one panel" — target 2026-09-27
 
@@ -118,6 +145,31 @@ Five panels. Format frozen. Local-first replication as the paid tier.
 - **Gate:** the format is frozen — a v0.1.0 log opens in v1.0.0 unchanged — and a
   document authored offline on two machines converges without a server round-trip, under
   a property test, not an assertion.
+- **Remainder, re-baselined 2026-08-08 — what actually stands between this tree and
+  the gate:**
+  1. **The freeze discipline.** The v1.0.0 gate is a property, and properties are
+     bought by discipline, not by the date: a standing leg folds the oldest committed
+     fixture (a v0.1.0-era log) on every `./verify.sh` run, and every canonical-format
+     change from this re-baseline on is a format delta recorded in `DOCS/FORMAT.md` —
+     appended, never rewritten. The text, rules, and read changes in flight are the
+     last node kinds that may land before the freeze is declared.
+  2. **The fifth panel: the time read.** `openspec/changes/read/` 2/10 — history as a
+     pure query beside the fold (VISION §5). The history timeline dock exists in the
+     shell; the read lanes (read-timing, read-golem) are the mechanical remainder.
+  3. **The projection lanes' close.** `openspec/changes/projections/` 0/13 (import
+     svelte/vue/tokens + registry), `edit/` 23/24, `workspace/` 42/43,
+     `design-system/` 9/10, `model-contract/` 6/7. All red-first in their lanes.
+  4. **The user gates.** The patient (rung-04, WEEK-01 Tue Aug 11); the face verdicts;
+     the day pass live on Vercel (LAUNCH-01); the commercial gate (model-contract
+     7.1 — the paid tier's price/margin, or an honest NOT PROVEN).
+  5. **The learning loop.** `agentic-loop/` 0/15 — CLAUDE.md §15 law without the
+     corpus (one record today). The law makes a session that acts without reading a
+     guess; the loop is `next[0]` and the release chain's named blocker.
+- **Replication half, already green:** relay 16/16 + relay-clone 8/8 closed —
+  concurrent sync serialized per project, `replay(shuffle(events)) == replay(events)`
+  property wired. The paid tier is a seam with a gate, not an architecture question.
+- **NOT PROVEN:** the format-freeze property itself (no fixture predates the current
+  format), real `flutter build` (toolchain), the user verdicts, the commercial gate.
 
 ---
 
