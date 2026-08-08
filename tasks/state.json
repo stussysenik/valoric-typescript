@@ -105,18 +105,21 @@
   "gates": {
     "verify.sh": {
       "date": "2026-08-08",
-      "unit": "THIRD FULL GREEN — the venues ladder wired + measured: ./verify.sh exit 0, 159 PASS/PROVED lines (was 149)",
+      "unit": "FOURTH FULL GREEN \u2014 cumulative single-runner re-measure after the 19:5x-20:4x fold (edit/read/projections/rules/agentic-loop/model-contract closes, PM-01 wiring, b3531ca checkpoint fix): ./verify.sh exit 0, 112 PASS legs, 0 FAIL, verify: PASS bounded by the NOT PROVEN list",
       "exit": 0,
       "tests": [
-        "159 PASS lines, 0 FAIL, exit 0 (two consecutive independent runs, 01:32 + 01:40)",
-        "all four venue legs (13-16) + templates leg PASS exactly once (sweep-11 FINDING 2 deduped the double-wired venue 13/14 blocks)",
-        "venue-15 suite 16/16 incl. the new persist seam (sweep-11 FINDING 1)"
+        "112 PASS leg lines, 0 FAIL, final 'verify: PASS (bounded by the NOT PROVEN list above)'",
+        "all legs ran: wasm-pack, cargo workspace + per-crate, core TS battery, workspace/launch/templates/venues, spec-contract/check-legs/check-team/check-swarm; PROVED lines (IR, relay, golem, hot-reload latency) printed",
+        "settle discipline: probed-settled before (1 dirty) and after (4 dirty, stable 20s); 3 docs-only commits mid-run (65f86c1/efa36ef/ed8a35e); ts/launch.ts + templates registry frozen pre-run; the one mid-run tracked write (session.log 20:35) is read by no gate leg (grep-verified)"
       ],
       "ran": [
-        "./verify.sh (01:32): exit 0, 159 PASS/PROVED",
-        "./verify.sh (01:40, fresh single-runner re-run after the record fold): exit 0, 159 PASS/PROVED"
+        "./verify.sh (20:28-20:38, detached PID 8863): exit 0, 112 PASS / 0 FAIL \u2014 log /tmp/valoric-verify-run.log; report tasks/swarm/reports/agent-a-cumulative-gate-closed-2026-08-08.md",
+        "NOT a CLEAN-tree run \u2014 bounded by the recorded collisions (docs commits mid-run, duplicate watcher runner live at fold)"
       ],
-      "skipped": []
+      "skipped": [
+        "a CLEAN-tree single-runner re-run (the swarm's drain convention; a green duplicate run corroborates, the user's or night rail's re-run re-closes)",
+        "visual verdicts, real-browser 320/768/1440, live model leg, rung-04 patient, 7.1 price/margin, desktop E2E \u2014 user gates"
+      ]
     },
     "factory": {
       "date": "2026-08-08",
