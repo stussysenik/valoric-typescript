@@ -119,6 +119,15 @@
       "est_tokens": "HIGH",
       "open_slice": false,
       "note": "The spec side of the format gap (LAUNCH-01 audit line, filed PM-03): converted golem, media-factory, rung-01..03, rung-05..12, design-system (requirements.md -> specs/design-system/spec.md, old file removed), mvp, removal, ledger, verbs, durable, clock, expr, emit-react, emit-flutter, canvas, factory, launch-loop, relay-clone. Every rule/refusal name preserved; SHALL must land in the first sentence (validator lesson, hit 6 times); never reconstruct \u2014 removal's first draft diverged from git HEAD and was re-converted against the original. COLLISIONS: (1) apps/model-contract \u2014 live writer overwrote my corpus/boundary/provider slices; yielded; their lane now green 39/39 across 6 test files. (2) openspec/changes \u2014 the parallel lane-01 session owns the proposal side; I yielded venues/hardware + relay-clone to it, closed relay-clone's 3 remaining SHALL issues after it went cold. OWNERSHIP NOTES: LAUNCH-01.md's 'still fail openspec validate' audit line is now false (lane 12/PM to refresh); rung-05/06 migration preempts the parked PM-03 scope-check question but those specs were already live-rewritten untracked lane text, strictly content-preserving. REMAINING BACKLOG: 24 closed pre-SPEC-CONTRACT changes still fail check-spec-contract at the proposal/tasks steps (PM-03 decision: rewrite vs scope-checker); verify.sh prints them NOT PROVEN, never hidden."
+    },
+    {
+      "date": "2026-08-08",
+      "slice": "agent A corroboration pass \u2014 demo live, IR closed, commercial gate honest; rules close verified before the swarm's own commit landed",
+      "result": "PASS",
+      "gate": "curl probes :4173/:4184/:5175 all 200; rules Verify gates (cargo expr 12/12, test-rules 7/7, test-curves 7/7, 1.1/1.2/2.3/4.2 grep gates) green at my measurement; check-spec-contract sweep 9/10 PASS (workspace = grandfathered legacy backlog, verify.sh prints NOT PROVEN); templates suite 12/12 incl. the launch-six family",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "YIELD-collision aware: tree under 20+ opencode procs + 5 verify.sh runners \u2014 cumulative gate not run (T38 1.3). Swarm already closed rules (8be5bc0), projections (cbacf5f), read, edit, agentic-loop 15/15 (4d9e879), model-contract 7.1 honest NOT PROVEN (c45033f) while I probed; my rules close attempt hit 'task already closed'. OBSERVATIONS: (1) ts/test-launch-checkpoint.ts failing test is a live lane-04 writer's in-flight fixture (nodes created at paths a.x/b.x but wired as node a field x \u2014 belt's orphan_wire is correct; their WIP, not touched). (2) workspace spec-contract FAIL = known legacy backlog (PM-03 decision parked). (3) registry now 13 templates incl. launch-six (product/list/portfolio/marketing/import-demo/motion-showcase, live lane). NOT PROVEN unchanged: user verdicts on all three faces, real-browser 320/768/1440 journey, rung-04 patient, 7.1 price/margin, cumulative verify.sh."
     }
   ],
   "open_slice": false

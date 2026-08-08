@@ -47,6 +47,14 @@ test('templates: a registered id resolves, an unregistered build refuses by name
   assert.equal(byId('not-a-template'), null, 'unknown id refuses at the registry boundary');
 });
 
+test('templates: the launch ten ship with the day pass (LAUNCH-01)', async () => {
+  await initWasm();
+  const launchTen = ['hero', 'landing', 'product', 'list', 'tool', 'portfolio', 'dash', 'marketing', 'import-demo', 'motion-showcase'];
+  for (const id of launchTen) {
+    assert.ok(byId(id) !== null, `${id} is in the registry`);
+  }
+});
+
 test('templates: at least one template carries text content', async () => {
   await initWasm();
   let foundText = false;

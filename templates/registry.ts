@@ -6,6 +6,12 @@ import type { Template } from './model.ts';
 import { landingTemplate } from './landing.ts';
 import { toolTemplate } from './tool.ts';
 import { heroTemplate } from './hero.ts';
+import { productTemplate } from './product.ts';
+import { listTemplate } from './list.ts';
+import { portfolioTemplate } from './portfolio.ts';
+import { marketingTemplate } from './marketing.ts';
+import { importDemoTemplate } from './import-demo.ts';
+import { motionShowcaseTemplate } from './motion-showcase.ts';
 import { dashboardTemplate } from './dashboard.ts';
 import { callSheetTemplate } from './call-sheet/document.ts';
 import { golemDockTemplate, readDockTemplate } from './dock.ts';
@@ -16,6 +22,12 @@ export const TEMPLATES: readonly Template[] = [
   landingTemplate,
   toolTemplate,
   heroTemplate,
+  productTemplate,
+  listTemplate,
+  portfolioTemplate,
+  marketingTemplate,
+  importDemoTemplate,
+  motionShowcaseTemplate,
   dashboardTemplate,
   callSheetTemplate,
   golemDockTemplate,
