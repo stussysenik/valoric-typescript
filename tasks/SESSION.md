@@ -623,3 +623,29 @@ remaining gaps are the user's verdicts, the browser leg, the live model.
 Parked, not committed: my bytes = gitignored dist + this record + one swarm
 report; the tree's tracked churn is the parallel session's. Close order:
 their commit, user verdicts, then cumulative verify.sh re-measure.
+
+## 2026-08-08 21:0x — agent A slice 4: demo battery re-probe, cumulative gate YIELD (artisan)
+
+Goal: working demo + IR + chargeable environment. Started on a probed tree
+(settle-probe 60s: SETTLED, 1 dirty tracked path). Verified the parked claims
+read-only: faces — :4173 200 (launch app), :4184 200 (launch checkpoint),
+:5175 200 on [::1] only (the recorded IPv6 quirk, PID 28860 live; my
+127.0.0.1 probe 000 was my own address miss, corrected). Projections ticks
+hold on disk (registry: svelte x10 / vue x11 / tokens x2; lane refusals
+present). Battery re-run: demo+IR 41/41, workspace 21/21, media+rung-06 23/23,
+fail 0.
+
+**Cumulative ./verify.sh YIELDED** (T38 §1.3, not evidence): five concurrent
+runners serialized on cargo locks (my run terminated at 15m with the gate
+still at the relay leg); template lanes live-landing beside it
+(templates-launch-six: registry.ts + test.ts modified tracked, 6 untracked
+template files). No settled-tree gate claimed. The army's own runs are the
+same tree + same script; their exits are the evidence when they land.
+
+**NOT PROVEN (unchanged):** cumulative verify.sh on a gate-settled tree, visual
+verdicts (user), real-browser journey leg, live model leg, value event +
+price + margin (the charge line stays the user's act: model-contract 7.1's
+review is honest NOT PROVEN).
+
+Reveal journaled: mechanism gate. Committed: my records only (corpus record +
+this entry); the army's in-flight churn is untouched.
