@@ -21,12 +21,14 @@ boundaries, and gates are the control loop.
 
 ```
 brief (prompt | import | template | remix)
-  → structured intent (model-agnostic)
+  → preserved brief plan (model-agnostic, 650-word floor)
+  → information architecture (regions, content, actions, states, responsive rules)
   → document events (NDJSON, FORMAT.md)
   → fold (deterministic, core/pkg WASM)
   → validate (grammar gate: validateState)
   → emit (React | Flutter | Svelte | Vue)
   → responsive check (320/768/1440)
+  → runtime evidence gate (regions, content, actions, states, errors)
   → depth gate (templates/gate.ts)
   → delivery (serve | publish)
   → review (user judges the face)
@@ -56,6 +58,12 @@ interface GenerativeBrief {
   readonly budget: { maxEvents: number; maxComponents: number };
 }
 ```
+
+The boundary preserves the original description byte-for-byte and derives only
+word count, paragraph order, and explicit headings. It does not pretend that
+keyword extraction is information architecture. The structure stage must turn
+that evidence into a named application plan before mutation; later stages consume
+the plan and report evidence against its paths.
 
 A brief without a derivation is a defect — every creation derives from
 something (CLAUDE.md §12).
@@ -87,6 +95,11 @@ Before delivery, every generated artifact passes:
 | Determinism | `fold(build()) === fold(build())` | `template_deterministic_drift` |
 | Tokens | all colors/sizes from ts/design/tokens.ts | grep gate |
 | Responsive | readable at 320/768/1440 | overflow/clip refusal |
+| Information architecture | every named region has a document path and role | `artifact_region_missing` |
+| Content | required content and non-placeholder labels exist | `artifact_content_missing` |
+| Runtime states | requested empty/loading/error/disabled states are reachable | `artifact_state_missing` |
+| Actions | primary actions have a reachable result and recovery path | `artifact_action_unreachable` |
+| Runtime | no visible unbound refusal or broken mount | `artifact_runtime_failed` |
 
 A generated app that fails any gate is refused with a named reason, never
 delivered with a disclaimer.

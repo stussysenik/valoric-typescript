@@ -87,6 +87,18 @@ test('model loop: one brief walks all five sessions and publishes deterministica
   assert.equal(report.repairIsCheaperThanManual, true, 'repair beats the manual baseline');
 });
 
+test('model loop: an over-budget brief refuses before the provider call', async () => {
+  await initWasm();
+  let calls = 0;
+  const report = await runModelLoop(input({
+    brief: Array.from({ length: 1_201 }, () => 'word').join(' '),
+    provider: { propose: () => { calls += 1; return ''; } },
+  }));
+  assert.equal(calls, 0, 'the provider is not called for an invalid brief');
+  assert.equal(report.artifact, null, 'an invalid brief cannot publish');
+  assert.ok(report.refusals.some((r) => r.refusal.rule === 'brief_too_long'), 'the refusal names the brief boundary');
+});
+
 test('model loop: the refused behavior packet names its rule and path in provenance', async () => {
   await initWasm();
   const report = await runModelLoop(input());

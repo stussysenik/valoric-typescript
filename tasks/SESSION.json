@@ -1482,5 +1482,12 @@
     "tool": "write/factory/edit",
     "rationale": "review doc with honest NOT PROVEN economics until a named user completes+repeats the value event; call-sheet template + registry + golem route ticks with watched gates",
     "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-09T00:00:00Z",
+    "intent": "Add long-brief preservation and generation-quality contract",
+    "tool": "apply_patch",
+    "rationale": "Preserve 650-word briefs and make information architecture, runtime evidence, and visual review explicit next gates",
+    "result_code": "0"
   }
 ]

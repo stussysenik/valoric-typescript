@@ -12,9 +12,11 @@ import { MOCK_TAPE } from '../../ts/golem/index.ts';
 import type { State } from '../../ts/index.ts';
 import { parseProviderOutput } from './boundary.ts';
 import type { ProposalPacket, ProposalStage } from './packet.ts';
+import type { BriefPlan } from './brief.ts';
 
 export interface ProviderRequest {
   readonly brief: string;
+  readonly briefPlan: BriefPlan;
   readonly stage: ProposalStage;
   readonly sourceHead: string;
   readonly sourceState: State;

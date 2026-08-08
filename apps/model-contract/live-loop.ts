@@ -31,6 +31,7 @@ import {
   REPAIR_EXHAUSTED,
 } from './refusals.ts';
 import { approvalRefusal, budgetSpendExhausted, deadlinePassed, recommendNextAction, validateWorkOrder, type WorkOrder } from './work-order.ts';
+import { planBrief, type BriefPlan } from './brief.ts';
 
 /** The fixed manual baseline the repair gate compares against: a human fixes a
  * refused proposal in four minutes or the repair claim is not proven. */
@@ -177,10 +178,14 @@ async function runSession(
 
     let packet: ProposalPacket;
     try {
+      const briefPlan = planBrief(input.brief);
+      if (!('text' in briefPlan)) {
+        throw new RefusalError(briefPlan);
+      }
       // Sequential by contract: the next packet depends on the refusal of the previous one.
       // eslint-disable-next-line no-await-in-loop
       packet = await proposeStaged(
-        { brief: input.brief, stage: attempt === 0 ? stage : 'repair', sourceHead: sourceHead ?? 'genesis', sourceState: state },
+        { brief: input.brief, briefPlan: briefPlan as BriefPlan, stage: attempt === 0 ? stage : 'repair', sourceHead: sourceHead ?? 'genesis', sourceState: state },
         input.provider,
       );
     } catch (err) {

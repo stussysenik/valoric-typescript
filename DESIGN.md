@@ -88,6 +88,27 @@ Curves are not invented here: the document's expression set is closed at 0..=3
 (rung-03) — 0 linear, 1 ease, 2 ease-out, 3 ease-in. The surface maps its motion
 tokens to those curves; a curve outside the set is refused by the grammar.
 
+## Composition law
+
+The generated surface is not a bag of boxes. Every application SHALL be composed
+from named regions with a clear reading order. A region owns a content role, an
+interaction role, and its responsive behavior. Component count is only a
+structural floor; it is never evidence that a region is useful.
+
+Before publish, the plan and runtime packet must account for:
+
+- `orientation`: what the person should understand first, second, and third
+- `regions`: shell, primary content, supporting content, and action area
+- `content`: real labels, values, empty states, and error copy where requested
+- `behavior`: primary action, resulting state, undo/retry path, and disabled state
+- `responsive`: what changes at 320, 768, and 1440 without hiding primary content
+- `review`: the served face at each target width, judged by the user
+
+Placeholder rectangles, repeated labels, unbound actions, and visible refusal
+strings are defects. They may be useful in a private fixture, never in a delivered
+artifact. The runtime gate names the failed region or action; it does not convert
+absence into a visual opinion.
+
 ## Components
 
 The inventory is a named list, not a library: every component is an emission of the
@@ -122,8 +143,8 @@ document (R4).
 - **Not a Figma variables export.** Tokens become document data (task 2.1); Figma
   variables would be a bridge, and bridges are not built (CLAUDE.md §1).
 - **Not a Storybook.** No component library as code; the inventory is a named list.
-- **Not a prose style guide.** Scales, inventory, states — the three sections, nothing
-  more.
+- **Not a prose style guide.** Scales, composition law, inventory, and states are
+  the minimum design contract. Copy quality and visual taste remain user-reviewed.
 
 **NOT PROVEN:** the token seam's grep gate (task 3.2) does not exist yet, so no gate
 currently proves the face consumes tokens; and the canvas spec's UI task list and the
