@@ -11,10 +11,11 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { initWasm, foldEvents, coalesceEvents, type Refusal } from './canvas/binding.ts';
-import type { State } from './index.ts';
+import { initWasm, foldEvents, coalesceEvents, LogEngine, type Refusal } from './canvas/binding.ts';
+import type { Op, State } from './index.ts';
 import { memoryPersistIo } from './persist.ts';
-import { runCheckpoint, type CheckpointReport } from '../apps/launch-demo/runtime.ts';
+import { runCheckpoint, replayLog, type CheckpointReport } from '../apps/launch-demo/runtime.ts';
+import { validateProposalOp } from './launch.ts';
 
 const COUNTER = 'a counter with one button that adds one';
 const MISSING = 'a prompt that does not exist in the tape';
@@ -138,4 +139,111 @@ test('launch checkpoint: undo/redo move the DAG, reads never do, two runs are by
     stateAtPrefix(first, coalesceEvents(first.log)[coalesceEvents(first.log).length - 2]!.to),
     'the prior head folds to the pre-agent prefix',
   );
+});
+
+test('launch checkpoint: replay never throws — a malformed journal refuses by name (the live-model wire class)', async () => {
+  await initWasm();
+  const engine = new LogEngine();
+  engine.append(1, 'golem', 'mark_open', 'doc', {});
+  engine.append(1, 'golem', 'set', 'wire:button.pressed->expr/call/inc', { active: 1 });
+  engine.append(1, 'golem', 'mark_close', 'doc', {});
+  const malformed = engine.events();
+  engine.free();
+
+  const out = replayLog(malformed);
+  assert.deepEqual(
+    out.refusal,
+    { rule: 'malformed_wire', path: 'wire:button.pressed->expr/call/inc' } as Refusal,
+    'the malformed wire refuses by name — a throw is a checkpoint contract breach',
+  );
+  assert.equal(out.branch.length, 0, 'no history rows on a refused journal');
+  assert.equal(out.head, null, 'no head on a refused journal');
+  out.engine.free();
+});
+
+test('launch checkpoint: replay refuses an orphan wire by name, still never throws', async () => {
+  await initWasm();
+  const engine = new LogEngine();
+  engine.append(1, 'golem', 'mark_open', 'doc', {});
+  engine.append(1, 'golem', 'set', 'wire:a.x->b.x', { active: 1 });
+  engine.append(1, 'golem', 'mark_close', 'doc', {});
+  const orphan = engine.events();
+  engine.free();
+
+  const out = replayLog(orphan);
+  assert.deepEqual(
+    out.refusal,
+    { rule: 'orphan_wire', path: 'wire:a.x->b.x' } as Refusal,
+    'a well-formed wire to missing endpoints refuses orphan_wire by name',
+  );
+  assert.equal(out.branch.length, 0, 'no history rows on a refused journal');
+  out.engine.free();
+});
+
+test('launch checkpoint: replay of a valid journal proves — the belt never false-refuses', async () => {
+  await initWasm();
+  const engine = new LogEngine();
+  engine.append(1, 'golem', 'mark_open', 'doc', {});
+  engine.append(1, 'golem', 'set', 'a', { x: 0 });
+  engine.append(1, 'golem', 'set', 'b', { x: 0 });
+  engine.append(1, 'golem', 'set', 'wire:a.x->b.x', { active: 1 });
+  engine.append(1, 'golem', 'mark_close', 'doc', {});
+  const log = engine.events();
+  engine.free();
+
+  const out = replayLog(log);
+  assert.equal(out.refusal, null, 'a valid journal replays clean');
+  assert.equal(out.branch.length, coalesceEvents(log).length, 'one history row per coalesced op');
+  assert.notEqual(out.head, null, 'a head exists on a clean replay');
+  out.engine.free();
+});
+
+test('launch checkpoint: the acquire gate refuses a non-conforming proposal before any byte lands', async () => {
+  await initWasm();
+  const malformed: Op = {
+    id: 'op-malformed',
+    name: 'acquire',
+    fwd: {
+      'count': { x: 0 },
+      'wire:button.pressed->expr/call/inc': { active: 1 },
+    },
+    inv: {},
+    from: 0,
+    to: 0,
+  };
+  assert.deepEqual(
+    validateProposalOp(malformed),
+    { rule: 'malformed_wire', path: 'wire:button.pressed->expr/call/inc' } as Refusal,
+    'a live model\'s non-conforming wire refuses by name at the acquire gate',
+  );
+
+  const orphan: Op = {
+    id: 'op-orphan',
+    name: 'acquire',
+    fwd: { 'wire:a.x->b.x': { active: 1 } },
+    inv: {},
+    from: 0,
+    to: 0,
+  };
+  assert.deepEqual(
+    validateProposalOp(orphan),
+    { rule: 'orphan_wire', path: 'wire:a.x->b.x' } as Refusal,
+    'a wire to missing endpoints refuses orphan_wire at the acquire gate',
+  );
+
+  const sound: Op = {
+    id: 'op-sound',
+    name: 'acquire',
+    fwd: {
+      'count': { x: 0 },
+      'expr/clock': { kind: 3 },
+      'expr/call/add': { kind: 2, op: 0 },
+      'expr/call/add/0': { kind: 0, value: 1 },
+      'expr/call/add/1': { kind: 1, 'target:count.x': 1 },
+    },
+    inv: {},
+    from: 0,
+    to: 0,
+  };
+  assert.equal(validateProposalOp(sound), null, 'a conforming proposal passes the acquire gate');
 });

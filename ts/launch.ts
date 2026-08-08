@@ -81,6 +81,15 @@ function step(name: string, refusal: Refusal | null, detail: string): JourneySte
   return { name, proven: refusal === null, refusal, detail };
 }
 
+/** The acquire gate (launch-loop law): a proposal whose applied document the
+ * grammar refuses may not journal — the refusal names the rule and the path
+ * and zero bytes land (the sweep-13 FINDING-1 class; a live model's
+ * non-conforming wire refuses here, never at the checkpoint replay). Pure:
+ * the same op and empty state always produce the same verdict. */
+export function validateProposalOp(op: Op): Refusal | null {
+  return validateOpAgainstState({}, op);
+}
+
 export async function runJourney(input: JourneyInput): Promise<JourneyReport> {
   const engine = new LogEngine();
   const steps: JourneyStep[] = [];
@@ -101,8 +110,14 @@ export async function runJourney(input: JourneyInput): Promise<JourneyReport> {
     try {
       const proposed = await propose(input.source.text, {});
       const versioned = { ...proposed, fwd: { ...proposed.fwd, [VERSION_PATH]: PROJECT_VERSION } };
-      journalGesture(engine, input.clock(), 'golem', versioned);
-      detail = `golem ${proposed.id}, ${Object.keys(proposed.fwd).length} paths, versioned`;
+      const bad = validateProposalOp(versioned);
+      if (bad !== null) {
+        refusal = bad;
+        detail = `golem ${proposed.id} refused ${bad.rule} at ${bad.path}, zero bytes`;
+      } else {
+        journalGesture(engine, input.clock(), 'golem', versioned);
+        detail = `golem ${proposed.id}, ${Object.keys(proposed.fwd).length} paths, versioned`;
+      }
     } catch {
       refusal = { rule: 'golem_no_tape', path: 'prompt' };
       detail = 'no tape entry for the prompt';

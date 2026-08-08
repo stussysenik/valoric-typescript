@@ -13,6 +13,7 @@ import {
   HistoryEngine,
   coalesceEvents,
   foldEvents,
+  refusalFromThrown,
   type Refusal,
   type State,
 } from '../../ts/canvas/binding.ts';
@@ -21,6 +22,40 @@ import { prefixThrough, statesEqual } from './compare.ts';
 
 /** One row of the history read: [version id, commit label, op name]. */
 export type BranchRow = readonly [string, string, string];
+
+/** The replay boundary's read: the history DAG (engine), or a named refusal
+ * with zero history rows. The caller owns the engine's lifecycle. */
+export interface ReplayResult {
+  readonly refusal: Refusal | null;
+  readonly engine: HistoryEngine;
+  readonly branch: readonly BranchRow[];
+  readonly head: BranchRow | null;
+}
+
+/** Replay a journal into the history DAG (REFUSALS.md): coalesce the log into
+ * ops and commit each — a journal the grammar refuses (a live model's
+ * non-conforming gesture, a hand-written store) surfaces as a named refusal,
+ * never a throw. The log itself stays the honest record of what was journaled;
+ * nothing is fabricated and no history row is invented. */
+export function replayLog(log: string): ReplayResult {
+  const ops = coalesceEvents(log);
+  const engine = new HistoryEngine();
+  try {
+    for (const op of ops) {
+      engine.commit(op.name, op);
+    }
+  } catch (err) {
+    return {
+      refusal: refusalFromThrown(err, { rule: 'unexpected', path: 'checkpoint' }),
+      engine,
+      branch: [],
+      head: null,
+    };
+  }
+  const branch = engine.branch() as readonly BranchRow[];
+  const head = branch.length === 0 ? null : (branch[branch.length - 1] as BranchRow);
+  return { refusal: null, engine, branch, head };
+}
 
 export interface CheckpointReport {
   readonly steps: readonly JourneyStep[];
@@ -85,14 +120,42 @@ export async function runCheckpoint(input: JourneyInput): Promise<CheckpointRepo
   const log = report.log;
   const refusal = report.steps.find((s) => !s.proven)?.refusal ?? null;
 
-  const ops = coalesceEvents(log);
-  const engine = new HistoryEngine();
-  for (const op of ops) {
-    engine.commit(op.name, op);
+  const replay = replayLog(log);
+  if (replay.refusal !== null) {
+    // The journal carries a gesture the grammar refuses: the checkpoint
+    // reports the named refusal, keeps the log as the honest record, and
+    // proves nothing about history or determinism (REFUSALS.md — a throw is
+    // a contract breach, not a demo behavior).
+    replay.engine.free();
+    return {
+      steps: [
+        {
+          name: 'acquire',
+          proven: false,
+          refusal: replay.refusal,
+          detail: `replay refused ${replay.refusal.rule} at ${replay.refusal.path}; the gesture never entered the DAG`,
+        },
+      ],
+      log,
+      refusal: replay.refusal,
+      branch: [],
+      head: null,
+      stateAt: () => null,
+      headFoldsToLog: false,
+      everyVersionFoldsToItsPrefix: false,
+      readsDidNotMoveHead: true,
+      undoRestoresPriorHead: false,
+      redoRestoresHead: false,
+      publishDeterministic: false,
+      reopenFolds: false,
+      artifact: null,
+    };
   }
 
-  const branch = engine.branch() as readonly BranchRow[];
-  const head = branch.length === 0 ? null : (branch[branch.length - 1] as BranchRow);
+  const engine = replay.engine;
+  const branch = replay.branch;
+  const head = replay.head;
+  const ops = coalesceEvents(log);
   const headSeq = head === null ? null : ops[ops.length - 1]!.to;
 
   const stateAt = (version: string): State | null => {
