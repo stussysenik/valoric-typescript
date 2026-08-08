@@ -266,3 +266,47 @@ parked, never silently in-flight).
 check` claims, the night rail's push) run only on a gate-settled tree
 (T38 §1.3). A green line printed under a live writer is not evidence; it
 is a number that raced another writer's bytes.
+
+## 17. The speed doctrine — development is an optimization over the intention
+
+The fastest development is the product, not a perk (§10's intent, made
+mechanical). The tree compounds only as fast as the next change lands
+safely; every rule below serves that single number.
+
+- **Thesis, falsifier, then build.** Every job opens with its thesis —
+  the claim the work would make true — and the gate that would disprove
+  it. A job that cannot name its falsifier has not translated its brief.
+  Confidence is calibrated: facts, inferences, and hypotheses are stated
+  separately, and the corpus + gates are the only evidence that moves
+  them. A verdict with no gate and no user act is a guess.
+- **The status quo is a hypothesis, never an axiom.** A settled decision
+  is re-read, never re-derived — and it is re-testable: reopening a
+  D-number or T-number is allowed by the mechanism (the named falsifier
+  that would flip it), never by taste. A question that fires is recorded
+  at `proposed` with its falsifier and lands as a diff (§15).
+- **Words are the geometry of intent.** Name a thing from its root verb;
+  derive every new term from the existing vocabulary (ubiquitous
+  language). A term that does not trace to a root intent is a defect; a
+  design that cannot name what it derives from is unbuilt (§12).
+- **Nothing buildable is blockable.** Distribution is web-first and
+  standards-first — the canonical format, the web, WASM: open things no
+  store can ban. The IR stays target-agnostic by law (§2's closed set,
+  the grep gate): a new artifact class — page, tool, game, app — is a
+  new projection lane, never a new document model. When a platform's
+  rules would block a feature, the feature moves to the projection, not
+  the core.
+- **The toolchain is fixed for speed.** oxc (lint) and strict `tsc` are
+  the TypeScript quality seam; effect-ts is the default typed-error
+  toolkit for the app-shell and factory orchestration, never the
+  document core. A dependency is a decision (TEAM.md), adopted red-first
+  with its first consumer — a friction removed, never a stack warmed.
+- **Skills are the procedures; gates are the accountability** (TEAM.md).
+  A task names its skill by role, and the skill's gate closes the task.
+  The house set is fixed: grill-with-docs and critical-reasoning
+  (thesis), spec-driven-development (spec), tdd (build),
+  code-review-and-quality (critic), testing-harness and
+  performance-optimization (gatekeeper), ci-cd-and-automation and
+  shipping-and-launch (operator), diagnose (trouble),
+  improve-codebase-architecture, domain-modeling, and ubiquitous-language
+  (architecture). A skill invoked without its gate is decoration; a
+  gate without a skill is a ritual.

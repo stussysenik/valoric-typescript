@@ -736,3 +736,46 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **NOT PROVEN:** that the probe alone ends collisions (worktree use
   remains the complement, per T38/T45); the remote flow stays the
   user's act.
+
+### T48 — proposed: the speed doctrine — development is an optimization over the intention
+
+- **Date:** 2026-08-08
+- **Status:** `proposed`
+- **Decision:** The fastest development is the product. Landed as
+  `CLAUDE.md` §17: every job opens with a thesis and the falsifier that
+  would disprove it; the status quo is a re-testable hypothesis (a
+  settled decision reopens by named falsifier, never by taste); terms
+  derive from root intent (ubiquitous language); distribution is
+  web-first and standards-first so nothing buildable is blockable — the
+  IR stays target-agnostic, and a new artifact class (page, tool, game,
+  app) is a projection lane, never a new document model; the toolchain
+  is fixed (oxc lint, strict tsc, effect-ts as the default typed-error
+  toolkit of the app-shell and factory orchestration — never the
+  document core); skills are the procedures and gates are the
+  accountability, with a closed house set (grill-with-docs,
+  critical-reasoning, spec-driven-development, tdd,
+  code-review-and-quality, testing-harness, performance-optimization,
+  ci-cd-and-automation, shipping-and-launch, diagnose,
+  improve-codebase-architecture, domain-modeling, ubiquitous-language).
+- **Why:** the moat is velocity (§10); the skill contracts existed as
+  prose in TEAM.md but nothing in the law told a session to open with a
+  falsifiable thesis, to re-test settled decisions by mechanism, or that
+  a platform's rules never shape the core. The user's session directive:
+  "always thesis, and confidence building"; "question the status quo";
+  "standards things that they cannot ban"; "eventually eat mobile games
+  and everything" — encoded as the projection-lane clause, not a new
+  language or a game-specific core.
+- **Reopens nothing:** D1 (TS + Rust closed set) stays `agreed`. The
+  language question is exactly the status-quo class §17 covers: it
+  reopens only on a named falsifier (TS/Rust cannot express a
+  positive-space obligation the product needs, proven red in a real
+  gate) — no such evidence exists, and oxc/Rust's open standards are the
+  "cannot ban" half of the doctrine.
+- **Falsifier:** if the next three changes land slower than the previous
+  three per measured gate-to-gate time, the doctrine is decoration and
+  ships as a decision, not a retune.
+- **NOT PROVEN:** effect-ts adds velocity (zero consumers today — the
+  first consumer installs it red-first, per §17); that a game-shaped
+  document folds through the canonical grammar without new refusals (the
+  games horizon's own gate, unbuilt); the Aug-31 day pass is unchanged
+  by this decision.
