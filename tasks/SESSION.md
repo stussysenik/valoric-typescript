@@ -594,3 +594,32 @@ law). Checkpoints in agent-11 + agent-09 budgets; swarm gate PASS.
 **NOT PROVEN (unchanged):** every visual verdict (law §9), rung-04 patient,
 desktop E2E resume, DECIDE items, live-model quality, payment and margin.
 Not committed — the commit is the user's act.
+
+## 2026-08-08 20:0x — agent A: demo readiness measurement (artisan)
+
+User's goal: fully working demo + IR proven + chargeable environment. Measured
+the demo+IR battery read-only beside the parallel session's live close (corpus
++ model-contract 7.1 + rules ticks in flight, 20:00:31 writes).
+
+**PROVEN:** three faces served — :4173 launch app (mine, python http.server),
+:4184 launch checkpoint (parallel session's), :5175 workspace face (parallel
+session's vite) — curl 200 each; launch-loop 2 suites pass; IR registry +
+svelte/vue + rung-06 + text suites pass; workspace gate GATE OK per criterion
+(ran with :4173 down), frame/hot-reload/fit 21/21; media-factory 2 suites pass;
+build determinism launch app.js 5672433d x3 + launch-demo app.js 94fb9b38 x2
+(the wasm "move" was a mid-measurement pkg-web rebuild, source->dist re-
+matched). Report: tasks/swarm/reports/demo-readiness-2026-08-08.md.
+
+**NOT PROVEN:** visual verdicts (user), real-browser journey leg (no browser
+tool this session), live model leg (tape), value event + price + margin
+(model-contract-review.md says exactly this), cumulative verify.sh re-measure
+(parallel close in flight).
+
+**The charge line:** model-contract 7.1 ticked by the parallel session with an
+honest NOT PROVEN review file (`test -s` holds; no user value event exists).
+Reveal journaled: mechanism gate — the battery proves the demo is servable;
+remaining gaps are the user's verdicts, the browser leg, the live model.
+
+Parked, not committed: my bytes = gitignored dist + this record + one swarm
+report; the tree's tracked churn is the parallel session's. Close order:
+their commit, user verdicts, then cumulative verify.sh re-measure.
