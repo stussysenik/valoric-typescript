@@ -8,13 +8,13 @@ touches `verify.sh` (PM-01's file), `tasks/state.json`,
 
 ## 1. The proposal and the lanes
 
-- [ ] 1.1 `proposal.md` ships: the strongest objection (layout and motion
+- [x] 1.1 `proposal.md` ships: the strongest objection (layout and motion
       are code the document cannot see), the why (VISION §3 — one mechanism
       for generation, inversion, composition), what it refuses (no format
       break, no second evaluator, no reach upward, no shared-file
       collisions), open questions with draft answers, and what closes it.
   - Verify: `bash -lc 'test -f openspec/changes/rules/proposal.md && grep -q "rules_no_format_break" openspec/changes/rules/proposal.md && grep -q "expr" openspec/changes/rules/proposal.md'`
-- [ ] 1.2 **Gate:** each lane spec below names its refusals and its
+- [x] 1.2 **Gate:** each lane spec below names its refusals and its
       round-trip gate clauses (determinism + no-format-break), so the lane
       can write a red-first test before any code lands.
   - Verify: `bash -lc 'for f in openspec/changes/rules/specs/*/spec.md; do grep -q "round trip" "$f" && grep -q "no format break" "$f" || exit 1; done'`
@@ -26,7 +26,7 @@ touches `verify.sh` (PM-01's file), `tasks/state.json`,
       and the v0.1.0 format still parses — red against the missing
       extension.
   - Verify: `bash -lc 'grep -q "layout" core/tests/expr.rs && grep -q "format" core/tests/expr.rs'`
-- [ ] 2.2 `core/src/expr.rs` (additive) encodes/evaluates `expr/layout/*`
+- [x] 2.2 `core/src/expr.rs` (additive) encodes/evaluates `expr/layout/*`
       trees; `ts/layout/rules.ts` reads them through the typed read seam;
       the refusals `rules_layout_unreadable` /
       `rules_layout_nondeterministic` / `rules_no_format_break` / 
@@ -34,7 +34,7 @@ touches `verify.sh` (PM-01's file), `tasks/state.json`,
       maps every round-trip clause in `specs/layout-rules/spec.md` to an
       assertion.
   - Verify: `cargo test -p valoric-core --test expr && node --experimental-strip-types --test ts/layout/test-rules.ts`
-- [ ] 2.3 **Gate:** determinism across native/wasm32 holds; the v0.1.0
+- [x] 2.3 **Gate:** determinism across native/wasm32 holds; the v0.1.0
       format parses byte-identically; refusals are byte-neutral.
   - Verify: `bash -lc 'grep -q "rules_layout_unreadable" ts/layout/rules.ts && grep -q "rules_no_format_break" ts/layout/rules.ts'`
 
@@ -59,7 +59,7 @@ touches `verify.sh` (PM-01's file), `tasks/state.json`,
 
 ## 4. The integration lane (one agent, the readers)
 
-- [ ] 4.1 `ts/layout/solver.ts` reads `expr/layout/*` rules and
+- [x] 4.1 `ts/layout/solver.ts` reads `expr/layout/*` rules and
       `ts/motion/index.ts` reads `expr/motion/*` curves — each imports the
       lane's reader, nothing re-derived; the closed 0..=3 curve set still
       maps the surface.
