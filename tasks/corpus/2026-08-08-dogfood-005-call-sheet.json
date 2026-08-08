@@ -1,0 +1,1 @@
+{"archetype":"call-sheet","briefId":"2026-08-08-dogfood-005","bytes":1417,"components":6,"events":42,"fileName":"2026-08-08-dogfood-005-call-sheet.json","foldMs":1,"gateResult":"pass","kind":"generation","model":"deepseek-v4-flash","ops":14,"refusals":[],"solves":{"320":1,"768":1,"1440":1},"templateId":"call-sheet","timestamp":1786211590852,"userVerdict":"pending"}

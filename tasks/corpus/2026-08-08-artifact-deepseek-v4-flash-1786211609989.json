@@ -1,0 +1,1 @@
+{"claim":"registry id drift: the dashboard template registers as `dash` while its archetype and brief contract name it `dashboard` — a brief naming the archetype refuses rollout_ungated with zero bytes; briefs must name the registry id","kind":"reveal","mechanism":"brief","model":"deepseek-v4-flash","timestamp":1786211609989}

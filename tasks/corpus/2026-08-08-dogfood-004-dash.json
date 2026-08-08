@@ -1,0 +1,1 @@
+{"archetype":"dashboard","briefId":"2026-08-08-dogfood-004","bytes":1759,"components":7,"events":42,"fileName":"2026-08-08-dogfood-004-dash.json","foldMs":309,"gateResult":"pass","kind":"generation","model":"deepseek-v4-flash","ops":14,"refusals":[],"solves":{"320":1,"768":1,"1440":1},"templateId":"dash","timestamp":1786211609671,"userVerdict":"pending"}
