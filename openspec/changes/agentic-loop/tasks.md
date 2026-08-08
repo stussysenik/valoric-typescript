@@ -42,19 +42,19 @@ planning).
 
 ## 3. lessons-delta — the policy update (batch 1)
 
-- [ ] 3.1 `tasks/test-lessons.mjs` exists and fails red against the
+- [x] 3.1 `tasks/test-lessons.mjs` exists and fails red against the
       missing module: it names the lane, imports `lessons.mjs`, and maps
       every round-trip clause in `specs/lessons-delta/spec.md` to an
       assertion (ranked classes with raw counts, pending verdicts named,
       lesson-cites-diff-or-refuses, determinism).
   - Verify: `bash -lc 'test -f tasks/test-lessons.mjs && grep -q "lessons-delta" tasks/test-lessons.mjs && grep -q "lessons.mjs" tasks/test-lessons.mjs'`
-- [ ] 3.2 `tasks/lessons.mjs` ships the fold: refusal classes ranked by
+- [x] 3.2 `tasks/lessons.mjs` ships the fold: refusal classes ranked by
       frequency with raw counts, acceptance trend per archetype and per
       model, pending verdicts named and counted, each reveal routed to
       its mechanism, and the refusal `loop_unevidenced` for a lesson
       citing no requirement and no gate.
   - Verify: `node --test tasks/test-lessons.mjs`
-- [ ] 3.3 **Gate:** the round trip holds — the same corpus prints the
+- [x] 3.3 **Gate:** the round trip holds — the same corpus prints the
       same delta twice; an uncited lesson refuses with zero bytes.
   - Verify: `bash -lc 'grep -q "loop_unevidenced" tasks/lessons.mjs && grep -q "accepted" tasks/lessons.mjs'`
 
