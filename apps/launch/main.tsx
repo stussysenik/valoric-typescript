@@ -36,6 +36,11 @@ interface Reopened {
   readonly events: number;
 }
 
+interface CheckoutState {
+  readonly kind: 'idle' | 'loading' | 'refusal';
+  readonly message?: string;
+}
+
 function eventCount(log: string): number {
   return log.split('\n').filter((line) => line !== '').length;
 }
@@ -73,6 +78,7 @@ export function App(): React.ReactElement {
   const [reopened, setReopened] = useState<Reopened | null>(null);
   const [refusalLine, setRefusalLine] = useState<string | null>(null);
   const [firstSource, setFirstSource] = useState<string | null>(null);
+  const [checkout, setCheckout] = useState<CheckoutState>({ kind: 'idle' });
 
   useEffect(() => {
     setClickRefusal((refusal) => setRefusalLine(refusal === null ? null : refusalText(refusal)));
@@ -139,13 +145,29 @@ export function App(): React.ReactElement {
     }
   }
 
+  async function startCheckout(): Promise<void> {
+    setCheckout({ kind: 'loading' });
+    try {
+      const response = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      const payload: unknown = await response.json();
+      if (!response.ok || typeof payload !== 'object' || payload === null || !('url' in payload) || typeof payload.url !== 'string') {
+        const message = typeof payload === 'object' && payload !== null && 'message' in payload && typeof payload.message === 'string' ? payload.message : 'checkout_unavailable';
+        setCheckout({ kind: 'refusal', message });
+        return;
+      }
+      globalThis.location.assign(payload.url);
+    } catch {
+      setCheckout({ kind: 'refusal', message: 'checkout_request_failed' });
+    }
+  }
+
   const completed = report?.steps.filter((step) => step.proven).length ?? 0;
   return (
     <main className="factory-shell">
       <header className="topbar">
         <div className="brand"><span className="brand-mark" aria-hidden="true" /> VALORIC <span className="brand-sub">MEDIA FACTORY</span></div>
         <div className="location">CHELSEA PIERS / STAGE 04 <span className="live-dot" /> LOCAL-FIRST</div>
-        <button className="utility" type="button" onClick={() => void run(prompt)} disabled={running || prompt === ''}>⌘ ↵ {running ? 'RUNNING' : 'RUN SESSION'}</button>
+         <div className="top-actions"><button className="utility" type="button" onClick={() => void startCheckout()} disabled={checkout.kind === 'loading'}>{checkout.kind === 'loading' ? 'OPENING CHECKOUT' : 'GET EARLY ACCESS'}</button><button className="utility" type="button" onClick={() => void run(prompt)} disabled={running || prompt === ''}>⌘ ↵ {running ? 'RUNNING' : 'RUN SESSION'}</button></div>
       </header>
       <div className="factory-grid">
         <aside className="source-rail" aria-label="Media manufacturing stages">
@@ -162,7 +184,8 @@ export function App(): React.ReactElement {
             <div><p className="eyebrow">PRODUCTION ROUND TRIP / WORKING DOCUMENT</p><h1>Hudson Signal / <em>Cut 01</em></h1></div>
             <div className="head-meta"><span>HEAD {published?.events ?? 0}</span><span>REV 0.4.2</span></div>
           </div>
-          <div className="prompt-deck">
+           <div className="value-banner"><p className="eyebrow">THE PAID OUTCOME</p><strong>Turn one rough brief into a publishable, replayable interface.</strong><span>Early access includes the full prompt → edit → publish loop and a durable document you can reopen.</span><button type="button" onClick={() => void startCheckout()} disabled={checkout.kind === 'loading'}>{checkout.kind === 'loading' ? 'Opening…' : 'Reserve early access'}</button>{checkout.kind === 'refusal' && <p className="refusal">{checkout.message}</p>}</div>
+           <div className="prompt-deck">
             <label htmlFor="prompt">CHAT → GENERATE <span>typed proposal boundary</span></label>
             <div className="prompt-row">
               <input id="prompt" type="text" name="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Describe the next cut, graphic, or delivery change…" />

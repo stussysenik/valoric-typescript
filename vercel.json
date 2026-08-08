@@ -1,0 +1,5 @@
+{
+  "buildCommand": "pnpm build:launch",
+  "outputDirectory": "apps/launch/dist",
+  "framework": null
+}

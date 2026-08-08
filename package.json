@@ -11,6 +11,7 @@
     "devops:stale:kill": "bash tasks/stale-sessions.sh --kill",
     "factory": "node --experimental-strip-types tasks/factory.ts",
     "build": "vite build",
+    "build:launch": "bash apps/launch/build.sh",
     "dev": "vite --port 5175 --strictPort",
     "tauri": "tauri",
     "prepare": "husky",
