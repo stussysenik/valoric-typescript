@@ -6,6 +6,15 @@ export interface Refusal {
   readonly path: string;
 }
 
+export interface GenerativeBrief {
+  readonly archetype: string;
+  readonly derivation: { kind: 'template' | 'import' | 'remix' | 'blank'; source: string };
+  readonly description: string;
+  readonly design: { theme: 'dark' | 'light'; responsive: readonly number[] };
+  readonly refusals: readonly string[];
+  readonly budget: { maxEvents: number; maxComponents: number };
+}
+
 // The 20 frozen prompts (16 from sibling asks.txt, plus 4 additional to reach 20)
 export const FROZEN_PROMPTS = [
   "a counter with one button that adds one",
@@ -354,23 +363,32 @@ export async function propose(
             content: `You write one JSON document representing a document state in a fixed grammar. No prose, no markdown, no HTML.
 The JSON must be a single flat object mapping path strings to records of field name strings and integer values.
 
-Example:
+Complete valid example (a counter: one button whose click adds 1 to a count):
 {
-  "a": { "x": 7 },
+  "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+  "button": { "hit": 0 },
+  "count": { "x": 0 },
+  "wire:button.hit->count.x": { "active": 1 },
   "expr/clock": { "kind": 3 },
   "expr/call/add": { "kind": 2, "op": 0 },
-  "expr/call/add/0": { "kind": 0, "value": 3 },
-  "expr/call/add/1": { "kind": 1, "target:a.x": 1 }
+  "expr/call/add/0": { "kind": 0, "value": 1 },
+  "expr/call/add/1": { "kind": 1, "target:count.x": 1 }
 }
 
-Paths starting with "expr/" represent expression trees:
-- Every node has "kind" (0 = Lit, 1 = Ref, 2 = Call, 3 = Clock).
-- Lit nodes carry "value" (integer).
-- Ref nodes carry a single "target:<path>.<field>" key (value 1).
-- Call nodes carry "op" (0 = add, 1 = sub, 2 = mul, 3 = div, 4 = min, 5 = max, 6 = lerp) and child nodes at paths parent-path/i for i = 0..arity.
-
-Paths starting with "wire:" represent wires (e.g. "wire:from_path.from_field->to_path.to_field") with field "active" (0 or 1).
-Paths starting with "motion:" represent motions (e.g. "motion:target_path") with fields "active" (0 or 1), "start" (int), "end" (int), "duration" (int > 0).
+Path rules:
+- "meta/version" is required: { "major": 0, "minor": 1, "patch": 0 }.
+- Other plain paths (e.g. "button", "count") are UI nodes with any integer fields.
+- Paths starting with "expr/" represent expression trees:
+  - Every node has "kind" (0 = Lit, 1 = Ref, 2 = Call, 3 = Clock).
+  - Lit nodes carry "value" (integer).
+  - Ref nodes carry a single "target:<path>.<field>" key (value 1).
+  - Call nodes carry "op" (0 = add, 1 = sub, 2 = mul, 3 = div, 4 = min, 5 = max, 6 = lerp) and child nodes at paths parent-path/i for i = 0..arity.
+  - Never invent op names: "expr/call/inc" is illegal; the numeric op code is the name.
+- Paths starting with "wire:" represent wires, spelled exactly "wire:<from-path>.<from-field>-><to-path>.<to-field>" with field "active" (0 or 1).
+  - A wire's source and target MUST be a dotted path to an existing field on an existing plain UI node (as in the example: "wire:button.hit->count.x").
+  - "expr/" paths can NEVER be a wire source or target; expression trees evaluate automatically and are never wired.
+  - A wire to a node without a dotted field (e.g. "wire:button->count") is illegal.
+- Paths starting with "motion:" represent motions (e.g. "motion:target_path") with fields "active" (0 or 1), "start" (int), "end" (int), "duration" (int > 0).
 
 Output only the raw JSON object.`
           },
@@ -387,7 +405,7 @@ Propose the new document state.`
     });
 
     if (!response.ok) {
-      throw new Error(`API error (${model}): ${response.statusText}`);
+      throw new Error(`API error (${model}): HTTP ${response.status} ${response.statusText}`.trim());
     }
 
     const result = (await response.json()) as { choices?: ReadonlyArray<{ message?: { content?: string } }> };
@@ -406,5 +424,103 @@ Propose the new document state.`
 
   // Diff states to produce the op and compute its hash
   const partialOp = diffStates(currentState, targetState);
+  return hashOp(partialOp);
+}
+
+/**
+ * Generate a complete application state from a GenerativeBrief.
+ */
+export async function proposeApp(
+  brief: GenerativeBrief,
+  apiKey?: string
+): Promise<Op> {
+  const routedPrompt = canonicalPrompt(brief.description);
+  const env = typeof process !== "undefined" ? process.env : {};
+  const fileEnv = await localEnv();
+  const cerebrasKey = env.CEREBRAS_API_KEY ?? fileEnv.CEREBRAS_API_KEY;
+  const groqKey = env.GROQ_API_KEY ?? fileEnv.GROQ_API_KEY;
+  const modalToken = env.MODAL_PROXY_TOKEN ?? fileEnv.MODAL_PROXY_TOKEN;
+
+  let url = "";
+  let model = "";
+  let key = apiKey;
+
+  if (key) {
+    url = "https://api.groq.com/openai/v1/chat/completions";
+    model = "llama-3.3-70b-versatile";
+  } else if (cerebrasKey) {
+    key = cerebrasKey;
+    url = "https://api.cerebras.ai/v1/chat/completions";
+    model = "gpt-oss-120b";
+  } else if (groqKey) {
+    key = groqKey;
+    url = "https://api.groq.com/openai/v1/chat/completions";
+    model = "llama-3.3-70b-versatile";
+  } else if (modalToken) {
+    key = modalToken;
+    url = "https://inference.us-west.modal.direct/v1/chat/completions";
+    model = "senik456--ep-kimi-k3-server.us-west.modal.direct";
+  }
+
+  let targetState: State;
+
+  if (!key) {
+    const mock = MOCK_TAPE[routedPrompt];
+    if (!mock) {
+      throw new Error(`No mock response recorded for generative brief prompt: "${routedPrompt}"`);
+    }
+    targetState = mock;
+  } else {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${key}`
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: [
+          {
+            role: "system",
+            content: `You write one JSON document representing a document state in a fixed grammar. No prose, no markdown, no HTML.
+The JSON must be a single flat object mapping path strings to records of field name strings and integer values.
+
+Paths starting with "expr/" represent expression trees:
+- Every node has "kind" (0 = Lit, 1 = Ref, 2 = Call, 3 = Clock).
+- Lit nodes carry "value" (integer).
+- Ref nodes carry a single "target:<path>.<field>" key (value 1).
+- Call nodes carry "op" (0 = add, 1 = sub, 2 = mul, 3 = div, 4 = min, 5 = max, 6 = lerp) and child nodes at paths parent-path/i for i = 0..arity.
+
+Output only the raw JSON object.`
+          },
+          {
+            role: "user",
+             content: `Archetype: ${brief.archetype}\nDescription: ${brief.description}\nConstraints: ${brief.budget.maxComponents} components max.\nPropose the new document state.`
+          }
+        ],
+        temperature: 0.0,
+        max_tokens: 4096
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`API error (${model}): ${response.statusText}`);
+    }
+
+    const result = (await response.json()) as { choices?: ReadonlyArray<{ message?: { content?: string } }> };
+    const content = result.choices?.[0]?.message?.content;
+    if (!content) {
+      throw new Error(`Empty completion from ${model}`);
+    }
+
+    try {
+      targetState = JSON.parse(cleanJsonResponse(content)) as State;
+    } catch (err: unknown) {
+      const detail = err instanceof Error ? err.message : typeof err === 'string' ? err : String(err);
+      throw new Error(`Failed to parse ${model} response as JSON: ${detail}\nResponse: ${content}`, { cause: err });
+    }
+  }
+
+  const partialOp = diffStates({}, targetState);
   return hashOp(partialOp);
 }
