@@ -186,6 +186,7 @@ function initState(): WorkspaceState {
     reads: false,
     monochrome: true,
     theme: 'dark',
+    zoom: 0,
   };
 }
 
@@ -409,15 +410,24 @@ function toolbarForPage(page: PageKind): HTMLElement {
   const center = el('div', 'bar center');
   
   const zoomOut = btn('ctl cmd', 'Zoom Out', glyph('ZoomOut'));
-  on(zoomOut, 'click', fitFrames);
+  on(zoomOut, 'click', () => {
+    const next = transition(ws, { kind: 'zoom', delta: -0.2 });
+    if (next) { ws = next; fitFrames(); }
+  });
   center.appendChild(zoomOut);
   
   const zoomIn = btn('ctl cmd', 'Zoom In', glyph('ZoomIn'));
-  on(zoomIn, 'click', fitFrames);
+  on(zoomIn, 'click', () => {
+    const next = transition(ws, { kind: 'zoom', delta: 0.2 });
+    if (next) { ws = next; fitFrames(); }
+  });
   center.appendChild(zoomIn);
   
   const fit = btn('ctl cmd', 'Fit', glyph('Fit'));
-  on(fit, 'click', fitFrames);
+  on(fit, 'click', () => {
+    const next = transition(ws, { kind: 'zoom', reset: true });
+    if (next) { ws = next; fitFrames(); }
+  });
   center.appendChild(fit);
   
   const rulers = btn('ctl cmd', 'Rulers', glyph('Rulers'));
@@ -1358,7 +1368,8 @@ function fitFrames(): void {
     const availH = stage.clientHeight - labelH;
     if (availW <= 0 || availH <= 0) continue;
 
-    const scale = Math.min(1, Math.min(availW / frameW, availH / frameH));
+    const fitScale = Math.min(1, Math.min(availW / frameW, availH / frameH));
+    const scale = Math.max(0.1, fitScale * (1 + (ws.zoom || 0)));
     const newW = Math.max(160, Math.round(frameW * scale));
     const newH = Math.max(240, Math.round(frameH * scale));
 
@@ -1730,9 +1741,18 @@ function executeCommand(id: CommandId): void {
       render();
     },
     play: togglePlay,
-    'zoom.in': fitFrames,
-    'zoom.out': fitFrames,
-    fit: fitFrames,
+    'zoom.in': () => {
+      const next = transition(ws, { kind: 'zoom', delta: 0.2 });
+      if (next) { ws = next; fitFrames(); }
+    },
+    'zoom.out': () => {
+      const next = transition(ws, { kind: 'zoom', delta: -0.2 });
+      if (next) { ws = next; fitFrames(); }
+    },
+    fit: () => {
+      const next = transition(ws, { kind: 'zoom', reset: true });
+      if (next) { ws = next; fitFrames(); }
+    },
     rulers: () => {
       const next = transition(ws, { kind: 'toggle', name: 'rules' });
       if (next === null) return;

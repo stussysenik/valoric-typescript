@@ -30,6 +30,7 @@ function fresh(): WorkspaceState {
     reads: false,
     monochrome: false,
     theme: 'dark',
+    zoom: 0,
   });
 }
 

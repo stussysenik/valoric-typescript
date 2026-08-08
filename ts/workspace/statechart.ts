@@ -28,6 +28,7 @@ export interface WorkspaceState {
   reads: boolean;
   monochrome: boolean;
   theme: 'dark' | 'light';
+  zoom: number;
 }
 
 export type PanelSide = 0 | 1;
@@ -40,7 +41,8 @@ export type ShellEvent =
   | { readonly kind: 'panel'; readonly page: PageKind; readonly side: PanelSide; readonly to: PanelState }
   | { readonly kind: 'toggle'; readonly name: ViewToggle }
   | { readonly kind: 'history'; readonly on: boolean }
-  | { readonly kind: 'frame'; readonly frame: string };
+  | { readonly kind: 'frame'; readonly frame: string }
+  | { readonly kind: 'zoom'; readonly delta?: number; readonly reset?: boolean };
 
 const PAGES: readonly PageKind[] = ['design', 'logic', 'motion'];
 
@@ -68,6 +70,7 @@ export function dup(s: WorkspaceState): WorkspaceState {
     reads: s.reads,
     monochrome: s.monochrome,
     theme: s.theme,
+    zoom: s.zoom,
   };
 }
 
@@ -118,6 +121,14 @@ export function transition(state: WorkspaceState, event: ShellEvent): WorkspaceS
     case 'frame': {
       if (event.frame.length === 0) return null;
       next.frame = event.frame;
+      return next;
+    }
+    case 'zoom': {
+      if (event.reset) {
+        next.zoom = 0;
+      } else {
+        next.zoom = Math.max(-0.8, Math.min(4.0, next.zoom + (event.delta ?? 0)));
+      }
       return next;
     }
     default:

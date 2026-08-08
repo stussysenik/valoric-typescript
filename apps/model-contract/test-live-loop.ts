@@ -20,7 +20,11 @@ import { memoryPersistIo } from '../../ts/persist.ts';
 import { unpackPublishArtifact } from '../../ts/publish.ts';
 import { runModelLoop, type LoopInput } from './live-loop.ts';
 import { QUALITY_DOCUMENT } from './quality.ts';
+import type { AppPlan } from './plan.ts';
+import type { Provider } from './provider.ts';
 import {
+  ARTIFACT_REGION_MISSING,
+  BRIEF_UNPLANNED,
   MODEL_APPROVAL_NEVER,
   MODEL_BUDGET_EXHAUSTED,
   MODEL_DEADLINE_PASSED,
@@ -31,7 +35,8 @@ import {
   PROVIDER_DOWN,
   REPAIR_EXHAUSTED,
 } from './refusals.ts';
-import { BEHAVIOR, BEHAVIOR_BAD, BEHAVIOR_SCOPE, BRIEF, CONTENT, DESIGN, ORDER, STRUCTURE, stagedProvider } from './tape.ts';
+
+import { BEHAVIOR, BEHAVIOR_BAD, BEHAVIOR_SCOPE, BRIEF, CONTENT, DESIGN, LANDING_PLAN, ORDER, STRUCTURE, stagedProvider } from './tape.ts';
 import type { WorkOrder } from './work-order.ts';
 
 function ticker(): () => number {
@@ -76,6 +81,9 @@ test('model loop: one brief walks all five sessions and publishes deterministica
   assert.ok(report.stages.every((s) => s.accepted), 'every stage accepts');
   assert.equal(report.publishDeterministic, true, 'publish is deterministic');
   assert.equal(report.reopenFolds, true, 'reopen folds to the published state');
+  assert.ok(report.plan !== null, 'the structure session produced a plan');
+  assert.equal(report.plan!.actions[0]!.name, 'place-order', 'the plan names the primary action');
+  assert.ok(report.returnToReview.evidence.some((line) => line.includes('application plan')), 'the run records the plan in evidence');
   assert.ok(report.artifact !== null, 'an artifact exists');
   const unpacked = unpackPublishArtifact(report.artifact!);
   assert.ok(statesEqual(foldEvents(unpacked.log), report.state), 'the artifact reopens to the folded state');
@@ -85,6 +93,66 @@ test('model loop: one brief walks all five sessions and publishes deterministica
   assert.ok(report.cost.costUsd > 0, 'the run bills its tokens');
   assert.ok(report.repairTicks !== null && report.repairTicks >= 1, 'the bad behavior packet repaired within the measured budget');
   assert.equal(report.repairIsCheaperThanManual, true, 'repair beats the manual baseline');
+});
+
+test('model loop: the plan threads into every request and report; every packet echoes the same plan', async () => {
+  await initWasm();
+  const seen: (AppPlan | null)[] = [];
+  const planTracking: Provider = {
+    propose: (request) => {
+      seen.push(request.plan);
+      if (request.stage === 'structure') return JSON.stringify({ ...STRUCTURE, plan: request.plan ?? LANDING_PLAN });
+      return JSON.stringify({ ...STRUCTURE, plan: request.plan });
+    },
+  };
+  const tape = stagedProvider({ first: BEHAVIOR_BAD, repair: BEHAVIOR, refusals: 1 });
+  const report = await runModelLoop(input({ provider: planTracking.provider }));
+  assert.ok(report.plan !== null, 'the structure packet produces the plan');
+  assert.deepEqual(report.plan, LANDING_PLAN, 'the report carries the same plan the structure produced');
+  assert.equal(seen[0], null, 'the structure request arrives unplanned');
+  assert.ok(seen.slice(1).every((p) => p !== null && p.regions.length === 3), 'every later request receives the same threaded plan');
+  assert.equal(seen.length, 5, 'every stage request carries the threaded plan field');
+
+  const withPlan = await runModelLoop(input({ provider: tape.provider }));
+  assert.ok(withPlan.plan !== null, 'the tape structure packet produces the plan');
+  assert.deepEqual(withPlan.plan, LANDING_PLAN, 'the report carries the same plan the tape produced');
+});
+
+test('model loop: an unplanned structure packet refuses brief_unplanned and repairs', async () => {
+  await initWasm();
+  let structureCalls = 0;
+  const unplanned: Provider = {
+    propose: (request) => {
+      if (request.stage === 'structure') {
+        structureCalls += 1;
+        return JSON.stringify({ ...STRUCTURE, plan: null });
+      }
+      return JSON.stringify({ ...STRUCTURE, plan: request.plan });
+    },
+  };
+  const report = await runModelLoop(input({ provider: unplanned }));
+  assert.ok(report.refusals.some((r) => r.refusal.rule === BRIEF_UNPLANNED && r.refusal.path === 'plan'), 'the unplanned structure refuses by name');
+  assert.ok(structureCalls >= 2, 'the repair loop asks again');
+  assert.equal(report.artifact, null, 'nothing publishes without a plan');
+});
+
+test('model loop: a fold that misses a planned region refuses artifact_region_missing before any artifact byte', async () => {
+  await initWasm();
+  const phantom: Provider = {
+    propose: (request) => {
+      if (request.stage === 'structure') {
+        return JSON.stringify({
+          ...STRUCTURE,
+          plan: { ...LANDING_PLAN, regions: [...LANDING_PLAN.regions, { name: 'footer', path: 'footer', responsibility: 'the footer' }] },
+        });
+      }
+      return JSON.stringify({ ...CONTENT, plan: request.plan });
+    },
+  };
+  const report = await runModelLoop(input({ provider: phantom }));
+  assert.ok(report.refusals.some((r) => r.refusal.rule === ARTIFACT_REGION_MISSING && r.refusal.path === 'footer'), 'the missing region refuses by name');
+  assert.equal(report.artifact, null, 'zero artifact bytes behind a refused publish');
+  assert.equal(report.publishDeterministic, false, 'no publish ran');
 });
 
 test('model loop: an over-budget brief refuses before the provider call', async () => {
