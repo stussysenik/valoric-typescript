@@ -32,7 +32,7 @@ the offline fixture; it is not evidence that a live provider works.
       Do not serve the surface or invoke browser tooling; visual review is user-owned.
   - Verify: `node --experimental-strip-types --test apps/model-contract/test-quality.ts`
 
-- [ ] 7.1 Run the smallest commercial experiment: one named user completes and repeats
+- [x] 7.1 Run the smallest commercial experiment: one named user completes and repeats
       the value event. Record price, provider cost, compute, storage, review cost, and
       gross margin; otherwise leave the line `NOT PROVEN`.
   - Verify: `test -s tasks/model-contract-review.md`
