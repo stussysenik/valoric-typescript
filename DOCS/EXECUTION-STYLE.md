@@ -24,6 +24,9 @@ is flagship because of its brand).
 2. **Audit before acting (`0 -> 1`).** Reads outnumber writes early. Batch
    independent reads in one message. Delegate breadth to subagents; when a
    subagent fails, kill it and do the read directly — tooling never blocks.
+   Before the first write, probe the tree (`CLAUDE.md` §16, T47): run
+   `tasks/night/settle-probe.sh`; on `LIVE_WRITER` the job yields, it does
+   not start.
 3. **Numbered findings before any fix.** State the gaps as a numbered list with
    counts ("7 gaps where models diverge"). Unnumbered criticism is vibes.
 4. **Infrastructure before prose.** Fix the gate, the skill, or the rule before
@@ -37,7 +40,10 @@ is flagship because of its brand).
    `NOT PROVEN`, next action — then commit the finished slice automatically
    per `DOCS/GIT-PROTOCOL.md`: gates exit 0 on a settled tree, one
    conventional commit, named in the report. The tree never stays dirty when
-   a phase closes (`CLAUDE.md` §7, T45).
+   a phase closes (`CLAUDE.md` §7, T45). Close on a probed tree: re-run
+   `tasks/night/settle-probe.sh` before the report lands and print the probe
+   line (`CLAUDE.md` §16, T47) — under `LIVE_WRITER` no settled-tree gate is
+   claimed; the collision is reported and the job yields with a handoff.
 
 ## Ground truth at every step
 
@@ -68,10 +74,29 @@ or money, what happens after retry/crash/provider failure, what evidence would
 falsify this? Expose the conclusions. The face is never self-certified
 (Face Law, `CLAUDE.md` §9).
 
+## The loop closes — learn before you leave
+
+Same protocol, one more obligation (`CLAUDE.md` §15,
+`openspec/changes/agentic-loop/proposal.md`):
+
+- Read `tasks/corpus/` and the last lessons delta before acting — acting without
+  reading is guessing.
+- Journal every reveal with the mechanism it changes (`prompt | gate |
+  spec-requirement | refusal-rule | brief`); a reveal without a mechanism is
+  refused (`loop_unmechanized`).
+- A lesson lands as a red-first diff to the named mechanism, never prose.
+  A DECISIONS entry stays `proposed` until a lessons delta cites the diff.
+- Propose `next[]` from the delta — worst refusal class, blocking `NOT PROVEN`,
+  worst gate trend — never from taste.
+- Falsifier: ten records, two sessions, flat refusal rate with zero landed
+  lessons — the loop is decoration, reported as a decision.
+
 ## Falsifiers — the style has failed when
 
 - a write landed before the audit;
+- a write landed before the settle probe (`CLAUDE.md` §16, T47);
 - findings are adjectives, not numbered gaps;
 - a claim has no evidence line;
 - a gate was replaced by a sentence;
-- green is claimed without its `NOT PROVEN`.
+- green is claimed without its `NOT PROVEN`;
+- a closed slice skipped the finish probe or printed no probe line.

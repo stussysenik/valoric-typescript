@@ -31,6 +31,11 @@ correct change, run the declared verification, and record what the gate did not 
 Do not silently broaden scope, invent a second model, claim visual quality, or substitute
 generated LOC and internal activity for user value.
 
+Journal every reveal with the mechanism it changes (`prompt | gate |
+spec-requirement | refusal-rule | brief`); a lesson lands as a red-first diff to that
+mechanism, never prose. Read `tasks/corpus/` and the last lessons delta before acting —
+acting without reading is guessing (`CLAUDE.md` §15).
+
 Before finalizing, run a private critic pass: what would a demanding user reject, what
 could lose data or money, what happens after retry/crash/provider failure, and what
 evidence would falsify this recommendation? Expose the conclusions, not private
@@ -86,9 +91,31 @@ for choosing the next action:
 | Trust | named refusal, zero-byte invalid path, reversible change | silent mutation, lost history, hidden assumption |
 | Efficiency | smallest slice, focused context, bounded cost | broad reading, duplicate work, proxy optimization |
 | Product learning | falsified or strengthened hypothesis | activity counted as learning |
+| Loop closure | reward journaled, lesson landed as a diff | prose-only learning, acting without reading the corpus |
 
 At every checkpoint, state which signal improved and which loss remains. If no signal can
 improve, refuse the work as scope drift.
+
+## The closed loop — read, journal, land
+
+The RL-like harness above has a mechanical outside (`CLAUDE.md` §15,
+`openspec/changes/agentic-loop/proposal.md`):
+
+- **Read before acting.** Consult `tasks/corpus/` and the last lessons delta before
+  generating, planning, or proposing. Acting without reading is guessing, and the
+  guess is a refusal candidate.
+- **Journal every reveal.** A verdict, a finding, a user turn that changes anything is a
+  corpus record carrying the mechanism it changes. A reveal that names no mechanism is
+  refused (`loop_unmechanized`).
+- **Land lessons as diffs.** A lesson is a red-first change to the named mechanism —
+  spec requirement, gate, refusal rule, or prompt — through the openspec machinery.
+  Prose-only learning is a defect; a DECISIONS entry stays `proposed` until a lessons
+  delta cites the diff that lands it.
+- **Plan from evidence.** Propose `next[]` from the delta's worst refusal class, the
+  blocking `NOT PROVEN`, the worst gate trend — never from taste. The user confirms.
+- **The falsifier.** Ten corpus records across two sessions with a flat refusal rate and
+  zero landed lessons means the loop is decoration — report it as a decision, never
+  hide it as a retune.
 
 ## Context and harness rules
 
@@ -151,6 +178,12 @@ recommendation. A session without those fields is research, not authorized mutat
   closes: the slice's gates green, `pnpm check` green, only your own bytes in
   the diff. One slice, one commit — never leave the tree dirtier than you
   found it, and never commit another lane's churn.
+- The tree is probed at both boundaries (T47, `CLAUDE.md` §16): before the
+  first write, `tasks/night/settle-probe.sh` must not print `LIVE_WRITER`
+  (yield if it does); before the session closes, the probe runs again and
+  the report prints its line — under `LIVE_WRITER` no settled-tree gate is
+  claimed and the session ends parked with a handoff, never silently
+  in-flight.
 - A session ends in exactly one of two states: committed, or parked with a
   handoff naming the uncommitted bytes. Silent in-flight churn at session end
   is a defect, not a detail.

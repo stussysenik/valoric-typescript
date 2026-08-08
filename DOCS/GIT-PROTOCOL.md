@@ -19,6 +19,10 @@ commit message.
 A phase is committed only when **all** hold — and the commit is the closing
 move of every agent's work (T45), not an option:
 
+0. **The tree is probed, not assumed** (T47, `CLAUDE.md` §16):
+   `tasks/night/settle-probe.sh` exits `0 SETTLED` or `3 CLEAN` at both the
+   phase's start and its commit — the probe line names the window, and a
+   phase that opens or closes under `LIVE_WRITER` yields instead.
 1. The phase's own named gate(s) exit 0 (the `Verify:` line in `tasks.md`).
 2. `pnpm check` exits 0 (oxlint + tsc at zero).
 3. `git status` shows no tracked modifications outside the phase. If another
@@ -28,7 +32,8 @@ move of every agent's work (T45), not an option:
    its tests are wired or honestly `NOT PROVEN`.
 
 Change-closing commits also require the cumulative `./verify.sh` to exit 0 on
-the settled tree. A phase commit inside a settled window may carry an honest
+the gate-settled tree (probed-settled *and* no tracked mtime newer than the
+phase's start). A phase commit inside a settled window may carry an honest
 `NOT PROVEN` line naming what was not re-run.
 
 ## 2. The message

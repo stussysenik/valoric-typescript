@@ -17,6 +17,11 @@ That is a complete directive. The session then:
 4. Reads the change docs its dossier names. Nothing else. **The tree is not yours to
    browse** — every file outside your dossier's paths is another lane's or a shared
    surface you are not entitled to read into context.
+5. Probes the tree (`CLAUDE.md` §16, T47): `tasks/night/settle-probe.sh`. On
+   `LIVE_WRITER` the session yields without starting — a lane never starts
+   on a moving tree. The probe line opens the session's checkpoint, and the
+   same probe closes it: a slice that closes under `LIVE_WRITER` claims no
+   settled-tree gate and reports the collision.
 
 ## 2. The 150k hard cap — by construction, not by hope
 

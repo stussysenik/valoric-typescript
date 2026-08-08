@@ -183,3 +183,86 @@ immediately: short declarative sentences, the falsifiable claim up top, the
 decision and the why together, `NOT PROVEN` where unproven, the law cited by
 name (T-number, §-number). A doc that does not immediately connote the voice,
 the stakes, and the next action is a defect, not a draft.
+
+## 15. The loop closes — learning is a diff, never prose
+
+The system improves only through its own output. `DOCS/GENERATIVE-LOOP.md`
+names the flywheel; this section makes it law. The specification:
+`openspec/changes/agentic-loop/proposal.md` (Sutton, The Bitter Lesson:
+methods that learn from outcomes scale with computation; Fei-Fei Li:
+intelligence is learned by acting in an environment and observing the
+consequence — the environment here is the document + gates, queryable at
+~1ms, so rollouts are nearly free).
+
+- **The corpus is the replay buffer.** Every generation and every conversation
+  reveal is journaled in `tasks/corpus/` with its reward: gate result, named
+  refusals (rule + path), and the user's verdict. A reveal that names no
+  mechanism (`prompt | gate | spec-requirement | refusal-rule | brief`) is
+  refused (`loop_unmechanized`); a reveal that lands as prose is a defect.
+- **A lesson is a red-first diff, never a sentence.** Landing a lesson is
+  changing the named mechanism through the openspec machinery — a spec
+  requirement, a gate, a refusal rule, or a prompt. A DECISIONS entry stays
+  `proposed` until a lessons delta cites the diff that lands it. This is §8
+  made mechanical: nothing load-bearing lives in chat, and learning that
+  cannot be traced to a diff dies with the session.
+- **Act only on evidence.** A session reads `tasks/corpus/` and the last
+  lessons delta before generating, planning, or proposing (§12's weight
+  update, made mechanical). A session that acts without reading is guessing,
+  and the guess is a refusal candidate.
+- **Planning is evidence-driven.** `tasks/state.json` `next[]` is proposed
+  from the lessons delta — the refusal class firing most, the `NOT PROVEN`
+  item blocking the release chain, the gate class with the worst trend — not
+  from session taste. The user confirms the ordering.
+- **The factory eats its own output.** The factory's own surfaces are built
+  through the pipeline it governs (the golem and read docks are
+  template-registry citizens), and every generated artifact is run through
+  the gates and measured — the measurement is the observation, never the
+  description.
+- **The exponential falsifier.** After ten corpus records spanning two
+  sessions: every verdict journaled, every refusal class shrank-or-has-a-
+  landed-lesson, every lesson traceable to a diff, acceptance trend printed.
+  Flat refusal rate with zero landed lessons means the loop is decoration,
+  and that finding ships as a decision, not a retune (VISION §10 precedent).
+
+## 16. The tree is settled before a job starts and before it finishes
+
+Every job — a session, a lane slice, a night phase, a sweep — starts on a
+probed tree and finishes on a probed tree. "Settled" is a probe result,
+never a feeling (T47).
+
+**What settled means, mechanically.** `tasks/night/settle-probe.sh`
+(`settle-probe.sh [window]`, default 20s) snapshots the tracked-dirty set
+(porcelain + mtimes), waits the window, re-snapshots, and exits:
+
+- `0 SETTLED` — N tracked dirty paths, unchanged over the window (in-flight
+  work of other lanes, stable);
+- `2 LIVE_WRITER` — the dirty set or a file mtime moved during the window;
+- `3 CLEAN` — no tracked dirt at all.
+
+A tree is **probed-settled** when the probe exits 0 or 3. A tree is
+**gate-settled** when it is probed-settled *and* no tracked file mtime is
+newer than the job's start — the window alone can miss a writer firing
+every few minutes (the night-loop YIELD lesson, 2026-08-08).
+
+**The start gate.** No job writes a byte on an unprobed tree, and no job
+starts under `LIVE_WRITER`. Before the first write: run the probe. On
+`LIVE_WRITER`, the job yields — it does not start, does not take over, does
+not "wait and see" while holding paths. On `SETTLED`, the job starts but
+owns only its declared paths; the stable dirt is another lane's in-flight
+work, read-only here. The one named exception is the sweep/settle job
+itself (the stale-session guard, `DOCS/DEV-OPS.md`), which exists to
+resolve exactly this state.
+
+**The finish gate.** A job closes in three ordered acts: (1) its gates
+exit 0 or it reports honest `NOT PROVEN`; (2) its finished work is
+committed (T45) — the tree never stays dirty with the job's own finished
+bytes; (3) the probe runs again. On `CLEAN` or `SETTLED`, the job's report
+closes with the probe line (result + count). On `LIVE_WRITER`, the job
+does not claim any settled-tree gate, reports the collision by name, and
+yields with a handoff (`AGENT-REASONING.md`: a session ends committed or
+parked, never silently in-flight).
+
+**Gates, not luck.** Cumulative gates (`./verify.sh`, cumulative `pnpm
+check` claims, the night rail's push) run only on a gate-settled tree
+(T38 §1.3). A green line printed under a live writer is not evidence; it
+is a number that raced another writer's bytes.

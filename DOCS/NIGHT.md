@@ -12,7 +12,7 @@ verification cadence.
 | Layer | Where | What it does |
 |---|---|---|
 | Local launcher | `night.sh` | Budget/time-capped loop: one `opencode run` per phase, JSON cost accounting, crash-resume, settle gate, stop reasons, stale-session sweep (DEV-OPS §1: report-only unless `NIGHT_STALE_KILL=1`) |
-| Harness agent | `.opencode/agent/night.md` | The loop protocol: one slice per fresh session, gate-first, T45 commit, handoff, marker line; denies push/force/browser/subagents |
+| Harness agent | `.opencode/agent/night.md` | The loop protocol: one slice per fresh session, gate-first, T45 commit, handoff, marker line; denies push/force/browser/subagents; the first phase reads `tasks/corpus/` + the last lessons delta before proposing next (CLAUDE §15 — acting without reading is guessing) |
 | Per-model config | `.opencode/opencode.json` | `deepseek-v4-flash` context 150k / output 8k caps (the provider bills ~full window per call, so the cap is the price), chrome-devtools + sequential-thinking disabled |
 
 ## Run it
@@ -44,7 +44,9 @@ also carries the phase-start mtime anchor (the newest tracked-file mtime at
 launch), and the agent takes ONE post-load stat sample — any tracked mtime
 newer than the anchor is a live-writer refusal (`NIGHT_REFUSED: live-writer
 (mtime newer than phase start)`), not a settle. That anchor check is the
-02:5x/03:1x lesson mechanized (handoff's single next action).
+02:5x/03:1x lesson mechanized (handoff's single next action). This is the
+night instance of the universal settle law — `CLAUDE.md` §16, T47: the
+same probe and the same anchor gate every job, night or day.
 
 ## Morning report
 

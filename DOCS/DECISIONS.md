@@ -670,3 +670,69 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
   history, pushing without user review.
 - **NOT PROVEN:** whether automatic commits alone end lane collisions
   (worktree use is the complement); the remote flow stays the user's act.
+
+### T46 — proposed: the agentic loop — learning is a diff, never prose
+- **Date:** 2026-08-08
+- **Status:** `proposed`
+- **Decision:** The corpus is the replay buffer: every generation and every
+  conversation reveal is journaled in `tasks/corpus/` with its reward (gate
+  result, named refusals, user verdict) and the mechanism it changes
+  (`prompt | gate | spec-requirement | refusal-rule | brief`). A lesson lands
+  as a red-first diff to the named mechanism through the openspec machinery;
+  prose-only learning is a defect. Sessions read the corpus and the lessons
+  delta before acting; `next[]` is proposed from the delta, not from taste.
+  The factory builds its own surfaces through the pipeline it governs.
+- **Specified in:** `openspec/changes/agentic-loop/proposal.md`; embedded in
+  `CLAUDE.md` §15, `CODEX.md`, `GEMINI.md`, and the harness docs.
+- **Why:** an open loop whose learning is narrative starts every session as
+  smart as the last one. Sutton, The Bitter Lesson: methods that learn from
+  outcomes scale with computation. Fei-Fei Li: intelligence is learned by
+  acting in an environment and observing the consequence — the environment
+  here is the document + gates, queryable at ~1ms, so rollouts are nearly
+  free.
+- **Falsifier:** ten corpus records across two sessions with a flat refusal
+  rate and zero landed lessons means the loop is decoration; that finding
+  ships as a decision, not a retune.
+- **NOT PROVEN:** that the loop improves per-session throughput (measured
+  only after N cycles); that `userVerdict` will be filled (the user's act);
+  that evidence-driven planning beats writer-taste ordering; the whole
+  flywheel — corpus, delta, rollout, planning policy are all new.
+
+### T47 — agreed: the tree is settled before a job starts and before it finishes
+
+- **Date:** 2026-08-08
+- **Status:** `agreed` — user-promoted in session ("make sure to always
+  settle the tree before starting a job or finishing it... make sure
+  there's a clear rule").
+- **Decision:** Every job — a session, a lane slice, a night phase, a
+  sweep — starts on a probed tree and finishes on a probed tree. Settled
+  is a probe result, never a feeling: `tasks/night/settle-probe.sh`
+  (snapshot porcelain + mtimes, wait the window, re-snapshot) exits
+  `0 SETTLED` (dirty set stable over the window), `2 LIVE_WRITER`
+  (moved), or `3 CLEAN`. **Start gate:** no job writes on an unprobed
+  tree and none starts under `LIVE_WRITER` — yield instead; on `SETTLED`
+  a job owns only its declared paths, the stable dirt being another
+  lane's in-flight work. The sweep/settle job itself is the named
+  exception. **Finish gate:** gates green or honest `NOT PROVEN` →
+  commit the finished work (T45) → re-probe; the report closes with the
+  probe line; on `LIVE_WRITER` the job claims no settled-tree gate,
+  reports the collision, and yields with a handoff. Cumulative gates
+  (`./verify.sh`, cumulative checks, the night push rail) run only on a
+  gate-settled tree — probed-settled *and* no tracked mtime newer than
+  the job's start (the night-loop YIELD lesson universalized).
+- **Why:** "on a settled tree" was law (T38, T45) but undefined — the
+  only probe lived in the night rig, so regular sessions started and
+  closed on unmeasured trees, and green lines raced live writers (the
+  03:30 close, the 15:0x army FINDINGs). The probe exists; the law
+  didn't call it.
+- **Specified in:** `CLAUDE.md` §16; mirrored in `DOCS/EXECUTION-STYLE.md`
+  (moves 2 and 6 + falsifiers), `DOCS/AGENT-REASONING.md` (git discipline),
+  `tasks/swarm/PROTOCOL.md` (session open/close), `DOCS/GIT-PROTOCOL.md`
+  (T45's settled tree is the probe), `DOCS/NIGHT.md` (already the night
+  pre-flight; now law §16).
+- **Refused:** starting under a live writer, claiming a settled-tree gate
+  without the probe line, committing another lane's in-flight churn
+  (T45), a "settled" verdict from prose instead of the script.
+- **NOT PROVEN:** that the probe alone ends collisions (worktree use
+  remains the complement, per T38/T45); the remote flow stays the
+  user's act.
