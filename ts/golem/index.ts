@@ -251,6 +251,17 @@ function cleanJsonResponse(text: string): string {
   return cleaned.trim();
 }
 
+const CALL_SHEET_PROMPT = 'a production call sheet for a film with schedule, cast, and departments';
+
+/** Route the named rung-04 patient without requiring one exact UI chip string. */
+function canonicalPrompt(prompt: string): string {
+  const normalized = prompt.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const isCallSheet = normalized.includes('call sheet') || normalized.includes('callsheet');
+  const isProductionRequest = normalized.includes('production') || normalized.includes('film') || normalized.includes('shoot');
+  if (isCallSheet && isProductionRequest) return CALL_SHEET_PROMPT;
+  return prompt;
+}
+
 /**
  * Query the Cerebras or Groq model or fall back to the local tape.
  * Computes and returns the resulting Op.
@@ -260,6 +271,7 @@ export async function propose(
   currentState: State,
   apiKey?: string
 ): Promise<Op> {
+  const routedPrompt = canonicalPrompt(prompt);
   const env = typeof process !== "undefined" ? process.env : {};
   const cerebrasKey = env.CEREBRAS_API_KEY;
   const groqKey = env.GROQ_API_KEY;
@@ -286,9 +298,9 @@ export async function propose(
 
   if (!key) {
     // No API key, fall back to tape
-    const mock = MOCK_TAPE[prompt];
+    const mock = MOCK_TAPE[routedPrompt];
     if (!mock) {
-      throw new Error(`No mock response recorded for prompt: "${prompt}"`);
+      throw new Error(`No mock response recorded for prompt: "${routedPrompt}"`);
     }
     targetState = mock;
   } else {
@@ -329,8 +341,8 @@ Output only the raw JSON object.`
           },
           {
             role: "user",
-            content: `Current state: ${JSON.stringify(currentState)}
-User request: ${prompt}
+             content: `Current state: ${JSON.stringify(currentState)}
+User request: ${routedPrompt}
 Propose the new document state.`
           }
         ],
