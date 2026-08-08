@@ -9,14 +9,14 @@ planning).
 
 ## 1. The proposal and the lanes
 
-- [ ] 1.1 `proposal.md` ships: the strongest objection (the flywheel in
+- [x] 1.1 `proposal.md` ships: the strongest objection (the flywheel in
       GENERATIVE-LOOP.md is not built — zero corpus outcomes, reveals
       land as prose), the why (Sutton's Bitter Lesson + Fei-Fei Li's
       interaction over static data), what it refuses (no gradient RL, no
       LLM judging LLMs, no prose-only learnings, no automatic promotion),
       open questions with draft answers, and what closes it.
   - Verify: `bash -lc 'test -f openspec/changes/agentic-loop/proposal.md && grep -q "loop_unmechanized" openspec/changes/agentic-loop/proposal.md && grep -q "userVerdict" openspec/changes/agentic-loop/proposal.md && grep -q "NOT PROVEN" openspec/changes/agentic-loop/proposal.md'`
-- [ ] 1.2 **Gate:** each lane spec below names its refusals and its
+- [x] 1.2 **Gate:** each lane spec below names its refusals and its
       round-trip gate clauses, so the lane can write a red-first test
       before any code lands.
   - Verify: `bash -lc 'for f in openspec/changes/agentic-loop/specs/*/spec.md; do grep -q "round trip" "$f" || exit 1; grep -q "Refusal" "$f" || exit 1; done'`

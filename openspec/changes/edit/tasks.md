@@ -142,7 +142,7 @@ touches `verify.sh` (PM-01's file), `tasks/state.json`,
 
 ## 9. The wiring lane (one agent, shell.ts)
 
-- [ ] 9.1 `shell.ts` mounts the seven edit modules: direct-manipulation
+- [x] 9.1 `shell.ts` mounts the seven edit modules: direct-manipulation
       pointers, the inspector's editable fields, the layers row actions, the
       graph editor, the timeline editor, the scrubber/speed controls, and the
       ⌘Z/⇧⌘Z chords — each import names the lane's module, nothing re-derived.
