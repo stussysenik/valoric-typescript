@@ -100,7 +100,7 @@ planning).
 
 ## 6. The fold (the durable register's act, after user confirmation)
 
-- [ ] 6.1 The user-confirmed ordering is folded into `tasks/state.json`
+- [x] 6.1 The user-confirmed ordering is folded into `tasks/state.json`
       `next[]` by the durable register (lane 10), and the delta's
       citation names the diff. Until then the ordering is a proposal.
   - Verify: `test -f tasks/state.json && grep -q "agentic-loop" tasks/state.json` — the fold itself is the user's act (law §9); this command proves the record landed, never that the user confirmed
