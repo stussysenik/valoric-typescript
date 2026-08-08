@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# apps/rung-14/build.sh — the venue-14 build: emit the host page from the
+# imported STEP fixture, bundle the host with esbuild, and lay the wasm next
+# to the bundle. The viewport visual verdict stays NOT PROVEN (user gates).
+set -euo pipefail
+cd "$(dirname "$0")"
+
+node --experimental-strip-types emit.ts
+
+"$PWD/../../node_modules/esbuild/bin/esbuild" \
+  --bundle main.tsx \
+  --outfile=dist/app.js \
+  --loader:.tsx=tsx \
+  --loader:.jsx=jsx \
+  --jsx=automatic \
+  --format=esm \
+  --platform=browser
+
+cp ../../core/pkg-web/valoric_core_bg.wasm dist/valoric_core_bg.wasm
+
+echo "built dist/ (app.js, index.html, data.json, valoric_core_bg.wasm)"

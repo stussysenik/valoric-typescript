@@ -92,7 +92,10 @@ proves it on disk.
   deterministic target-blind emit, gate-green 4.1–4.6; OpenFL-on-HTML5 run and the
   visual verdict NOT PROVEN — user gates; Haxe → Lua/Unreal `NOT BUILT`, ladder wins);
   Apple lane via App Intents (the farm's hands inside the OS); commerce lane of
-  rendered, unreal-class sites; CAD/BIM viewports for architects and engineers.
+  rendered, unreal-class sites (venue 15 built — the site is the preview, pack-law
+  publish 15.1–15.6 gate-green; WebGPU rendering verdict and the visual verdict NOT
+  PROVEN — user gates; real storefront corpora NOT PROVEN); CAD/BIM viewports for
+  architects and engineers.
 - **Every output is a function call:** artifacts are typed contracts with versioned
   signatures — callable by agents, lanes, and users; the farm's tools speak MCP.
 

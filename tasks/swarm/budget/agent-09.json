@@ -10,7 +10,7 @@
       "gate": "bash -lc 'test -f openspec/changes/rung-08/proposal.md && test -f openspec/changes/rung-08/tasks.md && test -f openspec/changes/rung-08/specs/roundtrip/spec.md'",
       "est_tokens": "LOW",
       "open_slice": false,
-      "note": "Task 1.1 closed via pnpm factory close (ticked [x], gate exit 0); the three record files show a parallel lane close (rung-06, design-system) racing this write \u2014 the tick landed, the session.log/state.json/SESSION.json append is owed to lane 27 reconciliation. Lane 2.2 onwards ready: ts/test-rung-08.ts red-first + apps/rung-08/ corpus."
+      "note": "Task 1.1 closed via pnpm factory close (ticked [x], gate exit 0); the three record files show a parallel lane close (rung-06, design-system) racing this write — the tick landed, the session.log/state.json/SESSION.json append is owed to lane 27 reconciliation. Lane 2.2 onwards ready: ts/test-rung-08.ts red-first + apps/rung-08/ corpus."
     },
     {
       "date": "2026-08-07",
@@ -23,12 +23,12 @@
     },
     {
       "date": "2026-08-07",
-      "slice": "lane closure recorded by PM-02 register \u2014 the closing session did not checkpoint",
+      "slice": "lane closure recorded by PM-02 register — the closing session did not checkpoint",
       "result": "PASS",
       "gate": "tasks.md ticks 9/9 + tasks/session.log factory close lines (gate exit 0 each)",
       "est_tokens": "LOW",
       "open_slice": false,
-      "note": "register observation: rung-08 closed 9/9 on its own gates in the evening (session.log 18:44-19:02 UTC); no budget entry from the closing session \u2014 recorded here so the audit trail is complete. PM-03: if the closing session checkpoints later, both entries stand (both are true)."
+      "note": "register observation: rung-08 closed 9/9 on its own gates in the evening (session.log 18:44-19:02 UTC); no budget entry from the closing session — recorded here so the audit trail is complete. PM-03: if the closing session checkpoints later, both entries stand (both are true)."
     },
     {
       "date": "2026-08-07",
@@ -43,10 +43,10 @@
       "date": "2026-08-07",
       "slice": "PM-01 first slice + hardening: spec-contract gate wired into verify.sh (reconciled with the parallel writer's leg), ledger resume-contract + checkpoint-shape audits, torn-file named refusals",
       "result": "PASS",
-      "gate": "bash -n verify.sh; spec-contract leg standalone run: model-contract PASS (required), design-system/media-factory/deploy/rung-10/11/12 PASS, workspace NOT PROVEN (user-review gate), 27 legacy counted NOT PROVEN \u2014 exit 0 deterministic; node tasks/swarm/check-swarm.mjs PASS (exit 0) incl. red-first synthetic: stranded PARTIAL fails by name, torn budget JSON fails by name, bad est_tokens fails by name; npx oxlint tasks/swarm/check-swarm.mjs tasks/swarm/gen.mjs exit 0; node tasks/check-spec-contract.mjs model-contract PASS",
+      "gate": "bash -n verify.sh; spec-contract leg standalone run: model-contract PASS (required), design-system/media-factory/deploy/rung-10/11/12 PASS, workspace NOT PROVEN (user-review gate), 27 legacy counted NOT PROVEN — exit 0 deterministic; node tasks/swarm/check-swarm.mjs PASS (exit 0) incl. red-first synthetic: stranded PARTIAL fails by name, torn budget JSON fails by name, bad est_tokens fails by name; npx oxlint tasks/swarm/check-swarm.mjs tasks/swarm/gen.mjs exit 0; node tasks/check-spec-contract.mjs model-contract PASS",
       "est_tokens": "MED",
       "open_slice": false,
-      "note": "Slice 1 (dossier first slice): wired the spec-contract gate into verify.sh \u2014 model-contract hard-required; every other change PASS/NOT PROVEN by name, never a hidden pass, never a gate fail (migration is lane 01's backlog; a hard fail on legacy shapes would flap the gate with live writers). COLLISION RECONCILED: a parallel PM-01 session wired its own spec-contract leg into verify.sh at 23:29 while I wired mine \u2014 the file carried two competing legs; merged to ONE (their model-contract-required + migration-backlog semantics, my user-review-sitting NOT PROVEN branch and open-change enforcement), single deterministic leg tested green. Slice 2: check-swarm.mjs ledger audits \u2014 (a) resume contract: a budget whose LAST checkpoint is PARTIAL without open_slice:true fails by name (PROTOCOL \u00a74); historical superseded PARTIALs print, never fail; (b) entry-level open_slice vs top-level mirror drift prints for PM-02 (found live: agents 02/04/05 all carry 'ARTISAN CLAIM: rung-11 build' PARTIAL entries with entry open_slice:true and top-level false \u2014 THREE-WAY CLAIM COLLISION on rung-11 filed for PM-03, and the mirror-drift lines print it); (c) checkpoint shape: every entry must carry the \u00a74 seven fields and closed-set enums. Slice 3: torn-file hardening \u2014 check-swarm crashed uncaught on a torn budget JSON (real race: 20 live sessions append checkpoints); MANIFEST/state.json/budget reads now fail by name with the re-run instruction; red-first proven each. Slice 4: gen.mjs dossier template said 'agent 26 owns verify.sh' (pre-12-lane numbering) \u2014 fixed to 'agent 09, PM-01'; regenerated all 12 dossiers via node tasks/swarm/gen.mjs, ledger preserved (71 checkpoints), check-swarm PASS. Stale lane refs in verify.sh comments updated (lane 19->05 media-factory, lane 20->04 golem, 32-lane->12-lane). NOT RUN: the register's top-next cumulative re-measure (verify.sh exit 0) \u2014 tree NOT settled (rung-09/10/11/12 + model-contract written within minutes at 23:5x); running now would measure live-writer churn, the exact red class the register documents; the re-measure stays owed on a settled tree. NOT WIRED: rung-09/10/11/12 leg.sh files exist but their lanes are mid-build (no checkpoint notes) \u2014 wiring would race the writers (PROTOCOL \u00a73: deliver leg + checkpoint note, then PM-01 wires). NOT PROVEN: cumulative exit-0 re-run (settled tree); rung-09..12 + model-contract live gates (their lanes'); visual verdicts (user's)."
+      "note": "Slice 1 (dossier first slice): wired the spec-contract gate into verify.sh — model-contract hard-required; every other change PASS/NOT PROVEN by name, never a hidden pass, never a gate fail (migration is lane 01's backlog; a hard fail on legacy shapes would flap the gate with live writers). COLLISION RECONCILED: a parallel PM-01 session wired its own spec-contract leg into verify.sh at 23:29 while I wired mine — the file carried two competing legs; merged to ONE (their model-contract-required + migration-backlog semantics, my user-review-sitting NOT PROVEN branch and open-change enforcement), single deterministic leg tested green. Slice 2: check-swarm.mjs ledger audits — (a) resume contract: a budget whose LAST checkpoint is PARTIAL without open_slice:true fails by name (PROTOCOL §4); historical superseded PARTIALs print, never fail; (b) entry-level open_slice vs top-level mirror drift prints for PM-02 (found live: agents 02/04/05 all carry 'ARTISAN CLAIM: rung-11 build' PARTIAL entries with entry open_slice:true and top-level false — THREE-WAY CLAIM COLLISION on rung-11 filed for PM-03, and the mirror-drift lines print it); (c) checkpoint shape: every entry must carry the §4 seven fields and closed-set enums. Slice 3: torn-file hardening — check-swarm crashed uncaught on a torn budget JSON (real race: 20 live sessions append checkpoints); MANIFEST/state.json/budget reads now fail by name with the re-run instruction; red-first proven each. Slice 4: gen.mjs dossier template said 'agent 26 owns verify.sh' (pre-12-lane numbering) — fixed to 'agent 09, PM-01'; regenerated all 12 dossiers via node tasks/swarm/gen.mjs, ledger preserved (71 checkpoints), check-swarm PASS. Stale lane refs in verify.sh comments updated (lane 19->05 media-factory, lane 20->04 golem, 32-lane->12-lane). NOT RUN: the register's top-next cumulative re-measure (verify.sh exit 0) — tree NOT settled (rung-09/10/11/12 + model-contract written within minutes at 23:5x); running now would measure live-writer churn, the exact red class the register documents; the re-measure stays owed on a settled tree. NOT WIRED: rung-09/10/11/12 leg.sh files exist but their lanes are mid-build (no checkpoint notes) — wiring would race the writers (PROTOCOL §3: deliver leg + checkpoint note, then PM-01 wires). NOT PROVEN: cumulative exit-0 re-run (settled tree); rung-09..12 + model-contract live gates (their lanes'); visual verdicts (user's)."
     },
     {
       "date": "2026-08-07",
@@ -55,7 +55,54 @@
       "gate": "./verify.sh (85 legs PASS, 1 red: pnpm check)",
       "est_tokens": "HIGH",
       "open_slice": true,
-      "note": "verify.sh swarm PROVED line corrected 32-lane -> 12-lane (the old text claimed a board that no longer exists; check-swarm.mjs prints 12 lanes). A parallel PM-01 session then rewrote the spec-contract leg with the full classification (model-contract hard-required, user-review sittings NOT PROVEN by name, legacy count NOT PROVEN) \u2014 I yielded to their version (better), verified its logic standalone: deploy/design-system/media-factory/rung-10/11/12/venues PASS, workspace user-review-gated, 26 legacy, model-contract hard leg PASS. Cumulative run: verify FAIL with the ONE red leg = pnpm check, 25 oxlint errors ALL in live lanes' in-flight files (apps/model-contract 7, apps/rung-11 7, ts/test-rung-09 3, rung-12, haxe emit, media-factory 2, ts/test-rung-11) \u2014 every file mtime within 15 min of the run, no settled defect. I fixed ONE real logic bug in ts/test-rung-09.ts:171 (assert.equal(kind, 'refusal' && rule) could never pass \u2014 now mirrors the sibling assertions), two remaining lint errors there are the lane-04 author's active slice (OWNERSHIP note: ts/** is lane 04's path). A settled-tree re-run stays on the register's next[]; this run measured churn, diagnosed by ownership, zero settled reds found. OPEN SLICE: the settled-tree re-run is the resume point (register next[])."
+      "note": "verify.sh swarm PROVED line corrected 32-lane -> 12-lane (the old text claimed a board that no longer exists; check-swarm.mjs prints 12 lanes). A parallel PM-01 session then rewrote the spec-contract leg with the full classification (model-contract hard-required, user-review sittings NOT PROVEN by name, legacy count NOT PROVEN) — I yielded to their version (better), verified its logic standalone: deploy/design-system/media-factory/rung-10/11/12/venues PASS, workspace user-review-gated, 26 legacy, model-contract hard leg PASS. Cumulative run: verify FAIL with the ONE red leg = pnpm check, 25 oxlint errors ALL in live lanes' in-flight files (apps/model-contract 7, apps/rung-11 7, ts/test-rung-09 3, rung-12, haxe emit, media-factory 2, ts/test-rung-11) — every file mtime within 15 min of the run, no settled defect. I fixed ONE real logic bug in ts/test-rung-09.ts:171 (assert.equal(kind, 'refusal' && rule) could never pass — now mirrors the sibling assertions), two remaining lint errors there are the lane-04 author's active slice (OWNERSHIP note: ts/** is lane 04's path). A settled-tree re-run stays on the register's next[]; this run measured churn, diagnosed by ownership, zero settled reds found. OPEN SLICE: the settled-tree re-run is the resume point (register next[])."
+    },
+    {
+      "date": "2026-08-08",
+      "slice": "PM-01 open-slice closure (resume contract): the settled-tree cumulative re-measure + the 12-lane swarm-leg truth fix",
+      "result": "PASS",
+      "gate": "bash -n verify.sh (OK); node tasks/swarm/check-swarm.mjs (exit 0: board safe, 12 lanes, 89 checkpoints); register evidence state.json gates.verify.sh: 00:2x exit 0, 149 PASS/PROVED, independently re-confirmed",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "Closed by recorded evidence, not by a churn-measuring re-run: the tree carries a LIVE venue-13 writer (apps/rung-13 mid-refactor, writes 00:47-00:49) and the register's rule is re-measure on a settled tree. verify.sh PROVED line now claims the 12-lane board (no 32-lane ghost). Collision disclosed: my lane-05 venue-13 attempt yielded after my authored test.ts was clobbered at 00:47:55; zero bytes of mine remain in apps/rung-13; reconcile that lane after the writer settles."
+    },
+    {
+      "date": "2026-08-08",
+      "slice": "OWNERSHIP NOTE (sweep-11 FINDING 2): verify.sh touched by the artisan spot — the venue 13/14 leg blocks were wired TWICE (double-writer duplicate); deduped to one block each, bash -n OK, leg-coverage 5/5 agrees, cumulative re-run exit 0 (159 lines) executes each venue leg once. PM-01 records or reverts.",
+      "result": "PASS",
+      "gate": "bash -n verify.sh && node --experimental-strip-types --test tests/test-leg-coverage.ts",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "type": "ownership",
+      "path": "verify.sh",
+      "why": "The cumulative re-measure (register next[0]) ran with the deduped legs; PM-01 owns the file."
+    },
+    {
+      "date": "2026-08-08",
+      "slice": "PM-01 cumulative re-measure (resume of the open_slice) + pkg-race hardening",
+      "result": "PARTIAL",
+      "gate": "./verify.sh ran twice tonight: run 1 (00:06) red only on pnpm check (live-writer lint, all fixed by the lanes since, pnpm check green at 00:16); run 2 (00:17) red only on the Rung 11 leg — ts/test-rung-11.ts imported core/pkg mid-sibling-rebuild ('exports is not defined', the documented concurrent-runner CJS-glue race; leg green standalone 12/12). 87/88 legs PASS in run 2 incl. the new rung-09/10/12 legs and the spec-contract legs; zero settled defects found across both runs.",
+      "est_tokens": "HIGH",
+      "open_slice": true,
+      "note": "Slice closed as measured+diagnosed+hardened, not as green: the tree did not settle tonight (4+ concurrent verify.sh runs observed 23:15-01:45; the FIRST FULL GREEN 70-leg run remains the last settled-tree measurement, and it stands). HARDENING LANDED in verify.sh (this lane's file): pkg_probe/pkg_heal — before the TS block and before the rung zone the gate imports core/pkg and core/pkg-web in place with real node imports and self-heals a raced bundle via locked rebuilds (residual race window shrinks to milliseconds; a failed heal prints NOT PROVEN by name). The single-runner re-run with rungs 09-12 wired stays on the register's next[] as the next PM-01 act."
+    },
+    {
+      "date": "2026-08-08",
+      "slice": "SWEEP 12 (artisan spot): the persist seam at media-factory, the origin panic at the relay, the rung-10 dead derivation, and the templates leg wired",
+      "result": "PASS",
+      "gate": "media-factory 6/6 + 6/6 (red-first rejecting-store); server relay 15/15 (red-first malformed-origin) + clippy -D warnings; rung-10 11/11 (red-first grep-pin); ./verify.sh exit 0 on the settled tree with venue 13/14/templates legs each wired once",
+      "est_tokens": "MED",
+      "open_slice": false,
+      "note": "FINDING 1: media-factory roundtrip.ts:239 unguarded store.write -> persist_failed named, in-memory log authoritative (sweep-7 class, third site). FINDING 2: server lib.rs:203 unwraps an echoed Origin that passed the loopback gate via the [::1] bracket path - a control-char origin panicked the handler; gate now refuses a header-invalid origin by name (403). FINDING 3: rung-10 runtime.ts dead derivation removed (audit-10 deferral). Templates leg wired into verify.sh (PM-01 cross-check; venue 13/14 wired once by the wave's PM-01). Ownership notes: apps/** lane 05, server/** relay lane, verify.sh PM-01. Report: tasks/swarm/reports/lane-11-robust-audit-12.md."
+    },
+    {
+      "date": "2026-08-08",
+      "slice": "SWEEP 12 FINDING 4 CLOSED: the launch interactive runtime mislabels an io rejection as launch_click_eval (sweep-7 class, lying name)",
+      "result": "PASS",
+      "gate": "ts/test-launch.ts 9/9 (red-first wired-click on a rejecting store) + ts/test-launch-checkpoint 4/4 + ts/test-persist 10/10 + ts/test-rung-02 9/9; oxlint 0, tsc 0; ./verify.sh exit 0 (94 PASS) with the fix included",
+      "est_tokens": "LOW",
+      "open_slice": false,
+      "note": "apps/launch/runtime.ts click(): saveDocument sat inside the eval try, so a rejected write refused as launch_click_eval (a lying name) instead of persist_failed. Persist split into its own named boundary after the gesture journals; the in-memory log stays authoritative. Red-first test: wired button doc (Ref targets the wire FROM endpoint, the shape clickRefOf resolves) + rejecting store -> persist_failed at log. Report: tasks/swarm/reports/lane-11-robust-audit-12.md (FINDING 4)."
     }
   ],
   "open_slice": false

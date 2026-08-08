@@ -4,33 +4,35 @@
 
 /* CSS Custom Properties from ds/valoric.css */
 :root {
-  /* Colors */
-  --amber-10: #FFF8E6;
-  --amber-20: #FFEFC4;
+  /* Colors - DESIGN.md dark-first closed token set */
+  --amber-10: #2A2000;
+  --amber-20: #3D2E00;
   --amber-40: #FFD666;
   --amber-60: #E8A200;
   --amber-70: #7A5600;
-  --blue-10: #EDF5FF;
-  --blue-20: #DCEBFF;
-  --blue-40: #7FC0FF;
-  --blue-60: #0D82F5;
-  --blue-70: #0A66C2;
-  --blue-80: #084C91;
-  --elev-1: 0 1px 2px rgba(0,0,0,0.06);
-  --elev-2: 0 2px 6px rgba(0,0,0,0.08);
-  --elev-3: 0 8px 24px rgba(0,0,0,0.12);
-  --elev-hard: 4px 4px 0 0 #141414;
-  --focus-ring: 0 0 0 1px #FFFFFF, 0 0 0 3px #7FC0FF;
-  --green-10: #EAF8F0;
-  --green-20: #D6F1E2;
+  --blue-10: #12182B;
+  --blue-20: #1A2440;
+  --blue-40: #7192FF;
+  --blue-60: #5C7CFF;
+  --blue-70: #4665E0;
+  --blue-80: #344DB3;
+  --elev-1: 0 1px 2px rgba(0,0,0,0.3);
+  --elev-2: 0 2px 6px rgba(0,0,0,0.4);
+  --elev-3: 0 8px 24px rgba(0,0,0,0.5);
+  --elev-hard: 4px 4px 0 0 #0E0E10;
+  --focus-ring: 0 0 0 1px #EDEDF0, 0 0 0 3px #5C7CFF;
+  --green-10: #0D2418;
+  --green-20: #133B26;
   --green-60: #14AE5C;
   --green-70: #0E7A41;
-  --grid-dot: #DCDCDC;
+  --grid-dot: #2C2C35;
+  --glass-bg: rgba(14, 14, 16, 0.75);
+  --glass-bg-soft: rgba(20, 20, 23, 0.6);
   --hairline-w: 1px;
-  --ink-100: #141414;
-  --ink-30: #BDBDBD;
-  --ink-50: #8C8C8C;
-  --ink-70: #575757;
+  --ink-100: #EDEDF0;
+  --ink-30: #3A3A45;
+  --ink-50: #63636E;
+  --ink-70: #9A9AA6;
   --measure-full: none;
   --measure-narrow: 34rem;
   --measure-text: 44rem;
@@ -39,19 +41,19 @@
   --motion-ease: cubic-bezier(0.3,0.7,0.4,1);
   --motion-fast: 80ms;
   --motion-slow: 240ms;
-  --paper-0: #FFFFFF;
-  --paper-10: #FCFCFC;
-  --paper-20: #F5F5F5;
-  --paper-30: #EBEBEB;
-  --paper-40: #E0E0E0;
-  --paper-50: #CFCFCF;
+  --paper-0: #0E0E10;
+  --paper-10: #141417;
+  --paper-20: #17171C;
+  --paper-30: #1F1F26;
+  --paper-40: #2C2C35;
+  --paper-50: #3A3A45;
   --radius-full: 999px;
   --radius-l: 6px;
   --radius-m: 4px;
   --radius-s: 2px;
-  --red-10: #FDECEB;
+  --red-10: #2C1414;
   --red-40: #F4A9A4;
-  --red-60: #E5484D;
+  --red-60: #FF5C5C;
   --red-70: #A82A2E;
   
   /* Semantic colors */
@@ -67,7 +69,7 @@
   --semantic-refusal-soft: var(--red-10);
   --semantic-refusal: var(--red-60);
   --semantic-surface-desk: var(--paper-20);
-  --semantic-surface-raised: var(--paper-0);
+  --semantic-surface-raised: var(--paper-30);
   --semantic-text-muted: var(--ink-50);
   --semantic-text-primary: var(--ink-100);
   --semantic-text-secondary: var(--ink-70);
@@ -167,6 +169,49 @@
   :root { --hairline-w: 0.5px; }
 }
 
+/* Light Mode Overrides */
+body.light-mode {
+  --amber-10: #FFF9E6;
+  --amber-20: #FFECB3;
+  --amber-40: #FFD666;
+  --amber-60: #E8A200;
+  --amber-70: #B27B00;
+  --blue-10: #EEF2FF;
+  --blue-20: #DDE5FF;
+  --blue-40: #7192FF;
+  --blue-60: #5C7CFF;
+  --blue-70: #4665E0;
+  --blue-80: #2C4299;
+  --elev-1: 0 1px 2px rgba(0,0,0,0.1);
+  --elev-2: 0 2px 6px rgba(0,0,0,0.15);
+  --elev-3: 0 8px 24px rgba(0,0,0,0.2);
+  --elev-hard: 4px 4px 0 0 #FFFFFF;
+  --focus-ring: 0 0 0 1px #111118, 0 0 0 3px #5C7CFF;
+  --green-10: #E6F7ED;
+  --green-20: #C2EDD3;
+  --green-60: #14AE5C;
+  --green-70: #0E7A41;
+  --grid-dot: #E5E5E8;
+  --glass-bg: rgba(255, 255, 255, 0.75);
+  --glass-bg-soft: rgba(240, 240, 242, 0.6);
+  --ink-100: #111118;
+  --ink-30: #C2C2CC;
+  --ink-50: #8E8E99;
+  --ink-70: #575766;
+  --paper-0: #FFFFFF;
+  --paper-10: #F7F7F8;
+  --paper-20: #F0F0F2;
+  --paper-30: #E5E5E8;
+  --paper-40: #D4D4D9;
+  --paper-50: #C2C2CC;
+  --red-10: #FCE8E8;
+  --red-40: #F4A9A4;
+  --red-60: #E53935;
+  --red-70: #B71C1C;
+  --wb-bezel-phone-color: #E5E5E8;
+  --wb-bezel-tablet-color: #D4D4D9;
+}
+
 /* ===========================================================================
    Reset
    =========================================================================== */
@@ -230,9 +275,12 @@ html, body {
   display: flex;
   align-items: center;
   height: var(--wb-toolbar);
-  background: var(--paper-0);
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   border-bottom: 1px solid var(--paper-40);
   user-select: none;
+  z-index: 100;
 }
 
 .top.design { height: var(--wb-page-design-toolbar); }
@@ -244,16 +292,24 @@ html, body {
   align-items: center;
   gap: var(--space-inline);
   height: 100%;
-  padding: 0 var(--wb-margin-panel);
 }
 
 .bar.left {
-  flex: 1;
+  flex: 1 1 0%;
+  justify-content: flex-start;
   overflow: hidden;
 }
 
+.bar.center {
+  flex: 0 0 auto;
+  justify-content: center;
+  gap: var(--space-inline);
+}
+
 .bar.right {
-  flex: none;
+  flex: 1 1 0%;
+  justify-content: flex-end;
+  overflow: hidden;
 }
 
 .name {
@@ -300,6 +356,7 @@ html, body {
 
 .ctl:active {
   background: var(--paper-30);
+  transform: scale(0.95);
 }
 
 .ctl[aria-pressed="true"] {
@@ -388,10 +445,12 @@ html, body {
 .pane {
   display: flex;
   flex-direction: column;
-  background: var(--paper-0);
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   border-right: 1px solid var(--paper-40);
   overflow: hidden;
-  transition: none;
+  transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .pane.r {
@@ -409,7 +468,7 @@ html, body {
   gap: var(--space-inline);
   height: var(--wb-panel-title-row);
   padding: 0 var(--wb-margin-panel);
-  background: var(--paper-10);
+  background: var(--glass-bg-soft);
   border-bottom: 1px solid var(--paper-40);
   user-select: none;
 }
@@ -540,17 +599,14 @@ html, body {
 
 .frame.phone {
   aspect-ratio: 375 / 812;
-  height: auto !important;
 }
 
 .frame.tablet {
   aspect-ratio: 834 / 1194;
-  height: auto !important;
 }
 
 .frame.desktop {
   aspect-ratio: 1440 / 900;
-  height: auto !important;
 }
 
 .frame::before {
@@ -586,9 +642,9 @@ html, body {
 }
 
 /* Device-specific bezel styles */
-.frame[style*="#141414"] { background: #000; }
-.frame[style*="#8C8C8C"] { background: #f5f5f5; }
-.frame[style*="#CFCFCF"] { background: #fff; }
+.frame[style*="#141414"] { background: var(--paper-0); }
+.frame[style*="#8C8C8C"] { background: var(--paper-10); }
+.frame[style*="#CFCFCF"] { background: var(--paper-20); }
 
 /* ===========================================================================
    Timeline
@@ -740,10 +796,13 @@ html, body {
   display: flex;
   align-items: center;
   height: var(--wb-rail);
-  background: var(--paper-0);
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   border-top: 1px solid var(--paper-40);
   position: relative;
   user-select: none;
+  z-index: 100;
 }
 
 #rail.icons {
@@ -773,6 +832,11 @@ html, body {
 .tab:hover {
   background: var(--paper-20);
   color: var(--ink-100);
+}
+
+.tab:active {
+  transform: scale(0.95);
+  background: var(--paper-30);
 }
 
 .tab[aria-selected="true"] {
@@ -1831,4 +1895,53 @@ canvas.wiring-mode {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* ===========================================================================
+   Premium Enhancements & Monochrome Mode
+   =========================================================================== */
+
+/* Glassmorphism */
+.pane, .top, #rail, .timeline, .pt, .tl-header {
+  background: rgba(14, 14, 16, 0.75) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Micro-animations */
+.ctl {
+  transition: background-color var(--motion-fast) var(--motion-ease),
+              color var(--motion-fast) var(--motion-ease),
+              transform var(--motion-fast) var(--motion-ease) !important;
+}
+.ctl:hover {
+  transform: translateY(-1px) scale(1.02);
+}
+.ctl:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.pane {
+  transition: width var(--motion-base) var(--motion-ease), height var(--motion-base) var(--motion-ease);
+}
+
+/* Monochrome Mode (Essentialism) */
+body.monochrome-mode #workspace {
+  filter: grayscale(1) contrast(1.05);
+}
+
+body.monochrome-mode {
+  --blue-40: #a0a0a0;
+  --blue-60: #888888;
+  --blue-70: #777777;
+  --blue-80: #555555;
+  --green-60: #888888;
+  --amber-60: #999999;
+  --red-60: #777777;
+}
+
+body.monochrome-mode .frame {
+  box-shadow: var(--elev-3);
+  border-color: #333 !important;
 }

@@ -13,6 +13,7 @@
 
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { initWasm, foldEvents } from '../../ts/canvas/binding.ts';
 import { validateState } from '../../ts/index.ts';
 import { memoryPersistIo } from '../../ts/persist.ts';
@@ -27,9 +28,10 @@ import {
   MODEL_SCOPE_REFUSAL,
   MODEL_STAGE_ORDER,
   MODEL_WORK_ORDER_INCOMPLETE,
+  PROVIDER_DOWN,
   REPAIR_EXHAUSTED,
 } from './refusals.ts';
-import { BEHAVIOR, BEHAVIOR_BAD, BEHAVIOR_SCOPE, BRIEF, DESIGN, ORDER, stagedProvider } from './tape.ts';
+import { BEHAVIOR, BEHAVIOR_BAD, BEHAVIOR_SCOPE, BRIEF, CONTENT, DESIGN, ORDER, STRUCTURE, stagedProvider } from './tape.ts';
 import type { WorkOrder } from './work-order.ts';
 
 function ticker(): () => number {
@@ -201,4 +203,71 @@ test('model loop: the store holds exactly the canonical log after the run', asyn
   assert.equal(await store.read(), report.log, 'the store holds the canonical log alone');
   assert.equal(foldEvents(report.log) !== null, true, 'the stored log folds');
   assert.equal(report.log.includes('golem'), true, 'the model journals as the golem writer');
+});
+
+test('model loop: a provider that rejects (network, 500) stops with provider_down, never an unhandled rejection', async () => {
+  await initWasm();
+  const down = { propose: async (): Promise<string> => { throw new Error('upstream 503'); } };
+  const report = await runModelLoop(input({ provider: down }));
+  assert.ok(report.refusals.some((r) => r.refusal.rule === PROVIDER_DOWN && r.refusal.path === 'provider'), 'the provider failure refuses by name');
+  assert.ok(report.refusals.some((r) => r.reason.includes('upstream 503')), 'the provider message is recorded in the reason, never as the rule');
+  assert.equal(report.log, '', 'zero bytes journaled');
+  assert.equal(report.artifact, null, 'nothing publishes');
+  assert.ok(report.returnToReview.unresolved.some((l) => l.includes(PROVIDER_DOWN)), 'the failure is unresolved');
+  assert.equal(
+    report.returnToReview.nextAction,
+    `stop: ${PROVIDER_DOWN} — the provider rejected the call; the document is untouched, retry the run when the provider is back`,
+    'the next action stops the run, it does not spend the repair budget',
+  );
+});
+
+test('model loop: a provider that throws a non-Error still refuses provider_down, never an uncaught throw', async () => {
+  await initWasm();
+  const down = { propose: async (): Promise<string> => { throw 'connection dropped'; } };
+  const report = await runModelLoop(input({ provider: down }));
+  assert.ok(report.refusals.some((r) => r.refusal.rule === PROVIDER_DOWN && r.refusal.path === 'provider'), 'the non-Error throw refuses by name');
+  assert.equal(report.log, '', 'zero bytes journaled');
+});
+
+test('model loop: a preflight provider rejection refuses provider_down with the accepted prefix intact', async () => {
+  await initWasm();
+  const byStage = { structure: STRUCTURE, content: CONTENT, design: DESIGN, behavior: BEHAVIOR };
+  const preflightDown = {
+    propose: async (request: { readonly stage: string }): Promise<string> => {
+      if (request.stage === 'publish-preflight') throw new Error('gateway timeout');
+      const packet = byStage[request.stage as keyof typeof byStage];
+      if (packet === undefined) throw new Error(`unexpected stage ${request.stage}`);
+      return JSON.stringify(packet);
+    },
+  };
+  const report = await runModelLoop(input({ provider: preflightDown }));
+  assert.ok(report.refusals.some((r) => r.refusal.rule === PROVIDER_DOWN && r.refusal.path === 'provider'), 'the preflight failure refuses by name');
+  assert.equal(report.artifact, null, 'nothing publishes');
+  assert.ok(report.log.includes('hours'), 'the accepted prefix stays in the log');
+});
+
+test('model loop: a store that rejects the final write names persist_failed and the report returns with the log authoritative', async () => {
+  await initWasm();
+  let settled = '';
+  const failingStore = {
+    read: async () => settled,
+    write: async (_contents: string): Promise<void> => {
+      throw new Error('quota exceeded');
+    },
+  };
+  const report = await runModelLoop(input({ store: failingStore }));
+  assert.ok(report.refusals.some((r) => r.refusal.rule === 'persist_failed' && r.refusal.path === 'log'), 'the store rejection refuses by name');
+  assert.ok(report.log.includes('golem'), 'the in-memory log stays authoritative in the report');
+  assert.equal(await failingStore.read(), '', 'the store keeps its last settled snapshot');
+  assert.equal(
+    report.returnToReview.nextAction,
+    'stop: persist_failed — the store rejected the write; the log is in this report, retry at the next settle point',
+    'the next action names the retry at the next settle point',
+  );
+});
+
+test('model loop: the pack seam maps through the shared rule helper and no fabricated rule name exists in the loop', () => {
+  const src = readFileSync(new URL('./live-loop.ts', import.meta.url), 'utf8');
+  assert.ok(src.includes('publishRefusalRule('), 'the loop maps the pack throw through the shared rule helper (FINDING-2 class)');
+  assert.ok(!src.includes("'invalid_op'"), 'no fabricated refusal name exists in the loop (refusals.ts is the one source of truth)');
 });

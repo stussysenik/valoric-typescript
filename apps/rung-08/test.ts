@@ -166,7 +166,8 @@ test('rung08: a corrupt complete log line at boot refuses by name — boot never
   }
   assert.equal(threw, null, 'boot must not throw on a corrupt complete line');
   assert.ok(result !== null);
-  assert.deepEqual(result.refusal, { rule: 'corrupt_log_line', path: '' } as Refusal, 'the parse class refuses by the FORMAT §1 name');
+  assert.equal(result.refusal.rule, 'corrupt_log_line', 'the parse class refuses by the FORMAT §1 name');
+  assert.match(result.refusal.path, /byte/, 'the refusal carries the byte offset the strict parse computed');
   assert.deepEqual(result.runtime.read(), {}, 'the runtime boots on an empty log — the corrupt document is never folded');
   assert.equal(await io.read(), corrupt, 'the corrupt bytes are never touched, never truncated, never overwritten');
   result.runtime.free();
@@ -187,4 +188,41 @@ test('rung08: the ramen-shop corpus prompt accepts as a layout app; prose never 
   assert.ok(CORPUS.includes(COUNTER), 'the corpus ships the counter prompt');
   assert.ok(CORPUS.includes(RAMEN), 'the corpus ships the shop prompt');
   engine.free();
+});
+
+test('rung08: an io rejection at the persist seam is named persist_failed, never an unhandled throw; the next act retries (sweep-7 FINDING 1 class)', async () => {
+  // The flaky store: writes 1 and 3 land, write 2 rejects — a disk-full
+  // class failure on the persist seam. undo() must not throw out of the
+  // seam (the host calls `void undo()` — an unhandled rejection is the
+  // class sweep 7 closed), the in-memory log stays authoritative, the
+  // store keeps the last settled snapshot, and the next act retries.
+  let writes = 0;
+  let stored = '';
+  const flaky: PersistIo = {
+    read: async () => stored,
+    write: async (contents) => {
+      writes += 1;
+      if (writes === 2) throw new Error('disk full');
+      stored = contents;
+    },
+  };
+  const engine = new LogEngine();
+  const outcome = await proposeApp(COUNTER);
+  assert.ok(outcome.accepted && outcome.op !== null);
+  acceptProposal(engine, outcome.op, 10);
+  await saveDocument(flaky, canonicalizeLog(engine.events()));
+  engine.free();
+  const { runtime } = await Rung08Runtime.boot(flaky);
+  const bytesBefore = runtime.events();
+  assert.equal(runtime.persistRefusal(), null, 'the seed persist succeeded');
+
+  await runtime.undo();
+  assert.equal(runtime.persistRefusal()!.rule, 'persist_failed', 'the rejected persist is named');
+  assert.notEqual(runtime.events(), bytesBefore, 'the in-memory log stays authoritative — the undo gesture is not lost');
+  assert.ok(!stored.includes('"w":"human"'), 'the store keeps the last settled snapshot — never a half-gesture');
+
+  assert.equal(await runtime.redo(), true, 'the redo act lands');
+  assert.equal(runtime.persistRefusal(), null, 'the next act retries and clears the refusal');
+  assert.ok(stored.length > 0, 'the retried persist wrote the store');
+  runtime.free();
 });

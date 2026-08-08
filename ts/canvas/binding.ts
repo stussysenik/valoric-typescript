@@ -82,9 +82,13 @@ export function validateOpAgainstState(state: State, op: Op): Refusal | null {
   try {
     wasm.validate_op_against_state(JSON.stringify(state), JSON.stringify(op));
     return null;
-  } catch (err: any) {
+  } catch (err: unknown) {
+    // The core throws a string (a JSON refusal) or a real error; anything
+    // else is rethrown — the rule is never parsed from an untyped shape.
+    const message = err instanceof Error ? err.message : typeof err === 'string' ? err : null;
+    if (message === null) throw err;
     try {
-      return JSON.parse(err.message || err) as Refusal;
+      return JSON.parse(message) as Refusal;
     } catch {
       throw err;
     }
@@ -136,6 +140,26 @@ export class RefusalError extends Error {
   }
 }
 
+/** The load seam's refusal law (DOCS/FORMAT.md §1): the core throws a
+ * structured refusal (rule + byte detail) for a corrupt COMPLETE line; a
+ * RefusalError carries its own named refusal; any other thrown value — a
+ * raw string, a drifting Error message — falls back to the caller's stable
+ * name. A raw throw is never promoted to the rule. */
+export function refusalFromThrown(err: unknown, fallback: Refusal): Refusal {
+  if (err instanceof RefusalError) return err.refusal;
+  if (typeof err === 'string') {
+    try {
+      const parsed = JSON.parse(err) as { rule?: unknown; path?: unknown };
+      if (typeof parsed.rule === 'string') {
+        return { rule: parsed.rule, path: typeof parsed.path === 'string' ? parsed.path : '' };
+      }
+    } catch {
+      // Not a structured refusal — the stable fallback holds.
+    }
+  }
+  return fallback;
+}
+
 /** The commit view: undo/redo over the version DAG, owned by the WASM core. */
 export class HistoryEngine {
   private readonly inner: wasm.HistoryEngine;
@@ -148,9 +172,11 @@ export class HistoryEngine {
     let refusal: Refusal | null = null;
     try {
       this.inner.commit(name, JSON.stringify(op));
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : typeof err === 'string' ? err : null;
+      if (message === null) throw err;
       try {
-        refusal = JSON.parse(err.message || err) as Refusal;
+        refusal = JSON.parse(message) as Refusal;
       } catch {
         throw err;
       }

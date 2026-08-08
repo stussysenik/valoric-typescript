@@ -291,8 +291,53 @@ test('rung-05: a corrupt complete LOG line at boot refuses corrupt_log_line by t
   }
   assert.equal(threw, null, 'boot must not throw on a corrupt complete line');
   assert.ok(result !== null);
-  assert.deepEqual(result.refusal, { rule: 'corrupt_log_line', path: '' } as Refusal, 'the parse class refuses by the FORMAT §1 name, never the RefusalError message');
+  assert.equal(result.refusal.rule, 'corrupt_log_line', 'the parse class refuses by the FORMAT §1 name, never the RefusalError message');
+  assert.match(result.refusal.path, /byte/, 'the refusal carries the byte offset the strict parse computed');
   assert.deepEqual(result.runtime.rows(), [], 'the runtime boots on an empty log — the corrupt document is never folded');
   assert.equal(await io.read(), corrupt, 'the corrupt bytes are never touched, never truncated, never overwritten');
   result.runtime.free();
+});
+
+test('rung-05: an io rejection at the persist seam is named persist_failed, never an unhandled throw; the next refresh retries (sweep-7 FINDING 1 class)', async () => {
+  await initWasm();
+  // The flaky store: writes 1 and 3 land, write 2 rejects — a disk-full
+  // class failure on the persist seam. refresh() must not throw out of the
+  // seam (the host calls `void refresh()` — an unhandled rejection is the
+  // class sweep 7 closed on rung-07), the in-memory log stays authoritative,
+  // the store keeps the last settled snapshot, and the next settle point
+  // retries and clears.
+  let writes = 0;
+  let stored = '';
+  const flaky: PersistIo = {
+    read: async () => stored,
+    write: async (contents) => {
+      writes += 1;
+      if (writes === 2) throw new Error('disk full');
+      stored = contents;
+    },
+  };
+  const { runtime } = await Rung05Runtime.boot(flaky, seam(storage()), async () => FIXTURE, ticker());
+  assert.equal(runtime.persistRefusal(), null, 'the seed persist succeeded');
+
+  let threw: unknown = null;
+  try {
+    await runtime.refresh();
+  } catch (err) {
+    threw = err;
+  }
+  assert.equal(threw, null, 'an io rejection never escapes refresh() as an unhandled throw');
+  const refusal = runtime.persistRefusal();
+  assert.ok(refusal !== null, 'the rejected persist is named');
+  assert.equal(refusal!.rule, 'persist_failed', 'the refusal is named');
+  assert.equal(refusal!.path, LIST_PATH, 'the refusal names the document');
+  assert.deepEqual(runtime.rows(), [
+    { name: 'apple', count: 5 },
+    { name: 'pear', count: 3 },
+  ], 'the in-memory log stays authoritative — the gesture is not lost');
+  assert.equal(stored.includes('apple'), false, 'the store keeps the last settled snapshot — never a half-gesture');
+
+  assert.equal(await runtime.refresh(), null, 'the next refresh journals');
+  assert.equal(runtime.persistRefusal(), null, 'the next settle point retries and clears the refusal');
+  assert.equal(stored.includes('apple'), true, 'the retried persist wrote the full log');
+  runtime.free();
 });

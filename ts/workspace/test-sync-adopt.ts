@@ -150,3 +150,11 @@ test('adopt: a rejecting store refuses persist_failed by name — never an unnam
   assert.equal(out.refusal.path, '', 'the refusal names the store seam');
   assert.equal(await io.read(), 'previous bytes', 'the store still holds the last settled snapshot');
 });
+
+test('adopt: the shell debug surface never casts window as any (sweep 8 P3 — CLAUDE.md §4: `as` is a defect outside a parser boundary)', () => {
+  const src = readFileSync('ts/workspace/shell.ts', 'utf8');
+  assert.ok(
+    !src.includes('(window as any)'),
+    'shell.ts casts the debug surface through `(window as unknown as Record<string, unknown>)`, never `as any`',
+  );
+});

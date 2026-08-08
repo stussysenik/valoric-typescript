@@ -5,8 +5,6 @@
 //! The bytes depend only on the state and the root path — the registry
 //! contract's per-path determinism. The emitted markup re-imports through the
 //! markup reader to the same document events (proved in ts/test-svelte-vue.ts).
-
-import { dirname, relative } from 'node:path/posix';
 import type { State } from '../../index.ts';
 import type { TargetFile } from '../registry.ts';
 
@@ -56,8 +54,26 @@ function filePath(path: string): string {
   return `${path}.svelte`;
 }
 
+function posixDirname(path: string): string {
+  const parts = path.split('/').filter(Boolean);
+  if (parts.length <= 1) return '.';
+  return parts.slice(0, -1).join('/');
+}
+
+function posixRelative(from: string, to: string): string {
+  const fromParts = from.split('/').filter(Boolean);
+  const toParts = to.split('/').filter(Boolean);
+  let same = 0;
+  while (same < fromParts.length && same < toParts.length && fromParts[same] === toParts[same]) {
+    same++;
+  }
+  const up = fromParts.length - same;
+  const relParts = Array(up).fill('..').concat(toParts.slice(same));
+  return relParts.join('/');
+}
+
 function importPath(fromPath: string, toPath: string): string {
-  const rel = relative(dirname(fromPath), toPath);
+  const rel = posixRelative(posixDirname(fromPath), toPath);
   return rel.startsWith('.') ? rel : `./${rel}`;
 }
 

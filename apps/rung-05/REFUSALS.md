@@ -12,6 +12,7 @@ the complete set this rung recognizes; nothing else is refused by name.
 | Construct | Refusal |
 |---|---|
 | The provider does not answer (offline fetch) | `rung05_fetch_failed` |
+| The store rejects the persist write (disk full, quota, io) | `persist_failed` — the in-memory log stays authoritative, the store keeps its last settled snapshot, the next settle point retries |
 | Snapshot with a mismatched schema version or shape | `resource_snapshot_version_or_shape` (seam law) |
 | A row cell of the wrong field type, or non-finite | `resource_field_type:<field>` (seam law) |
 | A row that is not a record | `resource_row_shape` (seam law) |

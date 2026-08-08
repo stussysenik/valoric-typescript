@@ -209,7 +209,7 @@ test('rung12: a corrupt complete line refuses by name and never kills the boot (
   const booted = await Rung12Runtime.boot(corrupt, () => 3);
   assert.ok(booted.refusal !== null, 'the corrupt complete line refuses by name');
   assert.equal(booted.refusal!.rule, 'corrupt_log_line', `the rule is the stable FORMAT §1 name, got: ${booted.refusal!.rule}`);
-  assert.equal(booted.refusal!.path, '', 'the refusal names the log boundary');
+  assert.match(booted.refusal!.path, /byte/, 'the byte detail rides in the refusal path (FORMAT §1 strict parse)');
   assert.equal(booted.runtime.input('move', 1, 1), null, 'the runtime still journals — the boot survived (T23)');
   booted.runtime.free();
 });

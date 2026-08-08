@@ -70,9 +70,13 @@ export function validateOpAgainstState(state: State, op: Op): Refusal | null {
   try {
     wasm.validate_op_against_state(JSON.stringify(state), JSON.stringify(op));
     return null;
-  } catch (err: any) {
+  } catch (err: unknown) {
+    // The core throws a string (a JSON refusal) or a real error; anything
+    // else is rethrown — the rule is never parsed from an untyped shape.
+    const message = err instanceof Error ? err.message : typeof err === 'string' ? err : null;
+    if (message === null) throw err;
     try {
-      return JSON.parse(err.message || err) as Refusal;
+      return JSON.parse(message) as Refusal;
     } catch {
       throw err;
     }
@@ -87,9 +91,13 @@ export function validateState(state: State): Refusal | null {
   try {
     wasm.validate_state(JSON.stringify(state));
     return null;
-  } catch (err: any) {
+  } catch (err: unknown) {
+    // The core throws a string (a JSON refusal) or a real error; anything
+    // else is rethrown — the rule is never parsed from an untyped shape.
+    const message = err instanceof Error ? err.message : typeof err === 'string' ? err : null;
+    if (message === null) throw err;
     try {
-      return JSON.parse(err.message || err) as Refusal;
+      return JSON.parse(message) as Refusal;
     } catch {
       throw err;
     }
@@ -236,9 +244,11 @@ export class HistoryEngine {
     let refusal: Refusal | null = null;
     try {
       this.inner.commit(name, JSON.stringify(op));
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : typeof err === 'string' ? err : null;
+      if (message === null) throw err;
       try {
-        refusal = JSON.parse(err.message || err) as Refusal;
+        refusal = JSON.parse(message) as Refusal;
       } catch {
         throw err;
       }

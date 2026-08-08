@@ -18,9 +18,10 @@ async function run() {
       } else {
         console.log(`  PASSED:  "${prompt}"`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       refused++;
-      console.log(`  ERROR:   "${prompt}" -> ${err.message}`);
+      const detail = err instanceof Error ? err.message : typeof err === 'string' ? err : String(err);
+      console.log(`  ERROR:   "${prompt}" -> ${detail}`);
     }
   }
 

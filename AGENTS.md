@@ -4,7 +4,9 @@ The repository law is `CLAUDE.md`. The sprint cadence is `CODEX.md`. Gemini-spec
 surface rules remain in `GEMINI.md`. All agents share the execution harness in
 `DOCS/AGENT-REASONING.md`. Git is governed by `DOCS/GIT-PROTOCOL.md` (T38): a phase
 whose gates are green on a settled tree is committed by the agent so the next agent
-starts clean; in-flight churn is never committed.
+starts clean; in-flight churn is never committed. The unattended overnight loop is
+`DOCS/NIGHT.md` (`night.sh` + `.opencode/agent/night.md`): the mechanized Ralph,
+cost-capped, one gate-green phase per fresh session, resumable any night.
 
 Before acting:
 

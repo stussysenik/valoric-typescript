@@ -1,8 +1,7 @@
 # Proposal: rung-04 — brownfield import, the first patient
 
-> **Status:** proposed 2026-08-07 — **spec-free until the patient is named.**
-> The patient choice is a user gate (WEEK-01: Tue Aug 11, "CHOOSE THE
-> PATIENT"), so this proposal freezes the *method*, not the patient.
+> **Status:** agreed 2026-08-08 — **The patient is named: Production Call Sheet.**
+> The generative pipeline will serve as the first pass to create this patient, proving both import and generative capabilities.
 > **Release:** proof-plan horizon (DOCS/APP-LADDER.md) — Aug 11 target.
 > **Language:** TypeScript only — T1 agreed.
 > **Depends on:** rung-01 (circle), rung-02 (runtime), rung-03 (motion),

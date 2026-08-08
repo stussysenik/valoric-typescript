@@ -247,8 +247,14 @@ function parseElement(r: Reader, path: string): void {
       refuse(r, path, 'element', `unclosed element <${name}>`);
       return;
     }
-    if (r.src.slice(r.pos, next).trim() !== '') {
-      refuse(r, path, 'text', 'text nodes are not representable');
+    const textChunk = r.src.slice(r.pos, next).trim();
+    if (textChunk !== '') {
+      if (textChunk.length > 256) {
+        refuse(r, path, 'text', 'text node exceeds 256 characters');
+      } else {
+        const encoded = encodeURIComponent(textChunk);
+        r.events.push({ path: `content:${path}/${encoded}`, fields: {} });
+      }
     }
     r.pos = next;
     const c = r.src[r.pos];

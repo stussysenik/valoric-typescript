@@ -252,7 +252,14 @@ export async function runJourney(input: JourneyInput): Promise<JourneyReport> {
   steps.push(step('reopen', refusal, detail));
 
   const finalLog = canonicalizeLog(engine.events());
-  await input.store.write(finalLog);
+  try {
+    await input.store.write(finalLog);
+  } catch {
+    // A rejected store write is a named refusal, never an unhandled throw
+    // (sweep 7 FINDING 1): the in-memory log stays authoritative, the store
+    // keeps its last settled snapshot, and the report carries the name.
+    steps.push(step('persist', { rule: 'persist_failed', path: 'log' }, 'the store rejected the write; the log stays in memory'));
+  }
   engine.free();
   return { steps, log: finalLog, artifact };
 }

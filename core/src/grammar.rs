@@ -120,6 +120,24 @@ fn validate_path_format(path: &str) -> Result<(), Refusal> {
             return Ok(());
         }
         return Err(Refusal::new("empty_expr_path", path));
+    } else if let Some(body) = path.strip_prefix("content:") {
+        let (node, text) = body
+            .rsplit_once('/')
+            .ok_or_else(|| Refusal::new("text_unanchored", path))?;
+        if node.is_empty() {
+            return Err(Refusal::new("text_unanchored", path));
+        }
+        if text.len() > 256 {
+            return Err(Refusal::new("text_too_long", path));
+        }
+        for c in text.chars() {
+            if c.is_control() || c.is_whitespace() || c > '\x7F' {
+                return Err(Refusal::new("text_unescaped", path));
+            }
+        }
+        if text.contains("%3C") || text.contains("%3c") || text.contains("%3E") || text.contains("%3e") {
+            return Err(Refusal::new("text_rich", path));
+        }
     }
 
     Ok(())

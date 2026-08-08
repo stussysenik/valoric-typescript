@@ -7,7 +7,7 @@
 
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { CORPUS, CORPUS_BY_ID, findBrief, type BriefCategory, type InteractionDescriptor } from './corpus.ts';
+import { CORPUS, CORPUS_BY_ID, findBrief, loadCorpusFrom, type BriefCategory, type InteractionDescriptor } from './corpus.ts';
 
 test('model corpus: exactly twenty frozen briefs, unique ids, non-empty text', () => {
   assert.equal(CORPUS.briefs.length, 20, 'the corpus holds twenty briefs');
@@ -70,4 +70,32 @@ test('model corpus: the offline fixture brief is the only one wired to a fixture
   assert.equal(findBrief('landing-06')?.id, 'landing-06', 'findBrief resolves by id');
   assert.equal(findBrief('no-such-id'), null, 'an unknown id resolves to null');
   assert.ok(Object.keys(CORPUS_BY_ID).length === CORPUS.briefs.length, 'the id index covers the corpus');
+});
+
+test('model corpus: a malformed corpus fails the load loudly by shape, never silently', () => {
+  assert.throws(() => loadCorpusFrom('not json'), /not JSON/, 'invalid JSON refuses loudly');
+  assert.throws(() => loadCorpusFrom('{"version":"v1"}'), /corpus: categories/, 'missing categories refuses loudly');
+  assert.throws(() => loadCorpusFrom(JSON.stringify({ version: 'v1', categories: ['landing'], briefs: 'nope' })), /corpus: briefs/, 'a non-array briefs refuses loudly');
+  assert.throws(
+    () => loadCorpusFrom(JSON.stringify({ version: 'v1', categories: ['landing'], briefs: [{ id: 'b1' }] })),
+    /corpus: briefs\[0\]\.category/,
+    'a brief missing a required field refuses by index and field',
+  );
+  const valid = loadCorpusFrom(
+    JSON.stringify({
+      version: 'v1',
+      categories: ['landing'],
+      briefs: [
+        {
+          id: 'b1',
+          category: 'landing',
+          brief: 'text',
+          expected: { artifactKind: 'page', primaryInteraction: { kind: 'static' } },
+          baseline: 'manual',
+        },
+      ],
+    }),
+  );
+  assert.equal(valid.briefs.length, 1, 'a well-shaped corpus loads');
+  assert.equal(valid.briefs[0]!.expected.primaryInteraction.kind, 'static', 'the interaction descriptor survives');
 });

@@ -90,6 +90,7 @@ export class Rung05Runtime {
   private readonly provider: ResourceProvider;
   private readonly now: () => number;
   private statusState: Rung05Status = 'idle';
+  private persistRefusalValue: Refusal | null = null;
 
   private constructor(
     engine: LogEngine,
@@ -187,6 +188,28 @@ export class Rung05Runtime {
     return this.statusState;
   }
 
+  /** The named persist refusal — null when the store holds the log.
+   * A rejected write is named `persist_failed` (sweep-7 FINDING 1 class):
+   * the in-memory log stays authoritative, the store keeps its last settled
+   * snapshot, and the next settle point retries. Never an unhandled throw —
+   * the host calls `void refresh()`, so a rejection would otherwise vanish
+   * as an unhandled promise rejection. */
+  public persistRefusal(): Refusal | null {
+    return this.persistRefusalValue;
+  }
+
+  /** Persist the log through the io seam. Every awaited act — refresh, undo
+   * — awaits it, so a reload after any awaited act replays the same bytes.
+   * A rejected write is named and the next persist retries. */
+  private async persist(): Promise<void> {
+    try {
+      await saveDocument(this.io, this.engine.events());
+      this.persistRefusalValue = null;
+    } catch {
+      this.persistRefusalValue = { rule: 'persist_failed', path: LIST_PATH };
+    }
+  }
+
   /** The rows, read of the document: each row is an ordinary node under the
    * list — the row's name is its path, the count is its field. The schema's
    * typed projection; a row with no count field reads zero, never throws. */
@@ -231,7 +254,7 @@ export class Rung05Runtime {
     }
     journalGesture(this.engine, op, this.now());
     this.hist.commit(op.name, op);
-    await saveDocument(this.io, this.engine.events());
+    await this.persist();
     this.statusState = 'ready';
     return null;
   }
@@ -242,7 +265,7 @@ export class Rung05Runtime {
     const op = this.hist.undo();
     if (op === null) return false;
     journalGesture(this.engine, op, this.now());
-    await saveDocument(this.io, this.engine.events());
+    await this.persist();
     this.statusState = 'idle';
     return true;
   }

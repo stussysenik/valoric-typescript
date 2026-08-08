@@ -1,4 +1,3 @@
-import { dirname, relative } from 'node:path/posix';
 import type { State } from '../../index.ts';
 import type { FlutterSourceFile } from './model.ts';
 
@@ -7,12 +6,23 @@ const STYLE_KEYS = ['left', 'top', 'width', 'height', 'x', 'y', 'w', 'h'] as con
 interface Projections {
   readonly wires: ReadonlyMap<string, readonly string[]>;
   readonly motions: ReadonlyMap<string, readonly string[]>;
+  readonly texts: ReadonlyMap<string, string>;
 }
 
 function collectProjections(state: State): Projections {
   const wires = new Map<string, string[]>();
   const motions = new Map<string, string[]>();
+  const texts = new Map<string, string>();
   for (const p of Object.keys(state).toSorted()) {
+    if (p.startsWith('content:')) {
+      const slash = p.lastIndexOf('/');
+      if (slash > 8) {
+        const nodePath = p.slice(8, slash);
+        const text = decodeURIComponent(p.slice(slash + 1));
+        texts.set(nodePath, text);
+      }
+      continue;
+    }
     const fields = state[p]!;
     if (fields['active'] !== 1) continue;
     if (p.startsWith('wire:')) {
@@ -36,7 +46,7 @@ function collectProjections(state: State): Projections {
       motions.set(targetNode, list);
     }
   }
-  return { wires, motions };
+  return { wires, motions, texts };
 }
 
 function isNode(fields: Readonly<Record<string, number>>): boolean {
@@ -76,8 +86,26 @@ function constraintArgs(layout: Readonly<Record<string, number>> | undefined): s
   return args;
 }
 
+function posixDirname(path: string): string {
+  const parts = path.split('/').filter(Boolean);
+  if (parts.length <= 1) return '.';
+  return parts.slice(0, -1).join('/');
+}
+
+function posixRelative(from: string, to: string): string {
+  const fromParts = from === '.' ? [] : from.split('/').filter(Boolean);
+  const toParts = to.split('/').filter(Boolean);
+  let same = 0;
+  while (same < fromParts.length && same < toParts.length && fromParts[same] === toParts[same]) {
+    same++;
+  }
+  const up = fromParts.length - same;
+  const relParts = Array(up).fill('..').concat(toParts.slice(same));
+  return relParts.join('/');
+}
+
 function importPath(fromPath: string, toPath: string): string {
-  const rel = relative(dirname(fromPath), toPath);
+  const rel = posixRelative(posixDirname(fromPath), toPath);
   return rel.startsWith('.') ? rel : `./${rel}`;
 }
 
@@ -111,12 +139,17 @@ function emitNode(
   const w = fields['w'] ?? fields['width'];
   const h = fields['h'] ?? fields['height'];
   const constraints = constraintArgs(state[`layout:${path}`]);
+  const text = projections.texts.get(path);
 
   let childWidget: string;
   if (kids.length === 0) {
-    childWidget = 'Container()';
+    childWidget = text !== undefined ? `Text(${JSON.stringify(text)})` : 'Container()';
   } else {
-    childWidget = `Stack(\n          children: [\n            ${kids.map((child) => `const ${componentName(child)}()`).join(',\n            ')},\n          ],\n        )`;
+    const stackKids = [
+      ...(text !== undefined ? [`const Text(${JSON.stringify(text)})`] : []),
+      ...kids.map((child) => `const ${componentName(child)}()`)
+    ];
+    childWidget = `Stack(\n          children: [\n            ${stackKids.join(',\n            ')},\n          ],\n        )`;
   }
 
   let body: string;
@@ -128,7 +161,7 @@ function emitNode(
     if (constraints.length > 0) {
       containerArgs.push(`constraints: BoxConstraints(${constraints.join(', ')})`);
     }
-    if (kids.length > 0) containerArgs.push(`child: ${childWidget}`);
+    if (kids.length > 0 || text !== undefined) containerArgs.push(`child: ${childWidget}`);
     
     body = `class ${name} extends StatelessWidget {\n  const ${name}({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n${commentBlock}\n    return Container(\n      ${containerArgs.join(',\n      ')}\n    );\n  }\n}\n`;
   } else {
@@ -141,7 +174,7 @@ function emitNode(
       if (typeof w === 'number') posArgs.push(`width: ${w}.0`);
       if (typeof h === 'number') posArgs.push(`height: ${h}.0`);
       
-       const child = `Container(${kids.length > 0 ? `child: ${childWidget}` : ''})`;
+       const child = `Container(${kids.length > 0 || text !== undefined ? `child: ${childWidget}` : ''})`;
        const constrained = constraints.length > 0
          ? `ConstrainedBox(constraints: BoxConstraints(${constraints.join(', ')}), child: ${child})`
          : child;
@@ -150,7 +183,7 @@ function emitNode(
       
       body = `class ${name} extends StatelessWidget {\n  const ${name}({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n${commentBlock}\n    return Positioned(\n      ${posArgs.join(',\n      ')}\n    );\n  }\n}\n`;
     } else {
-       const child = `Container(${kids.length > 0 ? `child: ${childWidget}` : ''})`;
+       const child = `Container(${kids.length > 0 || text !== undefined ? `child: ${childWidget}` : ''})`;
        const constrained = constraints.length > 0
          ? `ConstrainedBox(constraints: BoxConstraints(${constraints.join(', ')}), child: ${child})`
          : child;

@@ -19,7 +19,7 @@ export const FROZEN_PROMPTS = [
   "a dog grooming page with a list of services and a booking phone number",
   "a tutoring page with rates for three subjects and a short intro",
   "a band page with the tour dates and a link to the record",
-  "a food truck page with today's menu and where it is parked",
+  "a production call sheet for a film with schedule, cast, and departments",
   "a yoga studio page with the class schedule and a drop-in price",
   "a tattoo studio page with the artists, their styles, and the deposit",
   "a plant shop page with six plants in a grid and their prices",
@@ -90,10 +90,69 @@ export const MOCK_TAPE: Record<string, State> = {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "tour_dates": 5 }
   },
-  "a food truck page with today's menu and where it is parked": {
-    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
-    "shop": { "tag": 0, "menu_items": 3 }
+  "a production call sheet for a film with schedule, cast, and departments": {
+  "meta/version": {
+    "major": 0,
+    "minor": 1,
+    "patch": 0
   },
+  "meta/template/call-sheet": {
+    "rung": 4
+  },
+  "theme:active": {
+    "active": 0,
+    "color:bg": 921104,
+    "color:accent": 6061311,
+    "type:display": 28
+  },
+  "sheet": {
+    "tag": 4,
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 800
+  },
+  "sheet/header": {
+    "tag": 5,
+    "x": 24,
+    "y": 24,
+    "w": 592,
+    "h": 64
+  },
+  "content:sheet/header/Production%20Call%20Sheet": {},
+  "sheet/schedule": {
+    "tag": 3,
+    "x": 24,
+    "y": 112,
+    "w": 592,
+    "h": 200
+  },
+  "content:sheet/schedule/08%3A00%20-%20Crew%20Call%20%7C%2009%3A00%20-%20Rehearsal": {},
+  "sheet/cast": {
+    "tag": 3,
+    "x": 24,
+    "y": 340,
+    "w": 284,
+    "h": 200
+  },
+  "content:sheet/cast/Cast%20List%3A%20LEAD%2C%20SUPPORTING%2C%20EXTRAS": {},
+  "sheet/deps": {
+    "tag": 3,
+    "x": 332,
+    "y": 340,
+    "w": 284,
+    "h": 200
+  },
+  "content:sheet/deps/Departments%3A%20Art%2C%20Camera%2C%20Wardrobe%2C%20Lighting": {},
+  "sheet/footer": {
+    "tag": 6,
+    "x": 24,
+    "y": 570,
+    "w": 592,
+    "h": 64
+  },
+  "content:sheet/footer/Status%3A%20APPROVED%20-%20DO%20NOT%20EDIT": {}
+},
   "a yoga studio page with the class schedule and a drop-in price": {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "classes": 4 }
@@ -125,6 +184,7 @@ export const MOCK_TAPE: Record<string, State> = {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "movies": 3 }
   },
+
   "a weather dashboard page showing the current temperature and a button to refresh": {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "temp": 22 }
@@ -283,7 +343,7 @@ Propose the new document state.`
       throw new Error(`API error (${model}): ${response.statusText}`);
     }
 
-    const result = await response.json() as any;
+    const result = (await response.json()) as { choices?: ReadonlyArray<{ message?: { content?: string } }> };
     const content = result.choices?.[0]?.message?.content;
     if (!content) {
       throw new Error(`Empty completion from ${model}`);
@@ -291,8 +351,9 @@ Propose the new document state.`
 
   try {
     targetState = JSON.parse(cleanJsonResponse(content)) as State;
-  } catch (err: any) {
-    throw new Error(`Failed to parse ${model} response as JSON: ${err.message}\nResponse: ${content}`, { cause: err });
+  } catch (err: unknown) {
+    const detail = err instanceof Error ? err.message : typeof err === 'string' ? err : String(err);
+    throw new Error(`Failed to parse ${model} response as JSON: ${detail}\nResponse: ${content}`, { cause: err });
   }
   }
 

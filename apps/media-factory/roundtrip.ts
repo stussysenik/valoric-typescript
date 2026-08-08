@@ -236,7 +236,17 @@ export async function runMediaRoundTrip(input: MediaRoundTripInput): Promise<Med
     venueStatus[venue] = 'NOT BUILT';
   }
 
-  await input.store.write(log);
+  try {
+    await input.store.write(log);
+  } catch {
+    // A rejected store write is a named refusal, never an unhandled
+    // rejection (the sweep-7 persist class, closed at rung-07 and the
+    // shell): the in-memory log stays authoritative — the report carries
+    // it — and the refusal lands in provenance so the caller sees the
+    // failure by name (disk full, quota, io) and retries at the next
+    // settle point.
+    refusals.push({ rule: 'persist_failed', path: 'log' });
+  }
   return {
     refusal: checkpoint.refusal,
     refusals,

@@ -13,6 +13,7 @@ import {
   coalesceEvents,
   foldEvents,
   initWasm,
+  refusalFromThrown,
   type State,
 } from './binding.ts';
 import { drawScene } from './painter.ts';
@@ -838,8 +839,10 @@ function loadFromContent(content: string) {
   try {
     canonical = canonicalizeLog(content);
   } catch (err) {
-    const rule = typeof err === 'string' && err !== '' ? err : 'corrupt_log_line';
-    activeRefusal = { rule, path: '' };
+    // The core refuses a corrupt complete line by name with a byte offset
+    // (FORMAT §1): the structured refusal is rendered as-is; a raw throw
+    // never becomes the rule (the load law, refusalFromThrown).
+    activeRefusal = refusalFromThrown(err, { rule: 'corrupt_log_line', path: '' });
     render();
     return;
   }
@@ -873,8 +876,8 @@ async function init() {
   let historyEngine = new HistoryEngine();
   
   // Set global references
-  (window as any).log = logEngine;
-  (window as any).hist = historyEngine;
+  (window as unknown as Record<string, unknown>).log = logEngine;
+  (window as unknown as Record<string, unknown>).hist = historyEngine;
   
   log = logEngine;
   hist = historyEngine;

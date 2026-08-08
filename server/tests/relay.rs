@@ -234,6 +234,16 @@ fn unknown_route_is_named() {
 }
 
 #[test]
+fn a_malformed_loopback_origin_refuses_by_name_never_panics() {
+    let (store, _) = temp_store();
+    for bad in ["http://[::1]\u{1}bad", "http://localhost:8080\u{1}x"] {
+        let res = handle(&store, "OPTIONS", "/v0/sync/p-any", &headers(&[("origin", bad)]), b"");
+        assert_eq!(res.code, 403, "origin {bad:?} refuses by name, never panics");
+        assert!(res.body.contains("not loopback"), "origin {bad:?}");
+    }
+}
+
+#[test]
 fn bind_law_and_origin_host_are_pure() {
     assert!(bind_law("127.0.0.1").is_ok());
     assert!(bind_law("localhost").is_ok());

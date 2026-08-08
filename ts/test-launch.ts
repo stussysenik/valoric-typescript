@@ -19,6 +19,7 @@ import { validateState, type State } from './index.ts';
 import { runJourney, type JourneyInput, type JourneyReport } from './launch.ts';
 import { memoryPersistIo, type PersistIo } from './persist.ts';
 import { unpackPublishArtifact } from './publish.ts';
+import { LogEngine } from './canvas/binding.ts';
 import { LaunchRuntime } from '../apps/launch/runtime.ts';
 
 const COUNTER = 'a counter with one button that adds one';
@@ -166,8 +167,72 @@ test('launch: a corrupt complete log line at boot refuses by name — boot never
   }
   assert.equal(threw, null, 'boot must not throw on a corrupt complete line');
   assert.ok(result !== null);
-  assert.deepEqual(result.refusal, { rule: 'corrupt_log_line', path: '' } as Refusal, 'the parse class refuses by the FORMAT §1 name, not the unreachable boot_corrupt_log');
+  assert.ok(result.refusal !== null, 'the boot refusal is named');
+  assert.equal(result.refusal.rule, 'corrupt_log_line', 'the parse class refuses by the FORMAT §1 name, not the unreachable boot_corrupt_log');
+  assert.match(result.refusal.path, /byte/, 'the refusal carries the byte offset the strict parse computed');
   assert.deepEqual(result.runtime.read(), {}, 'the runtime boots on an empty log — the corrupt document is never folded');
   assert.equal(await io.read(), corrupt, 'the corrupt bytes are never touched, never truncated, never overwritten');
   result.runtime.free();
+});
+
+test('launch: a rejected store write refuses by name — persist_failed, never an unhandled throw (sweep 7 FINDING 1)', async () => {
+  await initWasm();
+  const flaky: PersistIo = {
+    read: async () => '',
+    write: async () => {
+      throw new Error('disk full');
+    },
+  };
+  const report = await runJourney({
+    projectId: 'j-persist',
+    source: { kind: 'prompt', text: COUNTER },
+    target: 'react',
+    store: flaky,
+    clock: ticker(),
+  });
+  const persist = report.steps.at(-1)!;
+  assert.equal(persist.name, 'persist', 'the write refusal is a named step');
+  assert.deepEqual(persist.refusal, { rule: 'persist_failed', path: 'log' } as Refusal, 'the refusal names the failed write');
+  assert.equal(persist.proven, false, 'the refused write proves nothing');
+  assert.equal(report.log.trim() !== '', true, 'the in-memory log stays authoritative');
+});
+
+test('launch: a rejected store write on the interactive click refuses persist_failed — never the eval name (sweep-7 class, launch runtime)', async () => {
+  await initWasm();
+  // A wired button whose click expression references the wire's FROM endpoint
+  // (the shape launch runtime's click() resolves): button.hit wired into
+  // count.count, expr/click = hit + 1 through a Call subtree.
+  const engine = new LogEngine();
+  const append = (kind: string, path: string, fields: Readonly<Record<string, number>>): void => {
+    engine.append(0, 'human', kind as never, path, fields);
+  };
+  const gesture = (path: string, fields: Readonly<Record<string, number>>): void => {
+    append('mark_open', path, {});
+    append('set', path, fields);
+    append('mark_close', path, {});
+  };
+  gesture('launch/1', { tag: 2, hit: 0 });
+  gesture('launch/2', { tag: 1, count: 0 });
+  append('mark_open', 'expr/click', {});
+  append('set', 'expr/click', { kind: 2, op: 0 });
+  append('set', 'expr/click/0', { kind: 1, 'target:launch/1.hit': 1 });
+  append('set', 'expr/click/1', { kind: 0, value: 1 });
+  append('mark_close', 'expr/click', {});
+  gesture('wire:launch/1.hit->launch/2.count', { active: 1 });
+  const wired = canonicalizeLog(engine.events());
+  engine.free();
+
+  const flaky: PersistIo = {
+    read: async () => wired,
+    write: async () => {
+      throw new Error('disk full');
+    },
+  };
+  const { runtime, refusal: bootRefusal } = await LaunchRuntime.boot(flaky, () => Date.now());
+  assert.equal(bootRefusal, null, 'the wired document boots clean');
+  const clickRefusal = await runtime.click('launch/1');
+  assert.ok(clickRefusal !== null, 'a click with a rejecting store refuses by name');
+  assert.equal(clickRefusal.rule, 'persist_failed', 'an io rejection is named persist_failed, never the eval name');
+  assert.equal(clickRefusal.path, 'log', 'the refusal names the failed write');
+  runtime.free();
 });

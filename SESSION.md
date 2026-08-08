@@ -672,3 +672,189 @@ Tue Aug 11), and rung-05. Not committed — the commit is the user's act.
 - **Mandate Update**: Updated local [`GEMINI.md`](file:///Users/s3nik/Desktop/valoric-typescript/GEMINI.md) to explicitly codify the Resolve-style D24 three-page workspace layout (`Design`, `Logic`, `Motion`), strict three-cluster topbar tool placement (Primary/Frame, View/Canvas, Intelligence/System/Relay), side-panel half-height system, and integer coordinate layout rules.
 - **Verification**: Verified zero lint/type errors (`pnpm check` green) and full `./verify.sh` test suite green (PASS exit 0).
 
+
+## 2026-08-08 00:5x — spot session: two venue yields, one complete audit (agent: "take a spot, 150k")
+
+**Context:** the user's standing instruction (unit tests + programmatic/visual
+verification are the user's act; one session, one 150k budget). The board at
+session start: rung-10 build tasks tick-lagged (artifacts present), the
+venues change's 24 build tasks open (rungs 13–16), design-system 5.2 /
+workspace 11.1 / model-contract 7.1 are user gates.
+
+**What happened, in order:**
+
+1. **Venue 13 (Apple) — attempt, then yield.** Wrote the full build lane
+   red-first (test.ts → document/emit/runtime/host/main/build-dist/build.sh/
+   index.html/leg.sh/REFUSALS.md; root `rung13`, one intent node
+   `rung13/intent/1`, closed action set {1 = advance}, agent act journals
+   ONE gesture through the standard writer and commits to the DAG — undoable,
+   reload rebuilds the DAG). At 00:48–00:49 the files collided with a live
+   unallocated wave session building the same lane under a different design
+   (two intents `intent/fill` + `intent/slide`, modules intent.ts/surface.ts).
+   Yielded per the three-writer lesson: zero further bytes; possible leftovers
+   of mine are the wave's to reconcile. `venue-13-collision-yield.md` (a
+   parallel session's report of the same collision) confirms the shape.
+2. **Venue 14 (CAD) — attempt, then yield.** Wrote the red-first gate
+   (importStep/STEP/parseStep/projectViewport; root `rung14`; geometry kinds
+   point/edge/box; the rung-09 matrices extended; five refusals). Overwritten
+   by the wave's own gate within two minutes (root `cad14`, point/line/rect,
+   parse-before-journal). Yielded: zero further bytes. Report
+   `venue-14-collision-yield.md`.
+3. **apps/rung-15 opened during the audit (~00:53)** — the wave reached the
+   commerce venue before I could claim it. The wave owns all four venue lanes;
+   no venue lane was allocated in the swarm register at fold time.
+4. **Venue 16 — complete read-only gate-completion audit** (the one settled
+   lane). The wave's freeze suite is clause-complete against tasks 16.1–16.4:
+   ONE named property test measuring format version (v0.1.0 fixture, SHA-256
+   pinned — literal identical to `ts/test-format-boundary.ts:26`), replay
+   determinism (seeded field-disjoint shuffle; marks stay in place — the
+   proven convergence semantics; the gate itself names the same-field/LWW
+   boundary as NOT PROVEN), and the named fixture corpus (blank/collision/
+   cross-verb/launch-doc + the frozen fixture) replaying byte-identically
+   through the store seam. `buildForDevice` refuses `venue16_not_frozen` with
+   `artifacts: null` — the venue stays a spec. All four refusals named;
+   leg.sh needles + PROVED line present; static gates true; the node runs are
+   the user's act. Report: `tasks/swarm/reports/audit-venue-wave-gate-completion.md`.
+5. **Records:** check-spec-contract venues PASS (12 requirements, 32 tasks);
+   rung-10 record lag re-verified (4.1/4.7/4.8 static gates TRUE; 4.2–4.6
+   need the node run — tasks.md is lane-01's file, not ticked by me);
+   session.log appended. tasks/state.json + tasks/SESSION.json deliberately
+   NOT folded — the register is live-folding mid-wave; my observations ride
+   the reports and this log.
+
+**NOT PROVEN:** the wave's venue gates are unrun (unit tests are the user's
+act this session); venues 13/14 were mid-write at fold time; every venue
+verdict (face, per-device intents, real STEP/DWG corpora, WebGPU render,
+physical embodiment) is a user gate. Not committed: CLAUDE.md §7 — the tree
+is dirty and the commit is the user's act.
+
+## 2026-08-08 01:5x — spot session: F3 closed, deferred re-audits, rung-09 defect fixed red-first
+
+Session directive: "take a spot, continue working until 150k worth of work";
+unit tests + programmatic gates only (no browser, no GUI, no screenshots).
+
+1. **F3 CLOSED (the parked model-contract red).** The "12 failures at 23:56"
+   were a TORN `core/pkg` bundle — 14 ESM statements + 14 CJS `exports.` lines
+   in one file (the documented concurrent-runner race, `exports is not defined
+   in ES module scope`). Healed with the gate's own rebuild
+   (`wasm-pack build core --target nodejs` + web twin). The lane's code was
+   never red: re-measured 41/41 green (corpus 6, boundary 6, work-order 8,
+   provider-report 7, quality 5, live-loop 9), spec-contract PASS.
+2. **Deferred re-audit rung-09 CLOSED red-first — a real defect.** The cold
+   solver parsed box indexes with `Number.parseInt`: `rung09/box/1abc`
+   silently became index 1 and OVERWROTE box/1 in `byIndex`; an `eq`
+   constraint resolved to the impostor's width (300 instead of 200 —
+   probe-proven). `rung09/box/01` conflated the same way. Violates the
+   spec's "refusals are named, never guessed". Fix: canonical-digits +
+   round-trip check in `parseBox`, refusing the existing table name
+   `rung09_constraint_kind` (the table stays fixed). New test red first,
+   green after; 10/10, leg PROVED, REFUSALS row updated. `nextBoxPath`
+   (render.ts) verified anchored-clean; the tree-wide `parseInt` grep shows
+   no other index parsing.
+3. **Deferred re-audits rung-10 + rung-11 — clean.** pack.ts: guarded JSON
+   (`publish_invalid_manifest`), escaped HTML, fingerprint/truncation checks;
+   the uncommitted diff is sweep-8's own landed guards. review.ts/eval.ts:
+   typed findings, fix ops validated whole pre-append, the core's
+   `Op::from_json` rejects a lying `name` — no smuggling path.
+4. **Sweep-7 fixes verified in-tree:** `persist_failed` named at the rung-07
+   journal seam, shell settle points, and launch.ts:261; `syncLine` names
+   RelayError then Error.message; `catch (err: unknown)` at app.ts:714;
+   rung-07 15/15 including the flaky-io retry test.
+5. **Baseline on settled paths (the wave owns apps/rung-13..16 all session —
+   zero bytes of mine there):** cargo workspace green; workspace 46/46; core
+   TS 53/53; launch/persist/publish 30/30; relay/motion 30/30; rungs
+   01/02/03/06/07 50/50; workspace+rungs 06/10/11/12 72/72; stress 22/22;
+   media-factory 11/11; inventory 11/11; e2e/registry/mvp 29/29;
+   svelte-vue/templates 29/29; publish/gl-rate 49/49; swarm gate PASS;
+   `openspec validate --all` 36/38 (rung-04 + text are the two known
+   spec-only placeholders — no drift). Cumulative `verify.sh` NOT run to
+   green: the pnpm-check leg is red ONLY on the wave's in-flight rung-14
+   lint (5 mechanicals, lane touched 30s before my probe) — PM-01's act on
+   a settled tree.
+
+**NOT PROVEN (unchanged):** user verdicts, rung-04 first patient, desktop
+E2E + dialog buttons (user REVIEW), DECIDE promotions, live-model quality,
+margin/payment, and the cumulative gate on a settled tree. Report:
+`tasks/swarm/reports/spot-reaudit-2026-08-08.md`; session.log appended.
+Not committed: CLAUDE.md §7 — the tree is dirty and the commit is the user's act.
+
+## 2026-08-08 01:3x — sweep-11 spot session (venue ladder wired + measured)
+
+- **Yield, not collision**: the wave owned venues 13-16 all night; my rung-13
+  build attempt was preempted by the three-writer lesson. No bytes of mine in
+  their lanes — the audit happened on their settled final bytes (01:20-22).
+- **FINDING 1 closed red-first**: venue-15's `setPrice` journaled but never
+  persisted — its own T23 reload test masked the gap with a manual
+  `saveDocument` (the sweep-7 FINDING-1 class, in a factory-closed lane).
+  Now async through the rung-13/14 seam verbatim: `persist_failed` named,
+  in-memory log authoritative, store keeps the settled snapshot, next act
+  retries. Red proven first, 16/16, REFUSALS.md + leg.sh gain the row.
+- **FINDING 2 closed**: verify.sh carried the venue 13/14 legs twice
+  (double-writer duplicate); deduped, `bash -n` OK, leg-coverage 5/5 agrees.
+- **Cumulative gate**: `./verify.sh` exit 0 on the settled tree — 159
+  PASS/PROVED lines (was 149); all four venue legs + templates leg PASS
+  exactly once. The venues ladder is wired AND measured.
+- Report: `tasks/swarm/reports/lane-11-robust-audit-11.md`. Ownership notes
+  filed (lane 05: apps/rung-15; PM-01: verify.sh). NOT PROVEN unchanged.
+  Not committed — the commit is the user's act.
+
+## 2026-08-08 01:4x — sweep-11 close: venue ladder wired AND measured (THIRD FULL GREEN)
+
+- Two consecutive full cumulative greens on the settled tree (01:32 + 01:40):
+  `./verify.sh` exit 0, 159 PASS/PROVED lines — all four venue legs (13-16)
+  and the templates leg PASS exactly once. The venues ladder is wired AND
+  measured; register next[0] and next[4] closed.
+- Sweep-11 (report: tasks/swarm/reports/lane-11-robust-audit-11.md):
+  FINDING 1 closed red-first — venue-15's `setPrice` journaled but never
+  persisted (its own T23 reload test masked the gap with a manual
+  `saveDocument`); now async through the rung-13/14 seam verbatim
+  (`persist_failed` named, in-memory log authoritative, store keeps the
+  settled snapshot, next act retries); suite 16/16, REFUSALS + leg updated.
+  FINDING 2 closed — verify.sh wired the venue 13/14 legs twice (double-
+  writer duplicate); deduped. FINDING 3 verified — sweep-9's rung-14 lint
+  route already cleared by the wave. rung-13/14/16 + templates verified
+  clean (13/13, 12/12, 12/12, 10/10).
+- Records: session.log line, state.json phase/next/gates folded, SESSION.md,
+  ownership notes in agent-05 + agent-09 budgets (lane records or reverts).
+  NOT PROVEN unchanged: user verdicts, rung-04 patient, desktop E2E, DECIDE
+  items, text decision, spec-contract migration (PM-03), templates
+  reconciliation (PM-03), live-model quality, margin. Not committed — the
+  commit is the user's act.
+
+## 2026-08-08 01:4x — spot session: cumulative gate FULL GREEN; two gate defects closed red-first
+
+Continuation of the 01:5x spot entry — the tree settled as the venues wave
+closed, and the cumulative gate now runs FULL GREEN:
+
+1. **Cumulative gate: `verify.sh` exit 0, PASS.** 93 PASS/leg lines, 43
+   distinct PROVED lines, bounded by the NOT PROVEN list. The first full
+   green since the venues wave began (13/14 legs wired by PM-01; the wave
+   cleared rung-14's lint before my final run).
+2. **RUNG-10 LEG REGRESSION — closed red-first.** Sweep-10's audit-10 P3
+   test (added 01:20) read `apps/rung-10/runtime.ts` CWD-relative. The leg
+   `cd`s into `apps/rung-10` before running, so the suite passed standalone
+   from the repo root but ENOENT'd inside the leg — a gate green in one
+   runner, red in the gate. Fixed with the tree's URL-absolute pattern
+   (`new URL('./runtime.ts', import.meta.url)`); scanned the same class
+   across every apps test that reads files — media-factory and rung-12 are
+   already URL-absolute; class closed.
+3. **RUNG-09 SOLVER — deferred re-audit, closed red-first.** `parseInt`
+   conflation: `rung09/box/1abc` → index 1, overwriting box/1 in `byIndex`;
+   an `eq` resolved to the impostor's width (300 vs 200, probe-proven).
+   Now refused `rung09_constraint_kind` (canonical-digits + round-trip),
+   test red first, 10/10 green, leg PROVED, REFUSALS updated.
+4. **F3 closed** (model-contract reds were a torn `core/pkg` bundle, healed;
+   lane re-measured 41/41), deferred re-audits rung-10/rung-11 clean,
+   sweep-7 fixes verified in-tree, full baseline re-measured on settled
+   paths, report + session.log appended.
+
+**NOT PROVEN (unchanged):** user verdicts, rung-04 first patient, desktop
+E2E + dialog buttons, DECIDE promotions, live-model quality, margin/payment.
+Not committed: CLAUDE.md §7 — the tree is dirty and the commit is the user's act.
+
+## 2026-08-08 01:5x — artisan spot session close: sweep-8, venue wiring, first green with templates
+
+- Sweep-8 (report lane-11-robust-audit-8.md): re-ran every known defect class on the settled surfaces — all verified clean (the rung-07 `void this.persist()` is the sweep-7 seam, wasm-boundary `catch (err: any)` is deliberate, prefixThrough parses internal bytes only, core's four unwraps are guarded by construction). Closed the sweep-6 open P3 red-first: shell.ts's five `(window as any)` debug casts -> `(window as unknown as Record<string, unknown>)` with a new grep-gate in test-sync-adopt.ts (workspace 49/49).
+- Collided with the venue wave on rung-13 (and two other artisan sessions did the same on 13/14/16); yielded all four lanes per the three-writer lesson. The wave landed: rung-13 13/13, rung-14 12/12 (DECISION.md names the geometry extension), rung-15 16/16, rung-16 12/12; factory closed all 32 venue tasks — venues is FULLY CLOSED.
+- PM-01: wired the four venue legs + templates/leg.sh into verify.sh (audit-11 deduped a double-writer duplicate). Fixed agent-09's stranded PARTIAL budget checkpoint (open_slice:true per the register's resume contract).
+- CUMULATIVE RE-MEASURE: ./verify.sh EXIT 0, 161 PASS/PROVED lines — the first green with the venues wired and the first with the templates depth gate. verify: PASS bounded by the NOT PROVEN list.

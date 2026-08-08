@@ -14,7 +14,7 @@ import { validateState, type State } from '../../ts/index.ts';
 import { MOCK_TAPE } from '../../ts/golem/index.ts';
 import { memoryPersistIo } from '../../ts/persist.ts';
 import { runModelLoop, type LoopInput } from './live-loop.ts';
-import { evaluateArtifact, evaluateInteraction, QUALITY_DOCUMENT, QUALITY_WIDTHS } from './quality.ts';
+import { evaluateArtifact, evaluateInteraction, publishRefusalRule, QUALITY_DOCUMENT, QUALITY_WIDTHS } from './quality.ts';
 import { findBrief } from './corpus.ts';
 import { BEHAVIOR, BEHAVIOR_BAD, BRIEF, ORDER, PREFLIGHT, stagedProvider } from './tape.ts';
 
@@ -101,4 +101,11 @@ test('quality: publish and reopen hold on the looped artifact bytes', async () =
   const verdict = evaluateArtifact(report.state!, DESCRIPTOR, { log: report.log, artifact: report.artifact! });
   assert.equal(foldEvents(report.log) !== null, true, 'the log folds');
   assert.equal(verdict.reopenFolds, true, 'reopen folds to the published state');
+});
+
+test('quality: a non-seam publish error never poses as a rule (publish_refused fallback)', () => {
+  assert.equal(publishRefusalRule(new Error('publish_preview_drift')), 'publish_preview_drift', 'a seam name passes through');
+  assert.equal(publishRefusalRule(new Error('internal: cannot read of undefined')), 'publish_refused', 'an internal error never leaks its message as a rule');
+  assert.equal(publishRefusalRule('a thrown string'), 'publish_refused', 'a non-Error throw refuses with the fallback');
+  assert.equal(publishRefusalRule(null), 'publish_refused', 'an unknown throw refuses with the fallback');
 });

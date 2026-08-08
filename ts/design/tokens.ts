@@ -4,7 +4,7 @@
 //! Tokens are integers; colors are packed 0xRRGGBB, sizes are px, durations
 //! are ms (constructive modeling — no ranges, no ratios).
 
-export const COLOR = {
+export const DARK_COLOR = {
   bg: 0x0e0e10,
   surface: 0x17171c,
   surface2: 0x1f1f26,
@@ -19,18 +19,40 @@ export const COLOR = {
   danger: 0xff5c5c,
 } as const;
 
-export type ColorToken = keyof typeof COLOR;
+export const LIGHT_COLOR = {
+  bg: 0xffffff,
+  surface: 0xf7f7f8,
+  surface2: 0xe5e5e8,
+  border: 0xd4d4d9,
+  borderStrong: 0xc2c2cc,
+  text: 0x111118,
+  textDim: 0x575766,
+  textFaint: 0x8e8e99,
+  accent: 0x5c7cff,
+  accentHover: 0x4665e0,
+  accentPressed: 0x2c4299,
+  danger: 0xe53935,
+} as const;
 
-/** Pack a color token to a canvas `#rrggbb` literal. */
-export function css(token: ColorToken): string {
-  return `#${COLOR[token].toString(16).padStart(6, '0')}`;
+export type ColorToken = keyof typeof DARK_COLOR;
+
+let currentTheme: 'dark' | 'light' = 'dark';
+
+export function setTheme(theme: 'dark' | 'light'): void {
+  currentTheme = theme;
 }
 
-/** Blend a color token at an alpha; `a` is a unitless surface constant. */
+export function css(token: ColorToken): string {
+  const map = currentTheme === 'light' ? LIGHT_COLOR : DARK_COLOR;
+  return `#${map[token].toString(16).padStart(6, '0')}`;
+}
+
 export function rgba(token: ColorToken, a: number): string {
-  const r = (COLOR[token] >> 16) & 0xff;
-  const g = (COLOR[token] >> 8) & 0xff;
-  const b = COLOR[token] & 0xff;
+  const map = currentTheme === 'light' ? LIGHT_COLOR : DARK_COLOR;
+  const c = map[token];
+  const r = (c >> 16) & 0xff;
+  const g = (c >> 8) & 0xff;
+  const b = c & 0xff;
   return `rgba(${r},${g},${b},${a})`;
 }
 

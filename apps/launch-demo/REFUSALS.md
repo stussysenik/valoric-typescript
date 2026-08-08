@@ -24,6 +24,7 @@ refused by name.
 | A corrupt stored artifact at reopen — trailing bytes past the last asset | `publish_unexpected_bytes` |
 | A stored artifact whose log is not pinned by its manifest fingerprint (a pre-rung-10 artifact, or a drifted one) | `publish_fingerprint_mismatch` (rung-10 pin law) |
 | A `state_at` read on a version the DAG does not hold | the seam's `Unknown version` error, surfaced as `null` — the read never throws |
+| The journey's final store write is rejected (disk full, quota, io failure) | `persist_failed` (journey persist) — the in-memory log stays authoritative, the store keeps its last settled snapshot, the next attempt retries |
 | Any thrown error inside the checkpoint | `unexpected` — rendered by name; an uncaught throw is a contract breach, not a demo behavior |
 
 ## What this demo is

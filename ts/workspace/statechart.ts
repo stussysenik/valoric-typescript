@@ -25,12 +25,14 @@ export interface WorkspaceState {
   rules: boolean;
   aspect: boolean;
   history: boolean;
+  monochrome: boolean;
+  theme: 'dark' | 'light';
 }
 
 export type PanelSide = 0 | 1;
 export type PanelState = 'closed' | 'open' | 'half';
 
-export type ViewToggle = 'words' | 'rules' | 'aspect' | 'history' | 'peek' | 'playing';
+export type ViewToggle = 'words' | 'rules' | 'aspect' | 'history' | 'peek' | 'playing' | 'monochrome' | 'theme';
 
 export type ShellEvent =
   | { readonly kind: 'page'; readonly page: PageKind }
@@ -62,6 +64,8 @@ export function dup(s: WorkspaceState): WorkspaceState {
     rules: s.rules,
     aspect: s.aspect,
     history: s.history,
+    monochrome: s.monochrome,
+    theme: s.theme,
   };
 }
 
@@ -97,6 +101,8 @@ export function transition(state: WorkspaceState, event: ShellEvent): WorkspaceS
         case 'rules': next.rules = !next.rules; return next;
         case 'aspect': next.aspect = !next.aspect; return next;
         case 'history': next.history = !next.history; return next;
+        case 'monochrome': next.monochrome = !next.monochrome; return next;
+        case 'theme': next.theme = next.theme === 'dark' ? 'light' : 'dark'; return next;
         case 'peek': next.peek = !next.peek; return next;
         case 'playing': next.playing = !next.playing; return next;
         default: return null;

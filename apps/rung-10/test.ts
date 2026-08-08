@@ -24,6 +24,7 @@
 
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { initWasm, foldEvents } from '../../ts/canvas/binding.ts';
 import { validateState } from '../../ts/index.ts';
 import { emitReactFiles } from '../../ts/adapters/react/emit.ts';
@@ -146,8 +147,20 @@ test('rung10 clause 6: every refusal changes zero bytes and names the construct;
   const good = packed.bytes;
   assert.throws(() => unpackPinned(new Uint8Array([1, 2, 3, 4])), /publish_invalid_header/);
   assert.throws(() => unpackPinned(concat(good.slice(0, 4), new Uint8Array([0, 0, 0, 99]), new Uint8Array([0, 0, 0, 1]))), /publish_truncated/);
-  const badManifest = concat(good.slice(0, 4), new Uint8Array([0, 0, 0, 9]), new Uint8Array([0, 0, 0, 1]));
-  assert.throws(() => unpackPinned(badManifest), /publish_invalid_manifest|publish_truncated/);
+  const truncatedManifest = concat(good.slice(0, 4), new Uint8Array([0, 0, 0, 9]), new Uint8Array([0, 0, 0, 1]));
+  assert.throws(() => unpackPinned(truncatedManifest), /publish_truncated/);
+  const malformedManifest = concat(
+    good.slice(0, 4),
+    new Uint8Array([0, 0, 0, 9]),
+    new Uint8Array([0, 0, 0, 1]),
+    new Uint8Array(9).fill(0x78),
+    new Uint8Array([0x7b]),
+  );
+  assert.throws(
+    () => unpackPinned(malformedManifest),
+    /publish_invalid_manifest/,
+    'a well-sized non-JSON manifest refuses by name, never a raw SyntaxError',
+  );
   assert.throws(() => unpackPinned(concat(good, new Uint8Array([0, 0, 0, 0]))), /publish_unexpected_bytes/);
   const noVersion = packPinned({ projectId: 'demo', target: 'react', log: '', assets: {} });
   assert.equal(noVersion.refusal?.rule, 'publish_version_not_document_data', 'a versionless log refuses by name');
@@ -165,6 +178,20 @@ test('rung10 clause 6: every refusal changes zero bytes and names the construct;
   assert.equal(unpacked.manifest.runtimeVersion, '0.1.0', 'the manifest carries the document version');
 });
 
+test('rung10: a lying artifact\'s asset path cannot break out of the script tag (</script> class)', async () => {
+  await initWasm();
+  const doc = buildLandingDocument();
+  const evil = {
+    'x.jsx</script><script>alert(1)</script>y=".jsx': new TextEncoder().encode('export const a = 1;'),
+  };
+  const packed = packPinned({ projectId: 'demo', target: 'react', log: doc.log, assets: evil });
+  const unpacked = unpackPinned(packed.bytes);
+  const host = buildHostPage(unpacked);
+  assert.ok(!host.indexHtml.includes('</script><script>alert(1)'), 'the breakout never lands raw in the host page');
+  assert.ok(!host.indexHtml.includes('<script type="module" src="./x.jsx</script>'), 'no raw closing tag in the src attribute');
+  assert.ok(host.indexHtml.includes('\\u003c/script'), 'the path is escaped at the seam (rung-12 host law)');
+});
+
 test('rung10: NOT PROVEN lines are printed, never claimed', () => {
   const lines = [
     'NOT PROVEN: the artifact\'s visual verdict — the face is judged by the user (law §9)',
@@ -173,6 +200,12 @@ test('rung10: NOT PROVEN lines are printed, never claimed', () => {
   for (const line of lines) {
     console.log(`rung 10: ${line}`);
   }
+});
+
+test('rung10: runtime.ts carries no dead derivation (audit-10 P3, grep-pinned)', () => {
+  const src = readFileSync(new URL('./runtime.ts', import.meta.url), 'utf8');
+  assert.ok(!src.includes('void doc'), 'a dead landing-document derivation must not reappear in runtime.ts');
+  assert.ok(!src.includes('buildLandingDocument'), 'runtime.ts uses only the LandingDocument type, never the builder');
 });
 
 test('rung10 clause 7: reload replays byte-identically and boots clean (T23)', async () => {

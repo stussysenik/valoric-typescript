@@ -20,7 +20,8 @@ export function drawScene(
   width: number,
   height: number,
 ): void {
-  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = css('bg');
+  ctx.fillRect(0, 0, width, height);
 
   drawGrid(ctx, width, height);
 

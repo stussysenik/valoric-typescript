@@ -4,7 +4,7 @@
 //! a document store, not a file store. Three bindings of one shape:
 //! memory (tests), localStorage (web), Tauri invoke (desktop).
 
-import { canonicalizeLog, coalesceEvents, RefusalError, type LogEngine, type HistoryEngine, type Kind, type Refusal, type Writer } from './canvas/binding.ts';
+import { canonicalizeLog, coalesceEvents, RefusalError, refusalFromThrown, type LogEngine, type HistoryEngine, type Kind, type Refusal, type Writer } from './canvas/binding.ts';
 
 /**
  * The document store: the raw log text ('' when no document exists yet) in
@@ -79,7 +79,9 @@ export async function pickPersistIo(key: string = DOC_KEY): Promise<PersistIo> {
  * dropped by the core, not by this seam. A corrupt COMPLETE line is a named
  * RefusalError (DOCS/FORMAT.md §1, the strict parse law) — the document
  * exists but is damaged, so this is never a first run and never a silent
- * truncation; the caller renders the refusal (T23). */
+ * truncation; the caller renders the refusal (T23). The refusal's rule is
+ * the stable `corrupt_log_line` and its path carries the byte offset the
+ * core computed — a drifting throw message is never promoted to the rule. */
 export async function loadDocument(io: PersistIo): Promise<string> {
   let raw: string;
   try {
@@ -91,8 +93,11 @@ export async function loadDocument(io: PersistIo): Promise<string> {
   try {
     return canonicalizeLog(raw);
   } catch (err) {
-    const rule = err instanceof Error ? err.message : 'corrupt_log_line';
-    throw new RefusalError({ rule, path: '' });
+    // The core throws a structured refusal (rule + byte detail, JSON) for
+    // a corrupt complete line. Any other thrown value falls back to the
+    // stable name — the rule is never a raw message that could drift with
+    // the parse vocabulary (the load law, DOCS/FORMAT.md §1).
+    throw new RefusalError(refusalFromThrown(err, { rule: 'corrupt_log_line', path: '' }));
   }
 }
 

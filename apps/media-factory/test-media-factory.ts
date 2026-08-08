@@ -14,7 +14,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 
 import { initWasm, coalesceEvents, foldEvents } from '../../ts/canvas/binding.ts';
-import { memoryPersistIo } from '../../ts/persist.ts';
+import { memoryPersistIo, type PersistIo } from '../../ts/persist.ts';
 import {
   runMediaRoundTrip,
   type MediaRoundTripReport,
@@ -238,6 +238,32 @@ test('media round trip: the report is a pure projection — identical briefs giv
     deriveStages(steps),
     deriveStages(steps),
     'stage derivation is a pure function of the journey steps',
+  );
+});
+
+test('media round trip: a rejecting store is a named refusal, never an unhandled rejection (sweep-7 persist class)', async () => {
+  await initWasm();
+  const store: PersistIo = {
+    read: async () => '',
+    write: async () => {
+      throw new Error('disk full');
+    },
+  };
+  const report = await runMediaRoundTrip({
+    projectId: 'm7',
+    source: { kind: 'prompt', text: COUNTER },
+    target: 'react',
+    store,
+    clock: ticker(),
+  });
+  assert.ok(
+    report.refusals.some((r) => r.rule === 'persist_failed'),
+    'the rejected write is a named refusal in provenance',
+  );
+  assert.ok(report.log.length > 0, 'the in-memory log stays authoritative in the report');
+  assert.ok(
+    report.refusal === null || report.refusal.rule === 'persist_failed',
+    'no failure escapes unnamed: the journey refuses persist_failed, or nothing',
   );
 });
 

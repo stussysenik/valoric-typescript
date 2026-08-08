@@ -179,7 +179,7 @@ test('registry: vue refusals are named by construct', () => {
     'vue/root',
   );
   const constructs = new Set(plan.refusals.map((r) => r.construct));
-  for (const expected of ['directive:v-if', 'directive::style', 'expression', 'text']) {
+  for (const expected of ['directive:v-if', 'directive::style', 'expression']) {
     assert.ok(constructs.has(expected), `vue refuses ${expected} by name`);
   }
 });

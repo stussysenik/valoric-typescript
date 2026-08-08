@@ -31,7 +31,15 @@ export function newId(): string {
 
 function parseList(raw: string | null): Project[] {
   if (raw === null || raw === '') return [];
-  const parsed: unknown = JSON.parse(raw);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    // A corrupt list reads as empty (the store's own contract, above): the
+    // list is chrome, not the document — a raw SyntaxError must never escape
+    // a boot-adjacent read (the shell boots through list()).
+    return [];
+  }
   if (!Array.isArray(parsed)) return [];
   const projects: Project[] = [];
   for (const entry of parsed) {

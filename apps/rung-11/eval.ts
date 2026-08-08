@@ -5,7 +5,7 @@
 //! be expressed as typed ops never leaves the suite (it cannot be built:
 //! every finding carries a fix or a null that means "no fix offered").
 
-import { SPACING, TYPE, RADIUS, MOTION, COLOR } from '../../ts/design/tokens.ts';
+import { DARK_COLOR as COLOR, TYPE, SPACING, RADIUS, MOTION } from '../../ts/design/tokens.ts';
 import type { Refusal, State } from '../../ts/index.ts';
 import type { Op } from '../../ts/index.ts';
 
@@ -36,7 +36,7 @@ const SPACING_SET = new Set(Object.values(SPACING));
 const TYPE_SET = new Set(Object.values(TYPE));
 const RADIUS_SET = new Set(Object.values(RADIUS));
 const MOTION_SET = new Set(Object.values(MOTION));
-const COLOR_SET = new Set(Object.values(COLOR));
+const COLOR_SET: Set<number> = new Set(Object.values(COLOR));
 
 /** Which fields a rule owns. A field is checked by exactly one rule; a
  *  field that no rule owns is out of the suite's reach. */

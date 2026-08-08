@@ -15,6 +15,7 @@ the complete set this rung recognizes; nothing else is refused by name.
 | Construct | Refusal |
 |---|---|
 | A prompt the model cannot map to typed ops (no tape entry, no API key) | `rung08_prose_only` |
+| The store rejects the persist write (disk full, quota, io) | `persist_failed` — the in-memory log stays authoritative, the store keeps its last settled snapshot, the next settle point retries |
 | A proposal that violates the closed grammar (orphan refs, wrong arity, invalid clock, …) | the core's named grammar refusal (`orphan_node`, `wrong_arity`, `invalid_motion_at`, …) |
 | The loop tries to accept a partial app (half a document) | `rung08_partial_accept` — never: an accept is one whole gesture or nothing (mvp law) |
 | A replay that cannot fold | the named refusal of the first refusing op; the valid prefix boots (T23) |

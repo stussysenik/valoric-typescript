@@ -1,0 +1,14 @@
+{"kind":"mark_open","payload":{"fields":{},"path":"doc"},"seq":0,"t":1000,"w":"human"}
+{"kind":"set","payload":{"fields":{"h":480,"tag":0,"w":640,"x":0,"y":0},"path":"doc"},"seq":1,"t":1000,"w":"human"}
+{"kind":"set","payload":{"fields":{"h":80,"tag":1,"w":120,"x":40,"y":40},"path":"doc/box/1"},"seq":2,"t":1000,"w":"human"}
+{"kind":"set","payload":{"fields":{"h":80,"tag":2,"w":120,"x":40,"y":200},"path":"doc/box/2"},"seq":3,"t":1000,"w":"human"}
+{"kind":"mark_close","payload":{"fields":{},"path":"doc"},"seq":4,"t":1000,"w":"human"}
+{"kind":"mark_open","payload":{"fields":{},"path":"wire:doc/box/1.x->doc/box/2.x"},"seq":5,"t":2000,"w":"human"}
+{"kind":"set","payload":{"fields":{"active":1},"path":"wire:doc/box/1.x->doc/box/2.x"},"seq":6,"t":2000,"w":"human"}
+{"kind":"mark_close","payload":{"fields":{},"path":"wire:doc/box/1.x->doc/box/2.x"},"seq":7,"t":2000,"w":"human"}
+{"kind":"mark_open","payload":{"fields":{},"path":"motion:doc/box/1.x"},"seq":8,"t":3000,"w":"human"}
+{"kind":"set","payload":{"fields":{"active":1,"curve":0,"duration":1000,"end":320,"start":40},"path":"motion:doc/box/1.x"},"seq":9,"t":3000,"w":"human"}
+{"kind":"mark_close","payload":{"fields":{},"path":"motion:doc/box/1.x"},"seq":10,"t":3000,"w":"human"}
+{"kind":"mark_open","payload":{"fields":{},"path":"expr/clock"},"seq":11,"t":4000,"w":"golem"}
+{"kind":"set","payload":{"fields":{"kind":3,"value":0},"path":"expr/clock"},"seq":12,"t":4000,"w":"golem"}
+{"kind":"mark_close","payload":{"fields":{},"path":"expr/clock"},"seq":13,"t":4000,"w":"golem"}

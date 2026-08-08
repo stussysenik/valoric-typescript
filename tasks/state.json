@@ -10,92 +10,83 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
-  "phase": "2026-08-08 artisan state+protocol session: git protocol T38 landed (DOCS/GIT-PROTOCOL.md, CLAUDE.md s7 amended, CONTRIBUTING/AGENTS reference); the Aug 2-8 delta baseline-split into 9 phase commits on main (chore(openspec) 1359169 -> docs c2a1889), each gated; cumulative verify.sh re-run is the next act on the now-settled tree; live rung-13 lane churn (persist_failed red-first in ts/test-launch.ts, test-persist-seam.ts, apps/rung-13/) left uncommitted per protocol -- the lane commits its own slice",
+  "phase": "2026-08-08 01:3x sweep-11 (artisan spot): THE VENUES LADDER IS WIRED AND MEASURED — cumulative ./verify.sh exit 0 on the settled tree, 159 PASS/PROVED lines (was 149), all four venue legs (13-16) + templates leg PASS exactly once. Sweep-11 closed two defects: FINDING 1 — venue-15's setPrice journaled but never persisted (the sweep-7 FINDING-1 class in a factory-closed lane; its own T23 reload test masked the gap with a manual saveDocument): now async through the rung-13/14 seam verbatim (persist_failed named, in-memory log authoritative, store keeps the settled snapshot, next act retries), red-first 16/16, REFUSALS.md + leg.sh gain the row, all 15.x Verify gates still exit 0. FINDING 2 — verify.sh wired the venue 13/14 legs TWICE (double-writer duplicate): deduped, bash -n OK, leg-coverage 5/5 agrees. sweep-9's rung-14 lint route already cleared by the wave. Verified clean: rung-13 (13/13, undo survives reload), rung-14 (12/12), rung-16 (12/12), templates (10/10). tsc 0, oxlint 0 on touched paths. Report: tasks/swarm/reports/lane-11-robust-audit-11.md. NOT PROVEN unchanged: user verdicts, rung-04 patient, desktop E2E, DECIDE items, text decision, spec-contract migration (PM-03), templates dual-design reconciliation (PM-03), live-model quality, margin.",
   "next": [
-    "Cumulative gate re-measure on the post-baseline settled tree (verify.sh was 149-150 PASS before the baseline split; the split must not have moved it)",
-    "Lane 16 desktop E2E resume (open_slice true, 2-session collision recorded): run with NO parallel session active, per the resume recipe on the ledger; dialog buttons + visual verdict stay NOT PROVEN",
-    "rung-04 FIRST PATIENT (user-gated; the change stays deliberately spec-free until the patient is named)"
+    "Cumulative gate re-measure on any future settled tree (last: 01:3x EXIT 0, 159 PASS/PROVED lines — the venues ladder wired + measured; a fresh single-runner re-run re-closes)",
+    "PM-01: wire templates/leg.sh residual check + confirm the deduped venue 13/14 blocks (the sweep-11 FINDING 2 ownership note: verify.sh touched by an artisan — record or revert)",
+    "Templates dual-design reconciliation (PM-03): templates/hero-01/document.ts + specs/template/spec.md (other spot session, 00:59-01:03) vs the factory-closed registry (now 4 templates incl. dash)",
+    "Text decision (openspec/changes/text/proposal.md): promote the path-carried content shape to a proposed T-number in DOCS/DECISIONS.md (user promotes to agreed), then spec + build lane",
+    "Lane 16 desktop E2E resume (open_slice true, 2-session collision recorded): run with NO parallel session active; dialog buttons + visual verdict stay NOT PROVEN",
+    "Workspace GUI hardening (user's tonight priority, 2026-08-08 03:1x): re-measure the workspace suite (49/49 at 03:1x on the settled tree), serve the face (:5175, curl 200), and build the MVP hot-reload gate at 320/768/1440px (ts/layout/responsive.ts — FIGMA-VS-VALORIC.md's first falsifier). Numbers, not adjectives; visual verdicts stay the user's act",
+    "GitHub wedge (user's vision, 2026-08-08): generate + work on any product website/app idea from a GitHub repo — lands through rung-04 FIRST PATIENT (user-gated until the patient is named); nothing speculative until then",
+    "rung-04 FIRST PATIENT (user-gated; the change stays deliberately spec-free until the patient is named)",
+    "User verdicts on the served faces (:4173, rung apps, launch demo :4184, venue apps 13-16)"
   ],
   "parked": [
     {
-      "sitting": "ROUTED",
-      "item": "Rung-12 build completion (spot session 23:5x): the wave shipped apps/rung-12 without test.ts (leg printed NOT PROVEN); I closed 4.1-4.6 \u2014 15-test gate covering every spec clause, gateKinds fixed to enforce game_only_kind on NODE KINDS (spec \u00a71 scenario; sprite/physics/audio/scene PATH segments \u2014 a sprite NODE journaled before the fix, F1), journalRaw seam making rung12_schema_edit observable (F2, was dead code), REFUSALS.md row updated. Report: tasks/swarm/reports/audit-rung-12-gate-completion.md. Model-contract lane gates red at 23:56 (12 failures, F3) \u2014 re-measure after the lane settles."
-    },
-    {
       "sitting": "REVIEW",
-      "item": "Rung-12 host face (apps/rung-12/index.html + dist) \u2014 mechanical host gate PASS; the running-game and visual verdicts are the user's (NOT RUN: user review required)."
-    },
-    {
-      "sitting": "DECIDE",
-      "item": "Promote T1-T8 (and now T10, the expr decisions) in DOCS/DECISIONS.md from proposed to agreed. Only the user may promote. Until then the specs rest on recommendations, not law."
-    },
-    {
-      "sitting": "DECIDE",
-      "item": "The three open questions in openspec/changes/ledger/proposal.md: timestamp source (0.9), 12ms coalescing gap (0.85), snapshot cadence (0.8)."
-    },
-    {
-      "sitting": "REVIEW",
-      "item": "Surface face served at index.html (ts/canvas/style.css, ts/canvas/app.ts) WITH design tokens active (lane 04 seam, evidence lane-04-face-tokens.png). Ready for user visual review. No visual gate is self-certifiable; the face is judged by the user."
-    },
-    {
-      "sitting": "REVIEW",
-      "item": "Workspace shell (ts/workspace/shell.ts + shell.css) browser-verified end-to-end (boot, drag at exact integer device coords, localStorage persistence, reopen + undo/redo, canvas pixel probe), but the visual verdict \u2014 frame fit, shelf, rail, pages \u2014 is the user's. One real desktop session has now run via the Tauri seam (lane 16 evidence), verdict still the user's."
-    },
-    {
-      "sitting": "DECIDE",
-      "item": "The three open questions in openspec/changes/relay/proposal.md: (1) one endpoint where push is pull vs the sibling's offer/ack/pack negotiation (one endpoint, 0.9); (2) whole-log uploads for v0 (accept, 0.85); (3) relay store atomicity tmp + rename, no fsync (accept, 0.8; power-loss atomicity printed NOT PROVEN).. RULED 2026-08-07 by the user: full-log exchange, axum, manual sync trigger, no device attribution (DOCS/DECISIONS.md T20, agreed by user ruling)."
-    },
-    {
-      "sitting": "DEVICE",
-      "item": "SPC deadline 2026-08-02 is served by the Haxe tree (DOCS/DEMO-2026-08-02.md), not by this repo."
-    },
-    {
-      "sitting": "OWNERSHIP",
-      "item": "Lane 14's mission-close checkpoint filed mechanical touches to unowned files, each per the files' own documented intent: core/src/lib.rs (theme re-export list reconciled to lane 03's final draft, +ACTIVE_PATH), core/tests/theme.rs (fold(&theme_log()) type fix), core/tests/format-boundary.rs (clippy manual_contains, lane 23), core/src/theme.rs (redundant #[must_use] removed). PM-03 records or reverts. RESOLVED 2026-08-08: the FIRST FULL GREEN cumulative run (cargo all green, clippy -D warnings clean) validates every one of those touches; nothing to revert."
+      "item": "The venues ladder is FULLY GREEN (2026-08-08 01:2x, independent measurement): rungs 13-16 all gates green (13/13, 12/12, 15/15, 12/12), all 26 task Verify gates exit 0, all four legs PROVED — PM-01 wires the four legs into verify.sh and re-measures the cumulative gate on the settled tree. rung-13/14 tasks still unticked (the wave's lanes close them); rung-14 carries 5 lint errors (FINDING 3)."
     },
     {
       "sitting": "ROUTED",
-      "item": "Lane 25 sweep 5 (21:4x): rung-07 adopt() replays a lying relay's malformed bytes unguarded (P1, unnamed SyntaxError escapes syncWith \u2014 boot() wraps the same class, adopt() does not) and journal() fabricates set-to-zero inverses for never-set fields (P2, masked by the seeded fixture). Report: tasks/swarm/reports/lane-25-robust-audit-5.md. CLOSED 2026-08-08: lane 08 closed both red-first \u2014 adopt() refuses corrupt_log_line by name (13/13, REFUSALS.md names the rule), journal() inverses are null-for-absence (public write() verb proves undo leaves a never-set field absent); the sibling note on rung-05 was withdrawn on inspection (empty-map = whole-node remove is rung-05's tested convention)."
+      "item": "Sweep-9 FINDING 3 (2026-08-08 01:2x): the wave's rung-14 lane (pre-close, tasks unticked) carries 5 oxlint errors — runtime.ts:126/173 useless spread fallbacks, test.ts:26/27/30 unused imports. Its Verify gates never run lint (the rung-16 FINDING-2 precedent). The lane clears or the next sweep does; PM-01 holds pnpm check until lint is clean."
     },
     {
-      "sitting": "CLOSED",
-      "item": "Auto-sync lane (18): the mission contradicted the user's T20(3) ruling (sync is a manual act). RESOLVED by the 12-lane collapse (no lane 18 exists) and the named refusal in the relay change: auto_sync_refused_t20 is in the code and the register. Re-opening auto-sync requires a user ruling."
+      "sitting": "DECIDE",
+      "item": "Text-in-document (openspec/changes/text/proposal.md, 2026-08-08): the IR refuses text (markup/read.ts:251) while the launch's template list and the rung-04 patient are text-shaped. Proposed: path-carried content nodes (percent-escaped), i64-only log preserved (FORMAT.md:59), edit = remove+add gesture, refusals text_unescaped/text_unanchored/text_too_long/text_rich. Decision before the venue-16 freeze locks the format. Only the user promotes a T-number."
     },
     {
       "sitting": "ROUTED",
-      "item": "Dead exports in the closed media-factory lane (found 2026-08-07 23:3x): mediaInput (apps/media-factory/roundtrip.ts:281) and EXPECTED_DOCUMENT (apps/media-factory/fixture.ts:18) have zero usages across the tree \u2014 law \u00a76 (every line justified or absent). Route: agent-05 (owns apps/**), one-slice removal, zero risk (both are exports, nothing imports them)."
+      "item": "templates/leg.sh delivered (2026-08-08 01:3x) for PM-01 to wire into verify.sh — PROVED echo + NOT PROVEN lines, standalone exit 0. Same status: rung-15/16 legs (wave's PM-01 wired them), rung-13/14 legs after their lanes settle."
     },
     {
-      "sitting": "OWNERSHIP",
-      "item": "Sweep-6 P1 fix touched ts/workspace/shell.ts (lane 04 path): syncWithRelay reordered \u2014 adoptMerged first, describeMerge second, the gate precedes any read of merged bytes (a lying relay's torn line now refuses corrupt_log_line by name, never 'sync failed'). Red-first test 6 in ts/workspace/test-sync-adopt.ts pins the ordering by grep. Lane 04 records or reverts; the publish-refactor author migrating shell.ts:1596 to the new PublishInput (live, 23:34) must keep the ordering."
+      "sitting": "ROUTED",
+      "item": "Templates ownership notes (spot session 01:1x): templates/** has no lane owner (LAUNCH-01 states it explicitly); openspec/changes/templates/** sits in lane 01's change-docs path (venues precedent — spec lanes filed there); tsconfig.json include extended with templates/** (unowned file, additive change). PM-03 allocates or ratifies; until then the registry is a spot-session deliverable."
     },
     {
-      "sitting": "CLOSED",
-      "item": "Dead exports in the closed media-factory lane (found 2026-08-07 23:3x): mediaInput (apps/media-factory/roundtrip.ts:281) and EXPECTED_DOCUMENT (apps/media-factory/fixture.ts:18) had zero usages across the tree \u2014 law \u00a76 (every line justified or absent). CLOSED 2026-08-08: both removed (one-slice, exports only, nothing imported them), the removal survived the wave's later rewrites of the same files, and the media-factory gate is green in the cumulative run."
+      "sitting": "ROUTED",
+      "item": "Template-lane collision record (2026-08-08 01:0x-01:1x): two spot sessions built openspec/changes/templates/ + templates/ in the same minutes (00:59-01:06). Survivors: THIS session's registry (model/gate/test/registry/landing/tool/hero, factory-closed 11/11, suite 10/10) + proposal.md + specs/templates/spec.md + tasks.md (11/11 ticked); the other session's templates/hero-01/document.ts + specs/template/spec.md. Neither session deleted the other's surviving bytes. The 01:1x fold's claim that 'their gate now tests my document' is FALSE — no gate imports hero-01. PM-03 reconciles to ONE design and ONE spec dir."
+    },
+    {
+      "sitting": "REVIEW",
+      "item": "Venue ladder measurement (2026-08-08 01:1x): rung-15 and rung-16 are factory-closed with ALL task Verify gates independently re-run exit 0 and both leg.sh PROVED (PM-01 wires them into verify.sh on the settled tree); rung-14 and rung-13 are the wave's in-flight lanes (both red at 01:06, live writers)."
+    },
+    {
+      "sitting": "ROUTED",
+      "item": "Sweep-9 ownership note (2026-08-08 01:1x): ts/projects.ts + ts/test-projects.ts touched under lane-04's owned path (ts/**) — the corrupt-list fix follows the sweep-8 routed-FINDING precedent. Lane 04 records or reverts; the fix is 8 added lines + a 5-test gate."
+    },
+    {
+      "sitting": "ROUTED",
+      "item": "Night-loop phase 1 YIELD (2026-08-08 02:5x, deepseek-v4-flash): live-writer collision — 177 porcelain entries at start, 15+ opencode procs alive (incl. PID 33019 from 02:35 with chrome-devtools/sequential-thinking MCP), tracked files written during the phase by another process (shell.css 02:54:33, adapters react/flutter emit.ts 02:58:44) + a full rung dist rebuild between 02:59 samples. Per T38 §1.3 the cumulative gate was NOT run and nothing committed. The settle + re-measure order stays next[0]; a fresh night phase re-yields until the tree is genuinely settled."
+    },
+    {
+      "sitting": "ROUTED",
+      "item": "Night-loop phase 1 YIELD 2 (2026-08-08 03:1x, deepseek-v4-flash): live-writer collision again — probe said SETTLED (172 dirty, 20s window) but the single confirmation sample caught tracked writes DURING the phase: apps/rung-06/emitted/rung06.{vue,svelte} mtime 03:14:00 vs phase start 03:13:50 (launcher PID 83940); PID 33019 (02:35 writer) + 25 other opencode procs alive. Lesson: the 20s probe window is too narrow for a writer firing every few minutes — a night phase must also confirm no tracked mtime newer than phase start before settling. Per T38 §1.3 yielded: no verify.sh, no pnpm check, no commit. next[0] unchanged."
     }
   ],
   "gates": {
     "verify.sh": {
       "date": "2026-08-08",
-      "unit": "SECOND FULL GREEN on the settled tree \u2014 the 12-lane ladder complete: ./verify.sh exit 0, 91 legs PASS (was 70)",
+      "unit": "THIRD FULL GREEN — the venues ladder wired + measured: ./verify.sh exit 0, 159 PASS/PROVED lines (was 149)",
       "exit": 0,
       "tests": [
-        "91 PASS lines, 0 FAIL, exit 0",
-        "adds rung-09/10/11/12 legs (PM-01 wired the wave's leg.sh files; rung-11 leg = the reconciled lane's leg running both gates)"
+        "159 PASS lines, 0 FAIL, exit 0 (two consecutive independent runs, 01:32 + 01:40)",
+        "all four venue legs (13-16) + templates leg PASS exactly once (sweep-11 FINDING 2 deduped the double-wired venue 13/14 blocks)",
+        "venue-15 suite 16/16 incl. the new persist seam (sweep-11 FINDING 1)"
       ],
       "ran": [
-        "./verify.sh (single runner, settled tree, after the rung-11 reconciliation closed the last red lane)",
-        "./verify.sh (independent artisan re-run, 00:2x): exit 0, 149 PASS/PROVED lines, verify: PASS bounded by the NOT PROVEN list \u2014 the SECOND FULL GREEN holds"
+        "./verify.sh (01:32): exit 0, 159 PASS/PROVED",
+        "./verify.sh (01:40, fresh single-runner re-run after the record fold): exit 0, 159 PASS/PROVED"
       ],
       "skipped": []
     },
     "factory": {
       "date": "2026-08-07",
-      "unit": "rung-11: 4.7 The eval-suite leg is delivered for PM-01 (the suite runs its own",
+      "unit": "venues: 14.7 The venue leg is delivered for PM-01: the test file prints the",
       "exit": 0,
       "tests": [],
       "ran": [
-        "bash -lc 'test -f apps/rung-11/test.ts && grep -q \"rung 11\" apps/rung-11/test.ts && grep -q \"NOT PROVEN\" apps/rung-11/test.ts'"
+        "bash -lc 'test -f apps/rung-14/test.ts && grep -q \"venue 14\" apps/rung-14/test.ts && grep -q \"NOT PROVEN\" apps/rung-14/test.ts'"
       ]
     },
     "model-contract": {
@@ -106,25 +97,47 @@
         "corpus 5/5, work-order 7/7, boundary 6/6, provider-report 7/7, live-loop 9/9, quality 5/5",
         "each tasks.md Verify command exits 0",
         "node tasks/check-spec-contract.mjs model-contract: PASS (9 requirements, 7 tasks, headless)",
-        "pnpm check reds at fold: rung-11 only (review.ts 1, test.ts 8) \u2014 the concurrent lane's WIP, untouched",
+        "pnpm check reds at fold: rung-11 only (review.ts 1, test.ts 8) — the concurrent lane's WIP, untouched",
         "re-verified under other writers' rewrites: media-factory 5/5+6/6, rung-07 14/14"
       ],
       "ran": [
         "node --experimental-strip-types --test apps/model-contract/test-{corpus,work-order,boundary,provider-report,live-loop,quality}.ts"
       ],
       "skipped": [
-        "7.1 commercial experiment \u2014 user gate (named user value event, price/margin or NOT PROVEN)"
+        "7.1 commercial experiment — user gate (named user value event, price/margin or NOT PROVEN)"
+      ]
+    },
+    "templates": {
+      "date": "2026-08-08",
+      "unit": "templates registry closed + extended: 4 templates (landing/tool/hero/dash), suite 10/10, openspec validate templates PASS",
+      "exit": 0,
+      "tests": [
+        "node --experimental-strip-types --test templates/test.ts (10/10)",
+        "npx oxlint templates/ exit 0",
+        "tsc --noEmit 0 (templates/** included)",
+        "openspec validate templates: PASS",
+        "bash templates/leg.sh: PROVED + NOT PROVEN lines, exit 0"
+      ],
+      "ran": [
+        "the depth-gate suite on the settled templates/ tree",
+        "measurements: landing 5cmp/1231B, tool 5cmp/1266B, hero 5cmp/1114B, dash 7cmp/1759B (full ladder); registry union complete"
+      ],
+      "skipped": [
+        "visual review (user)",
+        "cumulative verify.sh (venues wave live)"
       ]
     }
   },
   "not_proven": [
-    "Power-loss atomicity NARROWED by lane 14's close: the fsync policy (sync_all in append, torn-tail cut, store tmp sync before rename) + real-process SIGKILL gates + torn-file-at-every-byte-offset property are green; the honest remainder is the OS page-cache boundary \u2014 flushed-but-not-synced bytes, which no gate can sell.",
+    "Power-loss atomicity NARROWED by lane 14's close: the fsync policy (sync_all in append, torn-tail cut, store tmp sync before rename) + real-process SIGKILL gates + torn-file-at-every-byte-offset property are green; the honest remainder is the OS page-cache boundary — flushed-but-not-synced bytes, which no gate can sell.",
     "Desktop persistence: one real desktop session has run end-to-end (lane 16: boot + journal + reload via the Tauri seam, evidence ndjson + screenshots); multi-session continuity and the user's verdict remain.",
-    "Relay: concurrent syncs closed (lane 17 \u2014 the concurrent-sync gate is green, per-project lock serialization); auto-sync is REFUSED by T20(3) (manual act only \u2014 lane 18 mission contradiction, PM-03 re-scopes); TLS/auth/public binding stays a user gate (bind law).",
-    "Rung browser verdicts: rung-05 (9/9) and rung-06 (8/8) closed with real-browser evidence (screenshots in tasks/); rung-07 (11/11) and rung-08 (9/9) closed on their own gates with mechanical serve (dist/) \u2014 the VISUAL verdicts stay the user's (law \u00a79).",
-    "The face: tokens active, served, REVIEW sitting \u2014 the verdict is the user's.",
-    "verify.sh cumulative: CLOSED 2026-08-07 \u2014 FIRST FULL GREEN on a settled tree (./verify.sh exit 0, 70 legs PASS); the earlier partial measurements (20:41/20:45/21:23) were each diagnosed as live-writer churn (rung-07/08 lint since landed, lane 24 test rewrites mid-run, core/pkg raced by four concurrent verify.sh runs) and the core/pkg pre-build ordering fix is landed. A fresh re-run on a settled tree re-closes the gate.",
-    "verify.sh cumulative single-runner green: CLOSED 2026-08-07 \u2014 the FIRST FULL GREEN run above was the single-runner green; the >5000ms stress tripwire flake stays a wall-clock bound, not a product defect."
+    "Relay: concurrent syncs closed (lane 17 — the concurrent-sync gate is green, per-project lock serialization); auto-sync is REFUSED by T20(3) (manual act only — lane 18 mission contradiction, PM-03 re-scopes); TLS/auth/public binding stays a user gate (bind law).",
+    "Rung browser verdicts: rung-05 (9/9) and rung-06 (8/8) closed with real-browser evidence (screenshots in tasks/); rung-07 (11/11) and rung-08 (9/9) closed on their own gates with mechanical serve (dist/) — the VISUAL verdicts stay the user's (law §9).",
+    "The face: tokens active, served, REVIEW sitting — the verdict is the user's.",
+    "verify.sh cumulative: CLOSED 2026-08-07 — FIRST FULL GREEN on a settled tree (./verify.sh exit 0, 70 legs PASS); the earlier partial measurements (20:41/20:45/21:23) were each diagnosed as live-writer churn (rung-07/08 lint since landed, lane 24 test rewrites mid-run, core/pkg raced by four concurrent verify.sh runs) and the core/pkg pre-build ordering fix is landed. A fresh re-run on a settled tree re-closes the gate.",
+    "verify.sh cumulative single-runner green: CLOSED 2026-08-07 — the FIRST FULL GREEN run above was the single-runner green; the >5000ms stress tripwire flake stays a wall-clock bound, not a product defect.",
+    "Template depth: the gate proves component count + emitted bytes per template and records them (5 components / 1114-1266 bytes today); the 500-2000 LOC depth class is reached by GENERATION from templates — model-contract's wedge, NOT this change's gate. Text-in-document is refused by the IR (ts/adapters/markup/read.ts:251 'text nodes are not representable') until a grammar change says otherwise.",
+    "Template visual quality: every template's emitted surface is unjudged — Face Law puts the verdict with the user (NOT RUN: user review required)."
   ],
   "roadmap": "DOCS/ROADMAP.md"
 }

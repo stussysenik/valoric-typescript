@@ -43,6 +43,7 @@ export class Rung02Runtime {
   private readonly hist: HistoryEngine;
   private readonly io: PersistIo;
   private readonly now: () => number;
+  private persistRefusalValue: Refusal | null = null;
 
   private constructor(engine: LogEngine, hist: HistoryEngine, io: PersistIo, now: () => number) {
     this.engine = engine;
@@ -88,6 +89,28 @@ export class Rung02Runtime {
     return foldEvents(this.engine.events());
   }
 
+  /** The named persist refusal — null when the store holds the log.
+   * A rejected write is named `persist_failed` (sweep-7 FINDING 1 class):
+   * the in-memory log stays authoritative, the store keeps its last settled
+   * snapshot, and the next act retries. Never an unhandled throw — the host
+   * calls `void undo()`, so a rejection would otherwise vanish as an
+   * unhandled promise rejection. */
+  public persistRefusal(): Refusal | null {
+    return this.persistRefusalValue;
+  }
+
+  /** Persist the log through the io seam. Every awaited act — click, undo —
+   * awaits it, so a reload after any awaited act replays the same bytes.
+   * A rejected write is named and the next persist retries. */
+  private async persist(): Promise<void> {
+    try {
+      await saveDocument(this.io, this.engine.events());
+      this.persistRefusalValue = null;
+    } catch {
+      this.persistRefusalValue = { rule: 'persist_failed', path: DOC.button };
+    }
+  }
+
   /** The display's value — the expression ref over `count`, evaluated by the
    * core. Total: a refused evaluation (a corrupt doc's wire cycle, a missing
    * node) returns null, never a throw — the readback refuses by the core's
@@ -123,7 +146,7 @@ export class Rung02Runtime {
     if (refusal !== null) return refusal;
     journalGesture(this.engine, 'human', op, this.now());
     this.hist.commit(op.name, op);
-    await saveDocument(this.io, this.engine.events());
+    await this.persist();
     return null;
   }
 
@@ -132,7 +155,7 @@ export class Rung02Runtime {
     const op = this.hist.undo();
     if (op === null) return false;
     journalGesture(this.engine, 'human', op, this.now());
-    await saveDocument(this.io, this.engine.events());
+    await this.persist();
     return true;
   }
 

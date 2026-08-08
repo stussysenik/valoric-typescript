@@ -12,6 +12,7 @@ the complete set this rung recognizes; nothing else is refused by name.
 | Construct | Refusal |
 |---|---|
 | Click on a node with no active wire | `rung02_unwired_click` |
+| The store rejects the persist write (disk full, quota, io) | `persist_failed` — the in-memory log stays authoritative, the store keeps its last settled snapshot, the next settle point retries |
 | Wire from a node to itself | `self_wire` (graph law, unchanged) |
 | Wire to a missing node or field | `orphan_wire` (graph law, unchanged) |
 | Wire already active (fwd == inv, undo would re-apply) | `duplicate_wire` (graph law, unchanged) |

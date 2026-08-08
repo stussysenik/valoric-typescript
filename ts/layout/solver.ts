@@ -90,7 +90,11 @@ function parseBox(path: string, fields: Readonly<Record<string, number>>): BoxPa
     return { ok: false, refusal: { rule: 'rung09_underdetermined', path } };
   }
   if (min > max) return { ok: false, refusal: { rule: 'rung09_layout_unsolvable', path } };
-  const index = Number.parseInt(path.slice(BOX_PREFIX.length), 10);
+  const rawIndex = path.slice(BOX_PREFIX.length);
+  if (!/^\d+$/.test(rawIndex) || String(Number.parseInt(rawIndex, 10)) !== rawIndex) {
+    return { ok: false, refusal: { rule: 'rung09_constraint_kind', path } };
+  }
+  const index = Number.parseInt(rawIndex, 10);
   return {
     ok: true,
     spec: {

@@ -267,6 +267,67 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # venue 15 (build lane, the wave): the commerce storefront. apps/rung-15/
+  # leg.sh — the storefront document folds grammar-valid, the emitted site is
+  # deterministic and renders the folded state (no shadow catalog, motion is
+  # a read of the closed easing set), the site publishes through the rung-10
+  # pack seam verbatim (byte-identical, fingerprint-pinned, preview-fold-
+  # equal), the five refusals are named byte-neutral, and a reload replays
+  # byte-identically (T23). WebGPU rendering verdict + real storefront
+  # corpora stay the user's.
+  if run 'Venue 15 leg (commerce storefront)' bash apps/rung-15/leg.sh; then
+    :
+  else
+    ts_ok=0
+  fi
+  # venue 16 (build lane, the wave): the hardware freeze. apps/rung-16/
+  # leg.sh — the freeze suite is ONE named property test (format version at
+  # the release boundary, replay determinism incl. shuffle, the named corpus
+  # replaying byte-identical); a build before the freeze refuses
+  # venue16_not_frozen by name. Physical embodiment + real device corpora
+  # stay the user's.
+  if run 'Venue 16 leg (hardware freeze)' bash apps/rung-16/leg.sh; then
+    :
+  else
+    ts_ok=0
+  fi
+  # venue 13 (build lane, the wave): the Apple intent lane. apps/rung-13/
+  # leg.sh — the intent declaration folds grammar-valid as ONE gesture, the
+  # emitted intent surface is deterministic and a projection of the folded
+  # state (arguments named by document path), an agent act journals ONE
+  # gesture through the standard writer and undoes across the DAG, the six
+  # refusals are named byte-neutral, and a reload replays byte-identically
+  # (T23). Per-device relay surface + real OS invocation stay the user's.
+  if run 'Venue 13 leg (Apple intents)' bash apps/rung-13/leg.sh; then
+    :
+  else
+    ts_ok=0
+  fi
+  # venue 14 (build lane, the wave): the CAD/BIM viewport. apps/rung-14/
+  # leg.sh — STEP/DWG bytes import as ONE w:"import" gesture (identical
+  # bytes -> identical events, twice), the geometry extension is the named
+  # DECISION.md (point/line/rect over the rung-09 matrices, kind 3 excluded
+  # by the clock law), the viewport is a deterministic projection of the
+  # fold, the five refusals are named byte-neutral, and a reload replays
+  # byte-identically (T23). Viewport visual verdict + real STEP/DWG corpora
+  # stay the user's.
+  if run 'Venue 14 leg (CAD viewport)' bash apps/rung-14/leg.sh; then
+    :
+  else
+    ts_ok=0
+  fi
+  # templates (depth gate): the derivation depth ladder (CLAUDE.md §12).
+  # templates/leg.sh — every template folds grammar-valid, carries
+  # meta/version + meta/template lineage, emits >= 4 components, re-emits
+  # byte-identically; the registry union covers structure/content/design/
+  # style/motion; six named refusals, zero unnamed. Text-in-document, the
+  # tenth template, the 500-2000 LOC depth class, and the visual quality of
+  # every emitted surface stay NOT PROVEN (user gates).
+  if run 'Templates leg (depth gate)' bash templates/leg.sh; then
+    :
+  else
+    ts_ok=0
+  fi
   # media-factory (lane 05, apps/**): the generated-project round trip. No
   # leg.sh was delivered; wired house-style like rungs 01-03/06/07 (build +
   # the lane's own test files). The serve verdict on :4193 is the user's

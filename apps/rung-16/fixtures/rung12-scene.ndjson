@@ -1,0 +1,7 @@
+{"kind":"mark_open","payload":{"fields":{},"path":"rung12"},"seq":0,"t":1000,"w":"human"}
+{"kind":"set","payload":{"fields":{"h":480,"tag":0,"w":640,"x":0,"y":0},"path":"rung12"},"seq":1,"t":1000,"w":"human"}
+{"kind":"set","payload":{"fields":{"h":80,"tag":1,"w":120,"x":40,"y":40},"path":"rung12/box/1"},"seq":2,"t":1000,"w":"human"}
+{"kind":"set","payload":{"fields":{"h":80,"tag":2,"w":120,"x":40,"y":200},"path":"rung12/box/2"},"seq":3,"t":1000,"w":"human"}
+{"kind":"set","payload":{"fields":{"kind":3,"value":0},"path":"expr/clock"},"seq":4,"t":1000,"w":"human"}
+{"kind":"set","payload":{"fields":{"active":1,"at":0,"curve":0,"duration":1000,"end":320,"start":40},"path":"motion:rung12/box/1.x"},"seq":5,"t":1000,"w":"human"}
+{"kind":"mark_close","payload":{"fields":{},"path":"rung12"},"seq":6,"t":1000,"w":"human"}

@@ -14,7 +14,7 @@ recognizes; nothing else is refused by name.
 
 | Construct | Refusal | Where it fires |
 |---|---|---|
-| A constraint kind outside the closed set (spring, …) | `rung09_constraint_kind` | `ts/layout/solver.ts` — a box field outside `tag/x/y/w/h/eq/prop/min/max` |
+| A constraint kind outside the closed set (spring, …) | `rung09_constraint_kind` | `ts/layout/solver.ts` — a box field outside `tag/x/y/w/h/eq/prop/min/max`, or a box path whose index is not a canonical integer (`rung09/box/1abc`, `rung09/box/01` — refused, never conflated with a real box) |
 | An animated constraint (motion stays the closed easing set) | `rung09_physics` | `ts/layout/solver.ts` — a `tween`/`curve` field on a box |
 | Solved/resolved geometry journaled as events | `rung09_solved_geometry` | `ts/layout/solver.ts` — a declared `w` beside `eq`/`prop` |
 | A projection with no solution (over-constrained system) | `rung09_layout_unsolvable` | `ts/layout/solver.ts` — an empty bound intersection |

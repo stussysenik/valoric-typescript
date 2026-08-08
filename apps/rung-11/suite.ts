@@ -6,7 +6,7 @@
 //! a mechanical check is not a rule (rung11_rule_not_mechanical). The
 //! reviewer is a shell-layer function — the core stays blind to it.
 
-import { COLOR, TYPE, SPACING, MOTION } from '../../ts/design/tokens.ts';
+import { DARK_COLOR as COLOR, TYPE, SPACING, MOTION } from '../../ts/design/tokens.ts';
 import type { Op, State } from '../../ts/index.ts';
 import type { Finding } from './review.ts';
 

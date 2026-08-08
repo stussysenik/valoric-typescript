@@ -6,7 +6,7 @@
 //! refuses by name; a refused step changes zero bytes.
 
 import type { State } from '../../ts/index.ts';
-import { buildLandingDocument, type LandingDocument } from './document.ts';
+import { type LandingDocument } from './document.ts';
 import {
   buildHostPage,
   packBytesAreEqual,
@@ -61,8 +61,6 @@ export async function runPublishRoundTrip(input: RoundTripInput): Promise<RoundT
     steps.push(step('version-as-data', false, packed.refusal, packed.refusal.rule));
     return { steps, artifact: null };
   }
-  const doc = buildLandingDocument();
-  void doc;
   steps.push(step('version-as-data', true, null, packed.refusal === null ? '0.1.0 from meta/version' : ''));
 
   const again = packPinned({ ...input, spelledVersion: undefined });

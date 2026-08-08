@@ -1230,5 +1230,229 @@
     "tool": "factory",
     "rationale": "4.7 The eval-suite leg is delivered for PM-01 (the suite runs its own",
     "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:02:44.418Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "16.1 The freeze suite ships and runs as ONE named property test",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:02:51.688Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "16.2 The first rung shape (only after the freeze): the document emits",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:02:59.971Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "16.3 `apps/rung-16/REFUSALS.md` names all four refusals; a reload",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:03:05.597Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "16.4 The venue leg is delivered for PM-01: the test file prints the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:07:39.003Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "1.1 `proposal.md` ships: the strongest objection, the user need, the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:07:41.236Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "1.2 `specs/templates/spec.md` ships: the canonical-state clause, the ADDED",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:07:43.429Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "2.1 `templates/model.ts` ships the typed template record: `id`, `rung`,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:07:45.275Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "2.2 `templates/gate.ts` ships the depth gate: fold -> validateState ->",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:07:52.221Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "2.3 `templates/test.ts` ships the gate suite: registry refusal,",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:07:54.151Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "2.4 `templates/registry.ts` ships the closed registry and the union gate",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:07:55.899Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "3.1 `templates/landing.ts` — the landing template, born rung-01 (point):",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:07:57.622Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "3.2 `templates/tool.ts` — the interactive-tool template, born rung-02",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:07:59.580Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "3.3 `templates/hero.ts` — the motion-hero template, born rung-03 (motion):",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:08:03.542Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "4.1 Every task gate above exits 0 on a settled tree, `npx oxlint templates/`",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:08:08.880Z",
+    "intent": "Close templates task",
+    "tool": "factory",
+    "rationale": "4.2 The register records the close: session.log line, state.json",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:10:41.182Z",
+    "intent": "Templates slice: registry + depth gate + first three templates",
+    "tool": "spot session",
+    "rationale": "LAUNCH-01 widest gap (no lane owns templates/); gated documents born from rungs; collision with parallel spot session recorded; register folded",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:13:12.914Z",
+    "intent": "Templates continuation: leg.sh + text proposal + hero-01 probe",
+    "tool": "spot session",
+    "rationale": "PM-01 deliverable; the text decision before the freeze; collision evidence recorded",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:14:35.315Z",
+    "intent": "Templates close: dash template + openspec validate PASS",
+    "tool": "spot session",
+    "rationale": "fourth template per cadence; full-ladder coverage; change contract-valid",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:18:21.218Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "13.1 `apps/rung-13/test.ts` exists and fails red against the missing",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:18:22.555Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "13.2 The intent declaration: a document node declares an intent — a",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:18:23.877Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "13.3 The emitted intent surface is deterministic (identical state ->",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:18:25.264Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "13.4 An agent act through the intent journals ONE gesture",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:18:26.650Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "13.5 `apps/rung-13/REFUSALS.md` names all six refusals (incl.",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:18:27.645Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "13.6 The venue app builds and hosts mechanically (HTTP 200, host",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:18:28.728Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "13.7 The venue leg is delivered for PM-01: the test file prints the",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:21:12.394Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "14.1 `apps/rung-14/test.ts` exists and fails red against the missing",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:21:13.747Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "14.2 The import lane: STEP/DWG bytes in, document events out — one",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:21:15.010Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "14.3 The geometry extension: geometry + constraint nodes are ordinary",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:21:16.298Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "14.4 The viewport is a projection: it renders the folded state",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:21:17.854Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "14.5 `apps/rung-14/REFUSALS.md` names all five refusals; a reload",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:21:18.800Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "14.6 The venue app builds and hosts mechanically (HTTP 200, host",
+    "result_code": "0"
+  },
+  {
+    "timestamp": "2026-08-07T23:21:19.695Z",
+    "intent": "Close venues task",
+    "tool": "factory",
+    "rationale": "14.7 The venue leg is delivered for PM-01: the test file prints the",
+    "result_code": "0"
   }
 ]

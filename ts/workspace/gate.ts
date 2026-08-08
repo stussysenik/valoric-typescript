@@ -55,6 +55,8 @@ const fresh = (): WorkspaceState =>
     rules: false,
     aspect: false,
     history: false,
+    monochrome: false,
+    theme: 'dark',
   });
 
 function checkRailSwitcher(): GateCheck {

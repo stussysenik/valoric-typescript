@@ -18,6 +18,7 @@ import {
   MODEL_UNTYPED_OUTPUT,
   MODEL_WORK_ORDER_INCOMPLETE,
   MODEL_WORK_ORDER_INVALID,
+  PROVIDER_DOWN,
 } from './refusals.ts';
 
 /** The run budget: token and cost ceilings plus the retry cap. */
@@ -79,6 +80,13 @@ export function validateWorkOrder(order: WorkOrder): Refusal | null {
   if (!['manual', 'never'].includes(order.approvalBoundary)) {
     return { rule: MODEL_WORK_ORDER_INVALID, path: 'workOrder.approvalBoundary' };
   }
+  // A deadline that cannot parse would silently never fire — a masked config
+  // error. The empty string and '0' stay legal: no deadline means no refusal
+  // (the gate's tested convention); anything else must be a finite
+  // non-negative number.
+  if (order.deadlineOrWake !== '' && !(Number.isFinite(Number(order.deadlineOrWake)) && Number(order.deadlineOrWake) >= 0)) {
+    return { rule: MODEL_WORK_ORDER_INVALID, path: 'workOrder.deadlineOrWake' };
+  }
   return null;
 }
 
@@ -138,11 +146,19 @@ export function recommendNextAction(
   if (state.endedBy === HUMAN_REFUSED) {
     return 'resume from the named document head and run the next staged proposal';
   }
+  if (state.endedBy === PROVIDER_DOWN) {
+    return `stop: ${PROVIDER_DOWN} — the provider rejected the call; the document is untouched, retry the run when the provider is back`;
+  }
   if (state.endedBy === MODEL_REPEAT_PROPOSAL) {
     return 're-run repair with a different packet, bounded by budget.maxRetries';
   }
   if (state.endedBy !== null) {
     return `stop: ${state.endedBy} — review the return packet, then resume from the named document head`;
+  }
+  // A failed persist is not a document failure: the log is in the report and
+  // the retry belongs to the next settle point, never to the model.
+  if (state.refused.includes('persist_failed')) {
+    return 'stop: persist_failed — the store rejected the write; the log is in this report, retry at the next settle point';
   }
   for (const rule of state.refused) {
     return `repair the refusal ${rule} (bounded by budget.maxRetries), or refuse it explicitly`;

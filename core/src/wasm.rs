@@ -31,7 +31,17 @@ pub fn fold_events(log_str: &str) -> Result<String, String> {
 /// silently. The output is the bytes a file or a relay would carry.
 #[wasm_bindgen]
 pub fn canonicalize_log(log_str: &str) -> Result<String, String> {
-    Ok(canonical::serialize_log(&canonical::parse_log_strict(log_str)?))
+    let events = canonical::parse_log_strict(log_str).map_err(|detail| {
+        // A corrupt COMPLETE line refuses by name with a byte offset (the
+        // strict-parse law, DOCS/FORMAT.md §1): the throw is a structured
+        // refusal, the same boundary merge_events uses, so the load seam
+        // reads rule + byte detail without parsing prose.
+        let mut map = BTreeMap::new();
+        map.insert("rule".to_owned(), Json::String("corrupt_log_line".to_owned()));
+        map.insert("path".to_owned(), Json::String(detail));
+        canonical::serialize(&Json::Object(map))
+    })?;
+    Ok(canonical::serialize_log(&events))
 }
 
 /// Merge two logs (canonical NDJSON in, merged canonical NDJSON out) — the

@@ -196,3 +196,36 @@ test('rung09: physics, under-determined, orphan, on-constraint, solved-geometry,
   );
   assert.equal(minMax.kind === 'refusal' && minMax.refusal.rule, 'rung09_layout_unsolvable', 'min above max has no solution');
 });
+
+test('rung09: a non-canonical box index is refused, never silently conflated with a real box', async () => {
+  await initWasm();
+  const impostor = solveLayout(
+    foldEvents(
+      logOf((engine, t) => {
+        engine.append(t, 'human', 'mark_open', 'doc', {});
+        engine.append(t, 'human', 'set', RUNG09, { tag: 1 });
+        engine.append(t, 'human', 'set', `${RUNG09}/box/1`, { w: 200, h: 64 });
+        engine.append(t, 'human', 'set', `${RUNG09}/box/1abc`, { w: 300, h: 48 });
+        engine.append(t, 'human', 'mark_close', 'doc', {});
+      }),
+    ),
+    WIDTHS.desktop,
+  );
+  assert.equal(impostor.kind === 'refusal', true, 'a non-digit box index refuses, not silently conflation');
+  assert.equal(impostor.kind === 'refusal' && impostor.refusal.rule, 'rung09_constraint_kind', 'the impostor index names the closed-set refusal');
+  const leadingZero = solveLayout(
+    foldEvents(
+      logOf((engine, t) => {
+        engine.append(t, 'human', 'mark_open', 'doc', {});
+        engine.append(t, 'human', 'set', RUNG09, { tag: 1 });
+        engine.append(t, 'human', 'set', `${RUNG09}/box/1`, { w: 200, h: 64 });
+        engine.append(t, 'human', 'set', `${RUNG09}/box/01`, { w: 300, h: 48 });
+        engine.append(t, 'human', 'mark_close', 'doc', {});
+      }),
+    ),
+    WIDTHS.desktop,
+  );
+  assert.equal(leadingZero.kind === 'refusal' && leadingZero.refusal.rule, 'rung09_constraint_kind', 'a leading-zero index is refused, never conflated');
+  const clean = solveLayout(foldEvents(logOf(buildFormDocument)), WIDTHS.desktop);
+  assert.equal(clean.kind, 'ok', 'the canonical document still solves');
+});

@@ -135,11 +135,19 @@ export class LaunchRuntime {
       if (refusal !== null) return refusal;
       journalGesture(this.engine, 'human', op, this.now());
       this.hist.commit(op.name, op);
-      await saveDocument(this.io, this.engine.events());
-      return null;
     } catch {
       return { rule: 'launch_click_eval', path: nodePath };
     }
+    try {
+      await saveDocument(this.io, this.engine.events());
+    } catch {
+      // A rejected store write is named persist_failed, never the eval name
+      // (the sweep-7 io-failure law): the gesture IS journaled in the
+      // in-memory log — it stays authoritative — and the store keeps its
+      // last settled snapshot; the next settle point retries.
+      return { rule: 'persist_failed', path: 'log' };
+    }
+    return null;
   }
 
   public free(): void {

@@ -144,7 +144,14 @@ fn clone(store: &RelayStore, project: &str, origin: Option<String>) -> Outcome {
 pub fn handle(store: &RelayStore, method: &str, path: &str, headers: &HashMap<String, String>, body: &[u8]) -> Outcome {
     let origin = headers.get("origin").cloned();
     let cors = origin.clone();
-    if let Some(o) = origin.as_deref().filter(|o| !is_loopback_origin(o)) {
+    // The gate is the response's own law: an origin that is not loopback — or
+    // that cannot be emitted as a header value at all (a control byte after
+    // the `[::1]` bracket, a header-injection attempt) — refuses by name with
+    // zero bytes, and the response assembly below never parses it. A refusal
+    // is a name, a path, and zero bytes; a panic is none of those.
+    if let Some(o) = origin.as_deref().filter(|o| {
+        !is_loopback_origin(o) || header::HeaderValue::from_str(o).is_err()
+    }) {
         return Outcome::with_origin(403, format!("origin {o} is not loopback"), None);
     }
     match (method, path.strip_prefix("/v0/sync/")) {

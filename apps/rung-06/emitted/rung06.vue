@@ -1,6 +1,6 @@
 <script setup>
-import Rung06Node0 from './rung06/0.vue';
-import Rung06Node1 from './rung06/1.vue';
+import Rung06Node0 from '../rung06/0.vue';
+import Rung06Node1 from '../rung06/1.vue';
 </script>
 
 <template>

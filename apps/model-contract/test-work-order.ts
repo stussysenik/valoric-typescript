@@ -89,6 +89,24 @@ test('work order: the deadline and the never boundary refuse by name', () => {
   assert.equal(approvalRefusal(ORDER), null, 'a manual boundary refuses nothing');
 });
 
+test('work order: a non-numeric deadline refuses by name instead of silently never firing', () => {
+  assert.deepEqual(validateWorkOrder({ ...ORDER, deadlineOrWake: '2026-08-11T09:00:00Z' }), {
+    rule: MODEL_WORK_ORDER_INVALID,
+    path: 'workOrder.deadlineOrWake',
+  });
+  assert.deepEqual(validateWorkOrder({ ...ORDER, deadlineOrWake: 'later' }), {
+    rule: MODEL_WORK_ORDER_INVALID,
+    path: 'workOrder.deadlineOrWake',
+  });
+  assert.deepEqual(validateWorkOrder({ ...ORDER, deadlineOrWake: '-5' }), {
+    rule: MODEL_WORK_ORDER_INVALID,
+    path: 'workOrder.deadlineOrWake',
+  });
+  assert.equal(validateWorkOrder({ ...ORDER, deadlineOrWake: '600' }), null, 'a numeric deadline validates');
+  assert.equal(validateWorkOrder({ ...ORDER, deadlineOrWake: '0' }), null, 'no deadline stays legal');
+  assert.equal(validateWorkOrder({ ...ORDER, deadlineOrWake: '' }), null, 'an empty deadline stays legal');
+});
+
 test('work order: exactly one recommended next action', () => {
   assert.equal(
     recommendNextAction(ORDER, { refused: [], accepted: [], endedBy: null }),
@@ -131,6 +149,7 @@ test('work order: every refusal the wedge prints is pinned in the shared table',
     'model_scope_refusal',
     'human_refused',
     'model_preflight_ops',
+    'provider_down',
   ]) {
     assert.ok(rules.has(rule), `${rule} is pinned`);
   }

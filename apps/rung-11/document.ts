@@ -6,7 +6,7 @@
 //! the proposal as ONE `w:"golem"` gesture; the review reads the fold and
 //! never writes; the offered fix lands only through the accept gate.
 
-import { COLOR, SPACING, TYPE } from '../../ts/design/tokens.ts';
+import { DARK_COLOR as COLOR, TYPE, SPACING } from '../../ts/design/tokens.ts';
 import { LogEngine, foldEvents } from '../../ts/canvas/binding.ts';
 import type { State } from '../../ts/index.ts';
 import { acceptProposal } from '../rung-08/document.ts';

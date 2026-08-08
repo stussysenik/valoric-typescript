@@ -27,6 +27,8 @@ function fresh(): WorkspaceState {
     rules: false,
     aspect: false,
     history: false,
+    monochrome: false,
+    theme: 'dark',
   });
 }
 
@@ -124,6 +126,7 @@ test('gate: the shell mutates no region field in place — the machine is the on
     /ws\.rules\s*=(?!=)/,
     /ws\.aspect\s*=(?!=)/,
     /ws\.history\s*=(?!=)/,
+    /ws\.monochrome\s*=(?!=)/,
     /ws\.lopen\[[^\]]*\]\s*=/,
     /ws\.ropen\[[^\]]*\]\s*=/,
     /ws\.lhalf\[[^\]]*\]\s*=/,

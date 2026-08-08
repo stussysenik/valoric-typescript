@@ -564,3 +564,10 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **Supersedes:** CLAUDE.md §7's blanket "Claude never commits" for the gated case, by the user's explicit request. The default (never commit) still holds outside the protocol.
 - **Gate:** the baseline split of the Aug 2–8 delta into the §6 phase commits; each future phase commit is verified the same way.
 - **NOT PROVEN:** that phase commits alone end lane collisions (worktree use for multi-agent phases is the complement), and the remote flow (push/PR/release stays the user's act).
+
+### T39 — text-in-document: path-carried content, i64 core format preserved
+- **Date:** 2026-08-08
+- **Status:** `agreed` — user-promoted in session for the generative pipeline.
+- **Decision:** Text is document data. The format stays i64-only (FORMAT.md:59) to preserve the freeze. Text is a path-carried content node: `content:<node-path>/<escaped-text>`, where the text is percent-encoded. The core log stores it as standard integer fields. Emitters decode and render the text. The core grammar enforces a strict 256-character cap and refuses unescaped text before any append.
+- **Why:** The generative features and templates (landing pages, etc.) require text. The current IR refuses text, meaning generation stops at dashboards. Path-carried text adds content without changing the v0.1.0 log format or breaking the freeze.
+- **Refused:** String fields in the log, text side-tables, unescaped text in paths, rich text.

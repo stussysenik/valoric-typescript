@@ -25,6 +25,10 @@ import { createMotionPath, parseMotion, renderMotion, updateMotionOp, removeMoti
 import { timelineTokens, rulerEnd, rulerTicks, clampTimelineHeight } from './timeline.ts';
 import { CLOCK_PATH, advanceClock, clockFields, shouldTick } from './play.ts';
 import { dup, transition, type PageKind, type WorkspaceState } from './statechart.ts';
+import { TEMPLATES, byId } from '../../templates/registry.ts';
+import { emitReactFiles } from '../adapters/react/index.ts';
+import { emitFlutterFiles } from '../adapters/flutter/index.ts';
+import { setTheme } from '../design/tokens.ts';
 
 // =============================================================================
 // Types
@@ -155,6 +159,8 @@ function initState(): WorkspaceState {
     rules: true,
     aspect: false,
     history: false,
+    monochrome: true,
+    theme: 'dark',
   };
 }
 
@@ -181,6 +187,8 @@ function glyph(name: string): string {
     Play: '<polygon points="5 3 19 12 5 21 5 3"/>',
     Stop: '<rect x="4" y="4" width="16" height="16" rx="2" ry="2"/>',
     Reset: '<path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2v3h-3"/>',
+    Monochrome: '<circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor"/>',
+    Theme: '<circle cx="8" cy="8" r="4"/><path d="M8 1v2m0 10v2m5-7h2m-12 0H1m2.5-4.5l1.5 1.5m7 7l1.5 1.5m0-10l-1.5 1.5m-7 7l-1.5 1.5"/>',
     Golem: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5v6"/><path d="M5 8h6"/>',
     Projects: '<rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M2.5 6.5h11"/><rect x="5.5" y="3" width="5" height="3"/>',
     Sync: '<circle cx="8" cy="8" r="5.5"/><path d="M4.5 8a3.5 3.5 0 1 1 1 2.5"/><path d="M5 11v-2h2"/>',
@@ -327,20 +335,20 @@ function toolbarForPage(page: PageKind): HTMLElement {
   on(rightToggle, 'click', () => show(page, true, !shown(page, true)));
   left.appendChild(rightToggle);
   
-  // Right side
-  const right = el('div', 'bar right');
+  // Center side — View & Canvas Controls cluster
+  const center = el('div', 'bar center');
   
   const zoomOut = btn('ctl cmd', 'Zoom Out', glyph('ZoomOut'));
   on(zoomOut, 'click', fitFrames);
-  right.appendChild(zoomOut);
+  center.appendChild(zoomOut);
   
   const zoomIn = btn('ctl cmd', 'Zoom In', glyph('ZoomIn'));
   on(zoomIn, 'click', fitFrames);
-  right.appendChild(zoomIn);
+  center.appendChild(zoomIn);
   
   const fit = btn('ctl cmd', 'Fit', glyph('Fit'));
   on(fit, 'click', fitFrames);
-  right.appendChild(fit);
+  center.appendChild(fit);
   
   const rulers = btn('ctl cmd', 'Rulers', glyph('Rulers'));
   rulers.setAttribute('aria-pressed', String(ws.rules));
@@ -350,7 +358,33 @@ function toolbarForPage(page: PageKind): HTMLElement {
     ws = next;
     render();
   });
-  right.appendChild(rulers);
+  center.appendChild(rulers);
+
+  // Right side — Intelligence & System Group cluster
+  const right = el('div', 'bar right');
+  
+  const mono = btn('ctl cmd', 'Monochrome', glyph('Monochrome'));
+  mono.setAttribute('aria-pressed', String(ws.monochrome));
+  on(mono, 'click', () => {
+    const next = transition(ws, { kind: 'toggle', name: 'monochrome' });
+    if (next === null) return;
+    ws = next;
+    document.body.classList.toggle('monochrome-mode', ws.monochrome);
+    render();
+  });
+  right.appendChild(mono);
+
+  const themeBtn = btn('ctl cmd', 'Theme', glyph('Theme'));
+  themeBtn.setAttribute('aria-pressed', String(ws.theme === 'light'));
+  on(themeBtn, 'click', () => {
+    const next = transition(ws, { kind: 'toggle', name: 'theme' });
+    if (next === null) return;
+    ws = next;
+    document.body.classList.toggle('light-mode', ws.theme === 'light');
+    setTheme(ws.theme);
+    render();
+  });
+  right.appendChild(themeBtn);
   
   // The generative side panel — one toggle on every page (VISION.md §11.2)
   const golem = btn('ctl cmd', 'Golem', glyph('Golem'));
@@ -377,7 +411,10 @@ function toolbarForPage(page: PageKind): HTMLElement {
   });
   right.appendChild(historyBtn);
   
-  // Live readout — hot reload made visible: the document's event and op
+  document.body.classList.toggle('monochrome-mode', ws.monochrome);
+  document.body.classList.toggle('light-mode', ws.theme === 'light');
+
+  // Sync state readout — hot reload made visible: the document's event and op
   // counts as of this render, so a mutation path that forgets to render
   // fails the eye before it fails a gate (VISION.md §11.1).
   const live = el('span', 'live');
@@ -395,6 +432,14 @@ function toolbarForPage(page: PageKind): HTMLElement {
   const sync = el('span', 'sync-line');
   sync.textContent = syncLine;
   right.appendChild(sync);
+
+  // The persist line — a rejected save is named here, never a silent loss:
+  // the in-memory log stays authoritative and the next settle point retries
+  // (sweep 7 FINDING 1). Restated by render().
+  const persistRef = persistRefusal();
+  const persistLine = el('span', 'persist-line');
+  persistLine.textContent = persistRef ? `save refused ${persistRef.rule}: ${persistRef.path}` : '';
+  right.appendChild(persistLine);
   
   // Sync — one action on every page toolbar (relay 3.2). Publish stays the
   // trailing control (workspace 6.1), so Sync stands beside the live readout.
@@ -402,11 +447,12 @@ function toolbarForPage(page: PageKind): HTMLElement {
   on(syncBtn, 'click', () => void syncWithRelay(syncBtn));
   right.appendChild(syncBtn);
   
-   const publish = btn('ctl cmd pub', 'Publish', glyph('Publish'));
-   on(publish, 'click', () => togglePublishPopover(publish));
-   right.appendChild(publish);
+  const publish = btn('ctl cmd pub', 'Publish', glyph('Publish'));
+  on(publish, 'click', () => togglePublishPopover(publish));
+  right.appendChild(publish);
   
   tb.appendChild(left);
+  tb.appendChild(center);
   tb.appendChild(right);
   
   return tb;
@@ -493,11 +539,11 @@ const GRAPH_TITLE_H = 28;
 const GRAPH_PIN_PITCH = 18;
 const GRAPH_PAD = 8;
 const GRAPH_PIN_R = 4;
-const GRAPH_INK = '#141414';
-const GRAPH_INK_SOFT = '#575757';
-const GRAPH_PAPER = '#F5F5F5';
-const GRAPH_WIRE = '#8C8C8C';
-const GRAPH_ACCENT = '#0D82F5';
+const GRAPH_INK = '#EDEDF0';
+const GRAPH_INK_SOFT = '#9A9AA6';
+const GRAPH_PAPER = '#17171C';
+const GRAPH_WIRE = '#3A3A45';
+const GRAPH_ACCENT = '#5C7CFF';
 
 interface GraphPin {
   readonly endpoint: string;
@@ -785,9 +831,10 @@ function renderCanvas(page: PageKind): void {
   const innerH = frameSize.h - bezel.band * 2;
   
   // Clear with frame background
-  let bgColor = '#fff';
-  if (bezel.color === '#141414') bgColor = '#000';
-  else if (bezel.color === '#8C8C8C') bgColor = '#f5f5f5';
+  let bgColor = '#0E0E10';
+  if (bezel.color === '#141414') bgColor = '#0E0E10';
+  else if (bezel.color === '#8C8C8C') bgColor = '#141417';
+  else if (bezel.color === '#CFCFCF') bgColor = '#17171C';
   ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, width, height);
   
@@ -1110,6 +1157,13 @@ function buildPage(page: PageKind): HTMLElement {
   return pg;
 }
 
+const autoResizeObserver = typeof ResizeObserver !== 'undefined'
+  ? new ResizeObserver(() => {
+      fitFrames();
+      renderCanvas(ws.page);
+    })
+  : null;
+
 function buildPages(): void {
   workspaceEl.innerHTML = '';
   
@@ -1122,6 +1176,14 @@ function buildPages(): void {
     workspaceEl.appendChild(pg);
   }
   
+  if (autoResizeObserver) {
+    autoResizeObserver.disconnect();
+    const targets = Array.from(workspaceEl.querySelectorAll('.stage, .center'));
+    for (const stageEl of targets) {
+      autoResizeObserver.observe(stageEl);
+    }
+  }
+
   fitFrames();
   renderCanvas(ws.page);
 }
@@ -1129,9 +1191,14 @@ function buildPages(): void {
 /** Scale every device frame to fit its stage. The frame is built at the
  * token size (1440×900 desktop etc.), which overflows a small window; the
  * box shrinks proportionally, and the scene's own fit transform follows
- * because it reads the live canvas size. A frame that already fits is
- * left alone — fit never upscales. */
+ * because it reads the live canvas size. Dynamic resizing uses token target
+ * dimensions so expanding windows/panels cleanly restore frame scale. */
 function fitFrames(): void {
+  const target = frameSizes[ws.frame] ?? { w: 1440, h: 900 };
+  const bezel = bezelTokens[ws.frame] ?? { band: 2 };
+  const frameW = target.w + bezel.band * 2;
+  const frameH = target.h + bezel.band * 2;
+
   for (const page of pages) {
     const entry = canvasElements.get(page);
     const canvas = entry?.canvas;
@@ -1140,15 +1207,16 @@ function fitFrames(): void {
     const frame = canvas.closest('.frame') as HTMLElement | null;
     if (!stage || !frame) continue;
     const availW = stage.clientWidth;
-    const availH = stage.clientHeight - (stage.querySelector('.label')?.clientHeight ?? 0);
+    const labelH = stage.querySelector('.label')?.clientHeight ?? 0;
+    const availH = stage.clientHeight - labelH;
     if (availW <= 0 || availH <= 0) continue;
-    const w = frame.clientWidth;
-    const h = frame.clientHeight;
-    if (w <= 0 || h <= 0) continue;
-    const scale = Math.min(availW / w, availH / h);
-    if (scale >= 1) continue;
-    frame.style.width = `${Math.round(w * scale)}px`;
-    frame.style.height = `${Math.round(h * scale)}px`;
+
+    const scale = Math.min(1, Math.min(availW / frameW, availH / frameH));
+    const newW = Math.max(160, Math.round(frameW * scale));
+    const newH = Math.max(240, Math.round(frameH * scale));
+
+    frame.style.width = `${newW}px`;
+    frame.style.height = `${newH}px`;
   }
 }
 
@@ -1620,6 +1688,86 @@ function togglePublishPopover(host: HTMLElement): void {
   });
   publishPopover.appendChild(download);
 
+  // Export React App (.tsx)
+  const exportReact = el('button', 'ctl publish-download') as HTMLButtonElement;
+  exportReact.textContent = 'Export React App (.tsx)';
+  exportReact.style.marginTop = '6px';
+  on(exportReact, 'click', () => {
+    if (!hist) return;
+    const state = hist.state();
+    const rootName = currentProject?.name.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() || 'root';
+    const files = emitReactFiles(state, rootName);
+    const combined = files.map((f) => `// ==========================================\n// File: ${f.path}\n// ==========================================\n${f.body}`).join('\n\n');
+    const blob = new Blob([combined], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${rootName}-react.tsx`;
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+  publishPopover.appendChild(exportReact);
+
+  // Export Flutter App (.dart)
+  const exportFlutter = el('button', 'ctl publish-download') as HTMLButtonElement;
+  exportFlutter.textContent = 'Export Flutter App (.dart)';
+  exportFlutter.style.marginTop = '6px';
+  on(exportFlutter, 'click', () => {
+    if (!hist) return;
+    const state = hist.state();
+    const rootName = currentProject?.name.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() || 'root';
+    const files = emitFlutterFiles(state, rootName);
+    const combined = files.map((f) => `// ==========================================\n// File: ${f.path}\n// ==========================================\n${f.body}`).join('\n\n');
+    const blob = new Blob([combined], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${rootName}-flutter.dart`;
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+  publishPopover.appendChild(exportFlutter);
+
+  // Export Single-File Web App (.html)
+  const exportWeb = el('button', 'ctl publish-download') as HTMLButtonElement;
+  exportWeb.textContent = 'Export Web App (.html)';
+  exportWeb.style.marginTop = '6px';
+  on(exportWeb, 'click', () => {
+    if (!hist || !log) return;
+    const eventsJson = JSON.stringify(log.events());
+    const appTitle = currentProject?.name ?? 'Valoric App';
+    const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>${appTitle}</title>
+  <style>
+    body { margin:0; padding:24px; background:#0e0e10; color:#ededf0; font-family:system-ui, sans-serif; }
+    .card { background:#17171c; border:1px solid #2c2c35; border-radius:6px; padding:20px; margin-bottom:16px; }
+    h1 { font-size:24px; margin-top:0; color:#5c7cff; }
+    .badge { background:#1f1f26; border:1px solid #3a3a45; padding:4px 8px; border-radius:4px; font-size:12px; }
+    pre { background:#1f1f26; padding:12px; border-radius:4px; overflow-x:auto; font-size:11px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>${appTitle}</h1>
+    <p><span class="badge">Standalone Web Export</span> Active Nodes: ${Object.keys(hist.state()).length} | Events: ${log.len()}</p>
+    <pre><code>${eventsJson.replace(/</g, '&lt;')}</code></pre>
+  </div>
+</body>
+</html>`;
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${(currentProject?.name || 'app').toLowerCase()}-web.html`;
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+  publishPopover.appendChild(exportWeb);
+
   // Position popover
   const rect = host.getBoundingClientRect();
   publishPopover.style.position = 'absolute';
@@ -1803,7 +1951,7 @@ function openProject(id: string): void {
   
   const previous = io;
   if (previous) {
-    void saveDocument(previous, log.events());
+    void settlePersist(saveDocument(previous, log.events()));
   }
   
   log.free();
@@ -1812,8 +1960,8 @@ function openProject(id: string): void {
   hist = new HistoryEngine();
   // The debug hooks must follow the engines across a switch — a stale hook
   // would reach a freed wasm engine and crash a console probe.
-  (window as any).log = log;
-  (window as any).hist = hist;
+  (window as unknown as Record<string, unknown>).log = log;
+  (window as unknown as Record<string, unknown>).hist = hist;
   
   currentProject = project;
   store.remember(id);
@@ -1834,6 +1982,14 @@ async function mountDocument(project: Project): Promise<void> {
     if (doc && log && hist) {
       replayLog(doc, log);
       bootRefusal = rebuildDag(log, hist);
+    }
+    if (log && log.len() === 0 && hist) {
+      const dashTpl = byId('dash');
+      if (dashTpl) {
+        replayLog(dashTpl.build(), log);
+        bootRefusal = rebuildDag(log, hist);
+        await saveDocument(io, log.events());
+      }
     }
   } catch (err) {
     // A corrupt complete line refuses by name at the load boundary (FORMAT
@@ -1890,6 +2046,34 @@ function toggleProjectPopover(host: HTMLElement): void {
     if (project.id !== currentProject?.id) openProject(project.id);
   });
   projectPopover.appendChild(newBtn);
+  
+  // Starter Templates
+  const tplHeader = el('div', 'project-title');
+  tplHeader.style.marginTop = '12px';
+  tplHeader.textContent = 'Starter Templates';
+  projectPopover.appendChild(tplHeader);
+
+  const tplList = el('div', 'project-list');
+  for (const tpl of TEMPLATES) {
+    const row = el('div', 'project-row');
+    const name = el('span', 'project-name');
+    name.textContent = `⚡ ${tpl.id.toUpperCase()} (${tpl.rungName})`;
+    on(name, 'click', async () => {
+      closeProjectPopover();
+      const p = store.create(`${tpl.id}-app`);
+      currentProject = p;
+      io = await pickPersistIo(store.docKey(p.id));
+      log = new LogEngine();
+      hist = new HistoryEngine();
+      replayLog(tpl.build(), log);
+      rebuildDag(log, hist);
+      await saveDocument(io, log.events());
+      render();
+    });
+    row.appendChild(name);
+    tplList.appendChild(row);
+  }
+  projectPopover.appendChild(tplList);
   
   const rect = host.getBoundingClientRect();
   projectPopover.style.position = 'absolute';
@@ -1959,6 +2143,55 @@ function restateInspector(rows: Element, pane: string): void {
   const hint = el('div', 'hint');
   hint.textContent = selection ? `Selected: ${selection}` : 'No selection';
   rows.appendChild(hint);
+
+  if (selection !== null && !selection.startsWith('motion:') && !selection.startsWith('wire:')) {
+    const nodeFields = hist?.state()[selection] ?? {};
+    const curX = typeof nodeFields['x'] === 'number' ? nodeFields['x'] : 0;
+    const curY = typeof nodeFields['y'] === 'number' ? nodeFields['y'] : 0;
+    const curW = typeof nodeFields['w'] === 'number' ? nodeFields['w'] : 100;
+    const curH = typeof nodeFields['h'] === 'number' ? nodeFields['h'] : 50;
+
+    const wrap = el('div', 'box-inspector');
+    wrap.style.marginTop = '8px';
+    const form = el('div', 'motion-form');
+
+    const updateBox = (fields: Readonly<Record<string, number>>) => {
+      if (!log || !hist || !selection) return;
+      log.append(Date.now(), 'human', 'mark_open', selection, {});
+      log.append(Date.now(), 'human', 'set', selection, { ...nodeFields, ...fields });
+      log.append(Date.now(), 'human', 'mark_close', selection, {});
+      settleLastOperation(log, hist);
+      persist();
+      render();
+    };
+
+    const makeNumInput = (val: number, onChange: (n: number) => void): HTMLInputElement => {
+      const inp = el('input', 'motion-field-input') as HTMLInputElement;
+      inp.type = 'number';
+      inp.value = String(val);
+      on(inp, 'change', () => {
+        const n = parseInt(inp.value, 10);
+        if (!isNaN(n)) onChange(n);
+      });
+      return inp;
+    };
+
+    const fieldGroup = (label: string, control: HTMLElement): HTMLElement => {
+      const group = el('div', 'motion-field-group');
+      const lab = el('span', 'motion-field-label');
+      lab.textContent = label;
+      group.appendChild(lab);
+      group.appendChild(control);
+      return group;
+    };
+
+    form.appendChild(fieldGroup('X Position', makeNumInput(curX, (x) => updateBox({ x }))));
+    form.appendChild(fieldGroup('Y Position', makeNumInput(curY, (y) => updateBox({ y }))));
+    form.appendChild(fieldGroup('Width', makeNumInput(curW, (w) => updateBox({ w }))));
+    form.appendChild(fieldGroup('Height', makeNumInput(curH, (h) => updateBox({ h }))));
+    wrap.appendChild(form);
+    rows.appendChild(wrap);
+  }
   
   // Motion page, motion node selected: the typed timeline editor. Trigger
   // (`at`), duration, and curve are closed-set tokens; every change is gated
@@ -2106,6 +2339,14 @@ function render(): void {
     const syncLineEl = entry.toolbar.querySelector<HTMLElement>('.sync-line');
     if (syncLineEl) {
       syncLineEl.textContent = syncLine;
+    }
+    // A failed save is one fact, restated on every page — the store may hold
+    // an older snapshot while the in-memory log is authoritative (sweep 7
+    // FINDING 1: the name, never a silent loss).
+    const persistLineEl = entry.toolbar.querySelector<HTMLElement>('.persist-line');
+    if (persistLineEl) {
+      const persistRef = persistRefusal();
+      persistLineEl.textContent = persistRef ? `save refused ${persistRef.rule}: ${persistRef.path}` : '';
     }
   }
   
@@ -2307,6 +2548,28 @@ function runScanTest(): void {
 // =============================================================================
 // Main
 // =============================================================================
+/** The named persist refusal — null when the store holds the log. A rejected
+ * write is named `persist_failed` and the next settle point retries (sweep 7
+ * FINDING 1): the in-memory log stays authoritative, the store keeps its last
+ * settled snapshot, and a failed save is never an unhandled throw. */
+let persistRefusalValue: Refusal | null = null;
+
+/** The named persist refusal — null when the store holds the log. */
+function persistRefusal(): Refusal | null {
+  return persistRefusalValue;
+}
+
+/** Settle one fire-and-forget save: clear the refusal on success, name it on
+ * rejection — the in-memory log stays authoritative, the next settle retries. */
+async function settlePersist(save: Promise<void>): Promise<void> {
+  try {
+    await save;
+    persistRefusalValue = null;
+  } catch {
+    persistRefusalValue = { rule: 'persist_failed', path: 'log' };
+  }
+}
+
 /**
  * Write the log's canonical bytes through the store seam. Called at settle
  * points (gesture commit, playhead-drag end, playback stop) — the disk holds
@@ -2314,7 +2577,7 @@ function runScanTest(): void {
  */
 function persist(): void {
   if (log && io) {
-    void saveDocument(io, log.events());
+    void settlePersist(saveDocument(io, log.events()));
   }
 }
 
@@ -2360,8 +2623,8 @@ async function syncWithRelay(ctl: HTMLButtonElement): Promise<void> {
       hist?.free();
       log = outcome.adoption.engine;
       hist = outcome.adoption.hist;
-      (window as any).log = log;
-      (window as any).hist = hist;
+      (window as unknown as Record<string, unknown>).log = log;
+      (window as unknown as Record<string, unknown>).hist = hist;
       syncLine = readout.remoteCount > 0 ? `synced · ${readout.remoteCount} merged from relay` : 'synced';
       if (readout.remoteCount > 0) {
         showSyncNotice(`${readout.remoteCount} merged from relay · ${readout.writers.join(', ')}`);
@@ -2409,13 +2672,14 @@ async function mountShell(): Promise<void> {
   }
   
   // Set global references for debugging
-  (window as any).log = log;
-  (window as any).hist = hist;
-  (window as any).scanTest = runScanTest;
+  (window as unknown as Record<string, unknown>).log = log;
+  (window as unknown as Record<string, unknown>).hist = hist;
+  (window as unknown as Record<string, unknown>).scanTest = runScanTest;
   
   // Build initial UI
   buildPages();
   syncRail();
+  render();
   
   // Event listeners
   window.addEventListener('resize', () => render());

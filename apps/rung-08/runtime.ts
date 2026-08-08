@@ -46,6 +46,7 @@ export class Rung08Runtime {
   private readonly hist: HistoryEngine;
   private readonly io: PersistIo;
   private readonly now: () => number;
+  private persistRefusalValue: Refusal | null = null;
 
   private constructor(engine: LogEngine, hist: HistoryEngine, io: PersistIo, now: () => number) {
     this.engine = engine;
@@ -91,6 +92,28 @@ export class Rung08Runtime {
     return foldEvents(this.engine.events());
   }
 
+  /** The named persist refusal — null when the store holds the log.
+   * A rejected write is named `persist_failed` (sweep-7 FINDING 1 class):
+   * the in-memory log stays authoritative, the store keeps its last settled
+   * snapshot, and the next act retries. Never an unhandled throw — the host
+   * calls `void undo()`, so a rejection would otherwise vanish as an
+   * unhandled promise rejection. */
+  public persistRefusal(): Refusal | null {
+    return this.persistRefusalValue;
+  }
+
+  /** Persist the log through the io seam. Every awaited act — undo, redo —
+   * awaits it, so a reload after any awaited act replays the same bytes.
+   * A rejected write is named and the next persist retries. */
+  private async persist(): Promise<void> {
+    try {
+      await saveDocument(this.io, this.engine.events());
+      this.persistRefusalValue = null;
+    } catch {
+      this.persistRefusalValue = { rule: 'persist_failed', path: '' };
+    }
+  }
+
   /** One undo across the accepted gesture — the DAG, not a stack. The
    * inverse is journaled as a `w:"human"` write with the caller's clock
    * (never read, always supplied — surface.rs law), then persisted. */
@@ -98,7 +121,7 @@ export class Rung08Runtime {
     const op = this.hist.undo();
     if (op === null) return false;
     journalGesture(this.engine, 'human', op, this.now());
-    await saveDocument(this.io, this.engine.events());
+    await this.persist();
     return true;
   }
 
@@ -107,7 +130,7 @@ export class Rung08Runtime {
     const op = this.hist.redo();
     if (op === null) return false;
     journalGesture(this.engine, 'human', op, this.now());
-    await saveDocument(this.io, this.engine.events());
+    await this.persist();
     return true;
   }
 

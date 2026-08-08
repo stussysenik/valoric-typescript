@@ -1,0 +1,9 @@
+{"kind":"mark_open","payload":{"fields":{},"path":"doc/box/1"},"seq":0,"t":1000,"w":"human"}
+{"kind":"set","payload":{"fields":{"x":10,"y":20},"path":"doc/box/1"},"seq":1,"t":1000,"w":"human"}
+{"kind":"mark_close","payload":{"fields":{},"path":"doc/box/1"},"seq":2,"t":1000,"w":"human"}
+{"kind":"mark_open","payload":{"fields":{},"path":"doc/box/1"},"seq":3,"t":2000,"w":"golem"}
+{"kind":"set","payload":{"fields":{"x":15},"path":"doc/box/1"},"seq":4,"t":2000,"w":"golem"}
+{"kind":"mark_close","payload":{"fields":{},"path":"doc/box/1"},"seq":5,"t":2000,"w":"golem"}
+{"kind":"mark_open","payload":{"fields":{},"path":"doc/box/2"},"seq":6,"t":3000,"w":"import"}
+{"kind":"set","payload":{"fields":{"y":7},"path":"doc/box/2"},"seq":7,"t":3000,"w":"import"}
+{"kind":"mark_close","payload":{"fields":{},"path":"doc/box/2"},"seq":8,"t":3000,"w":"import"}

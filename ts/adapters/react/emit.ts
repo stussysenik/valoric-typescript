@@ -1,4 +1,3 @@
-import { dirname, relative } from 'node:path/posix';
 import type { State } from '../../index.ts';
 import type { ReactSourceFile } from './model.ts';
 
@@ -24,13 +23,25 @@ interface Projections {
   readonly clicks: ReadonlySet<string>;
   /** Emitted node -> the display expression that renders its value. */
   readonly displays: ReadonlyMap<string, string>;
+  /** Emitted node -> decoded text content. */
+  readonly texts: ReadonlyMap<string, string>;
 }
 
 function collectProjections(state: State): Projections {
   const wires = new Map<string, string[]>();
   const motions = new Map<string, string[]>();
   const clicks = new Set<string>();
+  const texts = new Map<string, string>();
   for (const p of Object.keys(state).toSorted()) {
+    if (p.startsWith('content:')) {
+      const slash = p.lastIndexOf('/');
+      if (slash > 8) {
+        const nodePath = p.slice(8, slash);
+        const text = decodeURIComponent(p.slice(slash + 1));
+        texts.set(nodePath, text);
+      }
+      continue;
+    }
     const fields = state[p]!;
     if (fields['active'] !== 1) continue;
     if (p.startsWith('wire:')) {
@@ -76,7 +87,7 @@ function collectProjections(state: State): Projections {
       displays.set(target.slice(0, dot), p);
     }
   }
-  return { wires, motions, clicks, displays };
+  return { wires, motions, clicks, displays, texts };
 }
 
 function isNode(fields: Readonly<Record<string, number>>): boolean {
@@ -108,8 +119,26 @@ function filePath(path: string): string {
   return `${path}.jsx`;
 }
 
+function posixDirname(path: string): string {
+  const parts = path.split('/').filter(Boolean);
+  if (parts.length <= 1) return '.';
+  return parts.slice(0, -1).join('/');
+}
+
+function posixRelative(from: string, to: string): string {
+  const fromParts = from === '.' ? [] : from.split('/').filter(Boolean);
+  const toParts = to.split('/').filter(Boolean);
+  let same = 0;
+  while (same < fromParts.length && same < toParts.length && fromParts[same] === toParts[same]) {
+    same++;
+  }
+  const up = fromParts.length - same;
+  const relParts = Array(up).fill('..').concat(toParts.slice(same));
+  return relParts.join('/');
+}
+
 function importPath(fromPath: string, toPath: string): string {
-  const rel = relative(dirname(fromPath), toPath);
+  const rel = posixRelative(posixDirname(fromPath), toPath);
   return rel.startsWith('.') ? rel : `./${rel}`;
 }
 
@@ -184,7 +213,11 @@ function emitNode(state: State, path: string, projections: Projections, files: R
   // The wire verb's click binding and the display's runtime readback (rung-02)
   const click = projections.clicks.has(path) ? ` onClick={() => wireClick('${path}')}` : '';
   const displayExpr = projections.displays.get(path);
-  const content = displayExpr === undefined ? '' : `{readExpr('${displayExpr}')}`;
+  let content = displayExpr === undefined ? '' : `{readExpr('${displayExpr}')}`;
+  if (content === '') {
+    const text = projections.texts.get(path);
+    if (text !== undefined) content = `{${JSON.stringify(text)}}`;
+  }
   const runtimeNames: string[] = [];
   if (click !== '') runtimeNames.push('wireClick');
   if (content !== '') runtimeNames.push('readExpr');

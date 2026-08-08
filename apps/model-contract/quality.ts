@@ -18,6 +18,26 @@ import { evaluateState, getAnimTracks } from '../../ts/canvas/render.ts';
 import { createPublishArtifact, unpackPublishArtifact } from '../../ts/publish.ts';
 import type { InteractionDescriptor } from './corpus.ts';
 
+/** The publish seam's stable names — the only messages allowed to become a
+ *  refusal rule. Anything else (an internal error, a non-Error throw) maps
+ *  to the honest fallback; a raw message never poses as a named rule
+ *  (the FINDING-2 class, closed in rung-05/adopt/launch). */
+const PUBLISH_RULES = new Set([
+  'publish_version_not_document_data',
+  'publish_preview_drift',
+  'publish_invalid_header',
+  'publish_invalid_manifest',
+  'publish_truncated',
+  'publish_unexpected_bytes',
+  'publish_fingerprint_mismatch',
+]);
+
+/** The publish refusal rule for one throw: a seam name, or the stable
+ *  `publish_refused` fallback — never the raw error message. */
+export function publishRefusalRule(err: unknown): string {
+  return err instanceof Error && PUBLISH_RULES.has(err.message) ? err.message : 'publish_refused';
+}
+
 /** The frozen quality fixture: the landing-06 order landing — a hero and an
  * order button under responsive constraints, a live wire lighting the order
  * count, and the document version the pack reads (rung-10: version is
@@ -151,7 +171,7 @@ export function evaluateArtifact(
     const unpacked = unpackPublishArtifact(opts.artifact);
     reopenFolds = JSON.stringify(foldEvents(unpacked.log)) === JSON.stringify(state);
   } catch (err) {
-    publishRefusal = { rule: err instanceof Error ? err.message : 'publish_refused', path: 'artifact' };
+    publishRefusal = { rule: publishRefusalRule(err), path: 'artifact' };
   }
 
   const pass =

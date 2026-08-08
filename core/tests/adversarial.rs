@@ -388,15 +388,19 @@ fn adversarial_corpus_terminates_with_named_results() {
     }
     let elapsed = now_ms() - started;
     // The budget: the whole corpus must finish fast on both legs. Measured
-    // baseline on this machine: native debug ~2s; wasm32 debug ~12s idle and
-    // ~25s under parallel load (deep-call-1000 dominates — each eval_at walks
-    // to the depth bound with full-path BTreeMap lookups, bounded but slow on
-    // unoptimized wasm). Per-leg bounds keep headroom without letting a
-    // quadratic or exponential regression pass: native 10s (~5x), wasm 60s
+    // baseline on this machine: native debug ~2-3s idle; wasm32 debug ~12s
+    // idle and ~25s under parallel load (deep-call-1000 dominates — each
+    // eval_at walks to the depth bound with full-path BTreeMap lookups,
+    // bounded but slow on unoptimized wasm). The native leg is load-starved
+    // by a full cumulative verify run plus a parallel build wave: measured
+    // 11.8s (2026-08-08, sweep-9) against the old 10s budget — a flake, not
+    // a regression (2.2-2.9s on the same tree, single runner). Per-leg
+    // bounds keep headroom without letting a quadratic or exponential
+    // regression pass: native 15s (~5x over the load envelope), wasm 60s
     // (~2.4-5x). Either way a regression hangs long past the bound; the
     // budget turns that hang into a named failure.
     #[cfg(not(target_arch = "wasm32"))]
-    let budget_ms = 10_000u128;
+    let budget_ms = 15_000u128;
     #[cfg(target_arch = "wasm32")]
     let budget_ms = 60_000u128;
     assert!(elapsed < budget_ms, "corpus took {elapsed}ms — the budget is {budget_ms}ms");

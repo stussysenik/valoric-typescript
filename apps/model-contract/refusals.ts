@@ -48,6 +48,12 @@ export const HUMAN_REFUSED = 'human_refused';
  * nothing. */
 export const MODEL_PREFLIGHT_OPS = 'model_preflight_ops';
 
+/** The provider rejected the call (network outage, upstream 500) or threw a
+ * non-RefusalError. The run stops with the document untouched; the repair
+ * budget never spends on a provider failure (it is not a document failure),
+ * and the message is recorded in the reason, never as the rule. */
+export const PROVIDER_DOWN = 'provider_down';
+
 /** The refusals the model-contract wedge must be able to print, as data. */
 export const MODEL_REFUSALS: readonly { readonly rule: string; readonly path: string }[] = [
   { rule: MODEL_UNTYPED_OUTPUT, path: '' },
@@ -62,4 +68,5 @@ export const MODEL_REFUSALS: readonly { readonly rule: string; readonly path: st
   { rule: MODEL_SCOPE_REFUSAL, path: '' },
   { rule: HUMAN_REFUSED, path: '' },
   { rule: MODEL_PREFLIGHT_OPS, path: 'packet.operations' },
+  { rule: PROVIDER_DOWN, path: 'provider' },
 ];

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { initWasm, LogEngine, HistoryEngine, foldEvents, RefusalError } from './canvas/binding.ts';
+import { initWasm, LogEngine, HistoryEngine, foldEvents, RefusalError, refusalFromThrown } from './canvas/binding.ts';
 import {
   memoryPersistIo,
   localStoragePersistIo,
@@ -146,11 +146,31 @@ test('persistence: a corrupt complete line refuses by name at the load boundary;
   const corrupt = memoryPersistIo(`${goodBytes}${corruptLine}\n`);
   await assert.rejects(
     loadDocument(corrupt),
-    (err: unknown) => err instanceof RefusalError && err.refusal.rule.length > 0,
-    'a corrupt complete line is a named refusal, never a silent truncation',
+    (err: unknown) =>
+      err instanceof RefusalError &&
+      err.refusal.rule === 'corrupt_log_line' &&
+      err.refusal.path.includes('byte'),
+    'a corrupt complete line refuses by the stable name WITH the byte offset the strict parse computed (FORMAT §1)',
   );
 
   const torn = memoryPersistIo(`${goodBytes}${corruptLine.slice(0, 20)}`);
   const doc = await loadDocument(torn);
   assert.equal(doc, goodBytes, 'a torn tail is a crash artifact: skipped, the readable prefix loads byte-identically');
+});
+
+test('persistence: refusalFromThrown — a raw throw is never promoted to the rule (FORMAT §1 load law)', async () => {
+  await initWasm();
+  const fallback = { rule: 'corrupt_log_line', path: '' } as const;
+
+  const structured = refusalFromThrown('{"rule":"corrupt_log_line","path":"line at byte 83: Expected"}', fallback);
+  assert.deepEqual(structured, { rule: 'corrupt_log_line', path: 'line at byte 83: Expected' }, 'a structured throw yields rule + byte detail');
+
+  const prose = refusalFromThrown('line at byte 0: Expected', fallback);
+  assert.deepEqual(prose, fallback, 'a raw prose throw keeps the stable name — never the drifting text');
+
+  const wrapped = refusalFromThrown(new RefusalError({ rule: 'corrupt_log_line', path: 'line at byte 7' }), fallback);
+  assert.deepEqual(wrapped, { rule: 'corrupt_log_line', path: 'line at byte 7' }, 'a RefusalError carries its own refusal');
+
+  const error = refusalFromThrown(new Error('wasm.canonicalize_log is not a function'), fallback);
+  assert.deepEqual(error, fallback, 'a binding Error never leaks its message into the rule');
 });

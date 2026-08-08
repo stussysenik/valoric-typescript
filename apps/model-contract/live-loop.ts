@@ -19,12 +19,15 @@ import { createPublishArtifact, unpackPublishArtifact } from '../../ts/publish.t
 import type { PersistIo } from '../../ts/persist.ts';
 import { proposeStaged, type Provider } from './provider.ts';
 import type { ProposalPacket, ProposalStage } from './packet.ts';
+import { publishRefusalRule } from './quality.ts';
 import {
   HUMAN_REFUSED,
   MODEL_PREFLIGHT_OPS,
   MODEL_REPEAT_PROPOSAL,
   MODEL_SCOPE_REFUSAL,
   MODEL_STAGE_ORDER,
+  MODEL_UNTYPED_OUTPUT,
+  PROVIDER_DOWN,
   REPAIR_EXHAUSTED,
 } from './refusals.ts';
 import { approvalRefusal, budgetSpendExhausted, deadlinePassed, recommendNextAction, validateWorkOrder, type WorkOrder } from './work-order.ts';
@@ -186,7 +189,14 @@ async function runSession(
         unresolved.push(`${stage}: ${err.refusal.rule} at ${err.refusal.path}`);
         return { accepted: false, packet: null, refusal: null, endedBy: err.refusal.rule };
       }
-      throw err;
+      // A provider that rejects (network outage, upstream 500) or throws a
+      // non-RefusalError stops the run by name; the repair budget never
+      // spends on a provider failure (it is not a document failure), and
+      // the message is recorded in the reason, never as the rule.
+      const refusal: Refusal = { rule: PROVIDER_DOWN, path: 'provider' };
+      refusals.push({ packetId: null, refusal, reason: `the provider rejected the call: ${err instanceof Error ? err.message : typeof err}` });
+      unresolved.push(`${stage}: ${PROVIDER_DOWN} at provider`);
+      return { accepted: false, packet: null, refusal: null, endedBy: PROVIDER_DOWN };
     }
     cost.inputTokens += packet.estimatedCost.inputTokens;
     cost.outputTokens += packet.estimatedCost.outputTokens;
@@ -200,7 +210,11 @@ async function runSession(
     }
     const scope = scopeRefusal(input.workOrder, packet);
     const validation = packet.validation;
-    const gateRefusal = scope ?? (validation.valid ? null : validation.refusals[0] ?? { rule: 'invalid_op', path: packet.id });
+    // valid=false implies a non-empty refusals list by construction
+    // (validateOperations pushes every refusal at the boundary); the
+    // fallback names the shape violation with a registered rule, never a
+    // fabricated name.
+    const gateRefusal = scope ?? (validation.valid ? null : validation.refusals[0] ?? { rule: MODEL_UNTYPED_OUTPUT, path: packet.id });
     if (gateRefusal !== null) {
       if (repairStart.value() === null) repairStart.set(tick());
       refusals.push({ packetId: packet.id, refusal: gateRefusal, reason: '' });
@@ -309,7 +323,13 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
           refusals.push({ packetId: null, refusal: err.refusal, reason: 'the preflight output is not the required packet' });
           unresolved.push(`publish-preflight: ${err.refusal.rule} at ${err.refusal.path}`);
         } else {
-          throw err;
+          endedBy = PROVIDER_DOWN;
+          refusals.push({
+            packetId: null,
+            refusal: { rule: PROVIDER_DOWN, path: 'provider' },
+            reason: `the provider rejected the preflight call: ${err instanceof Error ? err.message : typeof err}`,
+          });
+          unresolved.push(`publish-preflight: ${PROVIDER_DOWN} at provider`);
         }
       }
       if (endedBy === null) {
@@ -338,8 +358,10 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
           } catch (err) {
             // The pack seam refuses by name (rung-10: version-as-data,
             // preview drift, fingerprint) — the preflight refuses by that
-            // name with zero bytes, never an uncaught throw.
-            const rule = err instanceof Error ? err.message : 'publish_refused';
+            // name with zero bytes, never an uncaught throw. A non-seam
+            // error maps to the shared publish_refused fallback; a raw
+            // message never poses as a rule (the FINDING-2 class).
+            const rule = publishRefusalRule(err);
             endedBy = rule;
             refusals.push({ packetId: null, refusal: { rule, path: 'artifact' }, reason: 'the pack seam refused the preflight' });
             unresolved.push(`publish-preflight: ${rule}`);
@@ -350,7 +372,22 @@ export async function runModelLoop(input: LoopInput): Promise<LoopReport> {
   }
 
   const finalLog = canonicalizeLog(engine.events());
-  await input.store.write(finalLog);
+  // The persist seam (sweep-7 class, closed at rung-07 and the shell): a
+  // rejected write is named persist_failed — the report returns with the
+  // in-memory log authoritative and the store's last settled snapshot
+  // intact; the retry belongs to the next settle point, never an unhandled
+  // rejection.
+  try {
+    await input.store.write(finalLog);
+  } catch (err) {
+    refusals.push({
+      packetId: null,
+      refusal: { rule: 'persist_failed', path: 'log' },
+      reason: `the store rejected the write: ${err instanceof Error ? err.message : typeof err}`,
+    });
+    unresolved.push('persist: persist_failed at log');
+    evidence.push('persist refused: persist_failed — the log stays authoritative in this report');
+  }
 
   const nextAction = recommendNextAction(input.workOrder, {
     refused: refusals.map((r) => r.refusal.rule),

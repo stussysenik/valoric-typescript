@@ -124,7 +124,15 @@ export function unpackPinned(artifact: Uint8Array): UnpackedPinned {
   const logStart = manifestStart + manifestLength;
   const assetStart = logStart + logLength;
   if (assetStart > artifact.byteLength) throw new Error('publish_truncated');
-  const manifest = JSON.parse(decoder.decode(artifact.subarray(manifestStart, logStart))) as PinnedManifest;
+  let manifest: PinnedManifest;
+  try {
+    manifest = JSON.parse(decoder.decode(artifact.subarray(manifestStart, logStart))) as PinnedManifest;
+  } catch {
+    // A manifest region that is not JSON is a malformed manifest — the
+    // named rule, never a raw SyntaxError escaping the boundary (the
+    // canonical twin's guard, ts/publish.ts).
+    throw new Error('publish_invalid_manifest');
+  }
   if (manifest.format !== 1 || !Array.isArray(manifest.assets) || typeof manifest.fingerprint !== 'string') {
     throw new Error('publish_invalid_manifest');
   }
@@ -152,6 +160,13 @@ export function previewDrift(
     : { rule: 'publish_preview_drift', path: 'preview' };
 }
 
+/** Escape one HTML-attribute value so a lying artifact's bytes can never
+ *  close a tag: `<` `>` `"` are escaped (the rung-12 host law — a document
+ *  path or title interpolated raw could break out of the script block). */
+function escapeHtml(value: string): string {
+  return value.replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/"/g, '\\u0022');
+}
+
 /** The runnable projection (spec §4): a host page built from the unpacked
  *  artifact alone — index.html plus the emitted files served from the
  *  artifact's own bytes. No tree reads, no second model. */
@@ -165,14 +180,14 @@ export function buildHostPage(unpacked: UnpackedPinned): {
   }
   const scriptTags = unpacked.manifest.assets
     .filter((asset) => asset.path.endsWith('.tsx') || asset.path.endsWith('.jsx'))
-    .map((asset) => `    <script type="module" src="./${asset.path}"></script>`)
+    .map((asset) => `    <script type="module" src="./${escapeHtml(asset.path)}"></script>`)
     .join('\n');
   const indexHtml = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${unpacked.manifest.projectId} ${unpacked.manifest.runtimeVersion}</title>
+  <title>${escapeHtml(unpacked.manifest.projectId)} ${escapeHtml(unpacked.manifest.runtimeVersion)}</title>
 </head>
 <body>
   <div id="root"></div>
