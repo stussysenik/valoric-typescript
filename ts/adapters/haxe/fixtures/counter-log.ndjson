@@ -1,0 +1,5 @@
+{"kind":"set","payload":{"fields":{"init":0,"ty":1,"value":0},"path":"counter:count"},"seq":0,"t":1,"w":"import"}
+{"kind":"set","payload":{"fields":{"kind":2,"pos":0},"path":"counter:cnt"},"seq":1,"t":2,"w":"import"}
+{"kind":"set","payload":{"fields":{"act":1,"kind":4,"label":1,"pos":16},"path":"counter:inc"},"seq":2,"t":3,"w":"import"}
+{"kind":"set","payload":{"fields":{"dir":1,"gap":1,"kids":2},"path":"counter:col"},"seq":3,"t":4,"w":"import"}
+{"kind":"set","payload":{"fields":{"dst":0,"fn":1,"slot":1,"src":0},"path":"counter:edge"},"seq":4,"t":5,"w":"import"}

@@ -11,7 +11,7 @@ boundary is explicitly opened and the migration packet names the exact source pa
       Haxe GUI, Rust kernel, TypeScript adapters, and generated Inertia output.
   - Verify: `bash -lc 'test -f openspec/changes/haxe-unification/proposal.md && test -f openspec/changes/haxe-unification/specs/product/spec.md && grep -q "source commit" openspec/changes/haxe-unification/specs/product/spec.md'`
 
-- [ ] 1.3 Prove the first native vertical slice: Haxe surface opens the shared document,
+- [x] 1.3 Prove the first native vertical slice: Haxe surface opens the shared document,
       renders one component, accepts one typed edit, and refuses an invalid edit before append.
   - Verify: `bash -lc 'test -f sibling/valoric/mac/verify_mac.sh && test -f core/src/lib.rs && pnpm check && bash verify_haxe_slice.sh'`
 
