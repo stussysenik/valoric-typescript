@@ -51,3 +51,47 @@ This repo's job is the surface + the migration, never a second factory.
   shareable core should be Haxe rather than the T13 Rust/TS split. Open, not decided;
   closes only by user promotion. Recorded so the next session reads it from disk,
   never re-derives it.
+
+## 1.3 LOCK — the first native vertical slice (2026-08-09)
+
+Locked by the user's directive: this session locks the spec; a NEW session
+implements. The topology lock (`9b841d4`) is committed: Haxe workbench authors
+GUI + design system; this repo is the one-product home; `sibling/valoric`
+(`a9865f2`) is the pin gates probe. Plan file:
+`~/.claude/plans/tranquil-scribbling-stardust.md` (full design + verification).
+
+**The claim 1.3 proves:** the Haxe face (compiled from the pin, read-only)
+opens the shared document — Rust-folded event bytes — renders the counter
+component, accepts one typed edit, and refuses an invalid edit before any
+version appends.
+
+**The bind:** both hosts fold the same canonical event bytes (Rust WASM) and
+the same stable paths (`counter:*`). A pure TS projection decodes the folded
+state into App bytes byte-identical to the pin's own `counter.json` (325 bytes,
+no trailing newline), so the pin's golden frame gate applies to our bytes
+unchanged.
+
+**New files (all in this repo; the pin is never written):**
+
+| Path | Purpose |
+|---|---|
+| `ts/adapters/haxe/fixtures/counter-log.ndjson` | canonical stream: 5 `set` events (w:"import", t:1..5) on `counter:count {init,ty,value}` / `counter:cnt {kind:2,pos:0}` / `counter:inc {act:1,kind:3,label:1,pos:16}` / `counter:col {dir:1,gap:1,kids:2}` / `counter:edge {dst:0,fn:1,slot:1,src:0}` |
+| `ts/adapters/haxe/project.ts` | `projectCounter(state): string` — pure decoder; ids from path segments; closed code table; refuses `projection:missing_node <path>` / `projection:kids_mismatch`; emits exact golden key order, `content` = `String(value)`, `v:0` |
+| `ts/test-haxe-slice.ts` | node leg: fold → 5 stable paths; `canonicalizeLog(log)===log`; `validateState===null`; `projectCounter(state) === counter.json` bytes (core claim) then write `scratch/gate/counter-app.json`; `LogEngine.append` value 1 → `value===1`; float 2.5 → throws `/integer or null/`, `len()===0` |
+| `tests/haxe/ProveSlice.hx` | face leg — mirrors `sibling/valoric/ui/tests/Golden.hx` sections, `doc()` reads `haxe.Resource.getString("shared")`; then `--- slice edits ---`: `press inc: ok value=1`, `step incr: versions=1`, `press cnt: refused <render>`, `versions after refusal: 0` |
+| `verify_haxe_slice.sh` | gate at repo root: pkg guard (`wasm-pack build core --target nodejs --out-dir pkg` if `core/pkg/valoric_core.js` missing); leg A = `node --experimental-strip-types --test ts/test-haxe-slice.ts`; leg B = `haxe --resource sibling/valoric/{ds/tokens.json@tokens, kernel/tests/golden/counter.json@counter, kernel/corpus/clock.json@clock, kernel/corpus/menu.json@menu} --resource scratch/gate/counter-app.json@shared -cp sibling/valoric/ui -cp sibling/valoric/kernel -cp sibling/valoric/ds -cp tests/haxe --main ProveSlice --interp`; cut frame sections (`sed '/^--- slice edits ---$/,$d'`) and `diff` vs `sibling/valoric/ui/tests/golden/frame.txt`; grep the 4 contract lines |
+
+**Refusal proof (pre-append, both seams):** face — press on text node `cnt`
+→ `SRefusal` (G2Graph "only buttons press"), `versions after refusal: 0`;
+Rust — `LogEngine.append` of `{value: 2.5}` → `Field 'value' must be an
+integer or null`, `len() === 0`.
+
+**Red-first:** the amended 1.3 verify line (`tasks.md`) fails now —
+`verify_haxe_slice.sh` does not exist. The new session builds the five files,
+then the same line exits 0.
+
+**Untouched:** `core/` (zero Rust), the pin (read/compile only),
+`ds/tokens.json` (consumed by reference).
+
+**Known gaps (1.4+, flagged not resolved):** `counter:` is grammar-open today;
+`theme.rs` document-theme tokens vs `ds/tokens.json` surface tokens diverge.

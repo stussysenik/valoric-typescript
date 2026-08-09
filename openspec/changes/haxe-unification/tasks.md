@@ -13,7 +13,7 @@ boundary is explicitly opened and the migration packet names the exact source pa
 
 - [ ] 1.3 Prove the first native vertical slice: Haxe surface opens the shared document,
       renders one component, accepts one typed edit, and refuses an invalid edit before append.
-  - Verify: `bash -lc 'test -f sibling/valoric/mac/verify_mac.sh && test -f core/src/lib.rs && pnpm check'`
+  - Verify: `bash -lc 'test -f sibling/valoric/mac/verify_mac.sh && test -f core/src/lib.rs && pnpm check && bash verify_haxe_slice.sh'`
 
 - [ ] 1.4 Add the command and locator contract: `Cmd+K`, stable component paths, CLI
       names, relationship edges, and named refusals across native and web seams.
