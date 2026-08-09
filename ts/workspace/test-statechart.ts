@@ -31,6 +31,8 @@ function fresh(): WorkspaceState {
     monochrome: false,
     theme: 'dark',
     zoom: 0,
+    panX: 0,
+    panY: 0,
   });
 }
 

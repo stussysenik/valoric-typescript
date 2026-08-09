@@ -451,7 +451,11 @@ html, body {
   overflow: hidden;
 }
 
-
+.bar.center {
+  flex: 1 1 0%;
+  justify-content: center;
+  overflow: hidden;
+}
 
 .bar.right {
   flex: 1 1 0%;

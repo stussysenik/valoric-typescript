@@ -1,152 +1,135 @@
-# DESIGN.md — the face earns its tokens
+# DESIGN.md — The Core Interface & Systems Contract
 
-The falsifiable claim: **every pixel the surface paints is `UI = f(theme, document)` —
-a token resolved from a named scale, never a literal invented at render time.** Held
-beside Figma, Resolve, or Linear (CLAUDE.md §9), a screenshot that reads as a generic
-web page has failed regardless of green gates. This file is the first read of any UI
-task (GEMINI.md mandate; design-system R1).
+The falsifiable claim: **every pixel the surface paints is `UI = f(theme, document)` — a token resolved from a named scale, never a literal invented at render time.** 
 
-## The one principle
+This document defines the comprehensive style, component architecture, and design specifications required to build the Valoric ecosystem. It adheres to the Addy Osmani agent-skills ecosystem for design operations (Figma Variables, Token Studio, and Storybook) and Matt Pocock's TypeScript paradigms for strict, type-safe implementations. 
 
-**Power lives in the document; simplicity lives in the surface.** A child can drive an
-AWS-grade system when every hard decision was already made and gated below the surface.
-Nothing is invented at render time: colors, sizes, radii, and motion come from closed
-scales, and the scales become document data (the `theme:` node, task 2.1) — switching
-theme is one op, journaled, undoable, replayable, never a CSS swap (PRODUCT-FULL #13).
-Ephemeral interaction states (hover, selected, dragging) live in the shell's
-`view_state` and never reach the log (task 4.1, R4).
+## The "Two Doorways" Architecture (The Devtools Paradigm)
 
-## Token scales
+Valoric is fundamentally built around a **Two Doorways** paradigm. The UI must always provide the user with two symmetric ways to interact with the system, treating the application itself as a set of devtools for the underlying Document IR.
 
-Closed sets. A new token is a decision, not a convenience. Every value is an integer
-field — a color is packed `0xRRGGBB`, a type size is px, a duration is ms
-(constructive modeling, DOCS/CONSTRUCTIVE_MODELING.md). Values are exact; nothing is a
-range, a ratio, or a placeholder.
+### Doorway 1: The Semantic / Visual Canvas
+The "front door." This is where the user interacts with the system visually or via high-level semantic prompts. It is designed for fluid, generative workflows and direct manipulation.
+* **The Launch Interfaces (Loop & Checkpoint):** Prompt-driven generation boundaries (`CHAT -> GENERATE`) where the user describes the intent.
+* **The Visual Canvas:** The interactive `Design`, `Logic`, and `Motion` views where the user directly manipulates the rendered output. 
 
-### Color — neutral base + one accent, dark-first
+### Doorway 2: The Structural Devtools (The IR Inspector)
+The "back door." The system must always expose the underlying machine-readable State and Intermediate Representation (IR). The user can drop into these devtools at any time to explicitly manipulate the data structure.
+* **The Inspector & Layers Panels:** Provide exact structural control over the document tree. Changes here instantly reflect in Doorway 1.
+* **The Timeline & State Graph:** Expose the exact execution ops, history journal, and motion curves in raw, editable formats.
 
-| token | value | why |
+---
+
+## The Three Core Systems
+
+The Valoric UI is composed of three primary systems that implement the Two Doorways paradigm. Any generated UI must strictly conform to these layouts:
+
+### 1. System A: Valoric — Launch Loop (Media Factory)
+The Media Factory is a professional-grade dark-mode interface designed for continuous generative pipelines without handoffs.
+* **Left Rail (Pipeline):** 01 to 09 stages (Ingest, Editorial, Graphics, Audio, Review, Playout, Archive, Rights, QC).
+* **Main Canvas (Production Round Trip):** Features a typed proposal boundary (`CHAT -> GENERATE`) with a prompt input and a primary "Propose" action (Doorway 1). The lower half displays the live document / editorial view (e.g. key-value pairs).
+* **Right Rail (Document Status):** Tracks the fold (e.g., `VALID` canonical state / deterministic) and Provenance. This acts as the Devtools overlay (Doorway 2).
+
+### 2. System B: Valoric — Launch Checkpoint
+A minimalist, light-mode (or theme-adaptive) launchpad focused on rapid brief entry.
+* **Subtitle:** "one user completes prompt -> edit -> agent -> history -> publish, on one document".
+* **Layout:** A clean, centered flow containing previous prompt pills/chips (e.g. "a counter with one button that adds one"), a single active input field, and a primary dark "run" button.
+
+### 3. System C: Valoric Workspace (Resolve D24 Model)
+The ultimate unified workspace, structured around three dedicated modes (`Design`, `Logic`, `Motion`) powered by a persistent bottom rail navigation.
+* **Top Toolbar Clusters:**
+  * **Primary & Frame Cluster (Left):** Project Title, Popover, Device Frame Switcher, and Primary Verb (`Insert`, `Reset`/`Preview`, or `Play`/`Stop`).
+  * **View & Canvas (Center):** Canvas Zoom (`Zoom Out`, `Zoom In`, `Fit`) and Alignment Rulers toggle.
+  * **Intelligence & System (Right):** Theme Switcher (`Monochrome` / `Theme`), `Golem` AI Proposal Dock, History Timeline, Ops Tracker, Sync Indicator, and `Publish`.
+* **Side Panels (The Devtools):** Dual collapsible side panels (`Layers` / `Inspector`) that flank the central canvas. These panels represent the structural Doorway 2, giving the user exact control over the IR.
+* **Canvas:** An infinite grid where the actual document (`UI = f(theme, document)`) is rendered and manipulated (Doorway 1).
+
+---
+
+## Design Operations (Addy Osmani Mandate)
+
+All UI implementations must follow professional design system methodologies:
+1. **Token Studio & Figma Variables:** All design tokens (Colors, Typography, Spacing, Radii, Motion) must be structured such that they map 1:1 with a Figma Variables JSON export. The codebase consumes these as strict, immutable TypeScript constants.
+2. **Storybook Integration:** Every component must be built in isolation and verifiable in Storybook before integration. Components must be stateless ("dumb") and only dispatch intents.
+3. **No Magic Values:** A hex literal or a px literal in a component file is a critical defect.
+
+## Type-Safe UI (Matt Pocock Mandate)
+
+1. **Strict Discriminated Unions:** Component props must use discriminated unions to eliminate impossible states (e.g. a button cannot be both `loading` and `disabled: false` if loading implies disabled).
+2. **Exhaustive Pattern Matching:** Theme resolution must use exhaustive switches. If a new token is added, TypeScript MUST fail to compile if it's not handled everywhere.
+3. **Immutability:** Use `readonly` arrays and properties everywhere in the component API. 
+
+---
+
+## Token Scales (The Seam)
+
+Closed sets. A new token is a decision, not a convenience. Values are exact; nothing is a range, a ratio, or a placeholder.
+
+### Color — Neutral Base + One Accent
+Colors are defined for both dark-first and light themes.
+
+| token | dark value | light value | why |
+|---|---|---|---|
+| `color:bg` | 0x0E0E10 | 0xFFFFFF | canvas background |
+| `color:surface` | 0x17171C | 0xF7F7F8 | panels, docks, sidebars |
+| `color:surface-2` | 0x1F1F26 | 0xE5E5E8 | raised controls |
+| `color:border` | 0x2C2C35 | 0xD4D4D9 | hairlines, dividers |
+| `color:border-strong` | 0x3A3A45 | 0xC2C2CC | focus rings, drag rails |
+| `color:text` | 0xEDEDF0 | 0x111118 | primary text |
+| `color:text-dim` | 0x9A9AA6 | 0x575766 | secondary text |
+| `color:text-faint` | 0x63636E | 0x8E8E99 | tertiary, placeholders |
+| `color:accent` | 0x5C7CFF | 0x5C7CFF | one accent; primary actions |
+| `color:accent-hover` | 0x7192FF | 0x4665E0 | hover on accent |
+| `color:accent-pressed` | 0x4665E0 | 0x2C4299 | pressed on accent |
+| `color:danger` | 0xFF5C5C | 0xE53935 | destructive only |
+
+### Type — Strict Integer PX
+Weights: 400 default, 500 labels, 600 titles.
+| token | px | line-height |
 |---|---|---|
-| `color:bg` | 0x0E0E10 | near-black canvas; dark-first |
-| `color:surface` | 0x17171C | panels and docks |
-| `color:surface-2` | 0x1F1F26 | raised controls |
-| `color:border` | 0x2C2C35 | hairlines |
-| `color:border-strong` | 0x3A3A45 | focus rings, drag rails |
-| `color:text` | 0xEDEDF0 | primary text |
-| `color:text-dim` | 0x9A9AA6 | secondary text |
-| `color:text-faint` | 0x63636E | tertiary, placeholders |
-| `color:accent` | 0x5C7CFF | one accent; everything clickable |
-| `color:accent-hover` | 0x7192FF | hover on accent |
-| `color:accent-pressed` | 0x4665E0 | pressed on accent |
-| `color:danger` | 0xFF5C5C | refusals and destructive only |
+| `type:display` | 28 | 34 |
+| `type:title` | 20 | 26 |
+| `type:heading` | 15 | 20 |
+| `type:body` | 13 | 18 |
+| `type:label` | 12 | 16 |
+| `type:caption` | 11 | 14 |
 
-**NOT PROVEN:** the first palette is a user act (design-system proposal, confidence
-0.7). These twelve values are the working set the face is served with; the user's
-verdict is a `REVIEW` sitting (task 5.x), never a self-certified gate.
-
-### Type — integer px
-
-| token | px |
-|---|---|
-| `type:display` | 28 |
-| `type:title` | 20 |
-| `type:heading` | 15 |
-| `type:body` | 13 |
-| `type:label` | 12 |
-| `type:caption` | 11 |
-
-Weights: 400 default, 500 for labels, 600 for titles only. Line heights are fixed per
-role: display 34, title 26, heading 20, body 18, label 16, caption 14. No `px` literal
-outside the token seam (task 3.1).
-
-### Spacing — integer px
-
-2, 4, 8, 12, 16, 24, 32, 48, 64. Layouts compose from this set only; a half-step is a
-new token, which is a decision.
+### Spacing — Strict 8-Point Based Grid (Extended)
+`2, 4, 8, 12, 16, 24, 32, 48, 64`
 
 ### Radius
+| token | px | application |
+|---|---|---|
+| `radius:control` | 2 | Inputs, small tags |
+| `radius:card` | 4 | standard components |
+| `radius:panel` | 6 | modal interior, floating docks |
+| `radius:dialog` | 8 | large overlays |
+| `radius:pill` | 999 | primary action buttons, chips |
 
-| token | px |
-|---|---|
-| `radius:control` | 2 |
-| `radius:card` | 4 |
-| `radius:panel` | 6 |
-| `radius:dialog` | 8 |
-| `radius:pill` | 999 — the closed-set sentinel for "full"; buttons only |
-
-### Motion — ms durations + the document's curve set
-
+### Motion — Precise ms Durations
+The document's expression set is closed at 0..=3 (linear, ease, ease-out, ease-in).
 | token | ms |
 |---|---|
 | `motion:instant` | 0 |
 | `motion:fast` | 90 |
 | `motion:base` | 150 |
 | `motion:slow` | 240 |
-| `motion:deliberate` | 360 |
+| `motion:deliberate`| 360 |
 
-Curves are not invented here: the document's expression set is closed at 0..=3
-(rung-03) — 0 linear, 1 ease, 2 ease-out, 3 ease-in. The surface maps its motion
-tokens to those curves; a curve outside the set is refused by the grammar.
+---
 
-## Composition law
+## Component Architecture
 
-The generated surface is not a bag of boxes. Every application SHALL be composed
-from named regions with a clear reading order. A region owns a content role, an
-interaction role, and its responsive behavior. Component count is only a
-structural floor; it is never evidence that a region is useful.
+Components must be generic, reusable, and thoroughly typed. They form the building blocks for the three core systems. 
 
-Before publish, the plan and runtime packet must account for:
+1. **Toolbar & Dock Elements:** Strictly structured with standard heights. Must support flexible alignment (Left/Center/Right clusters).
+2. **Interactive Canvas Elements:** (e.g. Canvas Box, Text node, Playhead) strictly map to the document IR. 
+3. **Inspector Controls:** Inputs, dropdowns, and toggles that immediately dispatch actions rather than holding local mutated state. 
 
-- `orientation`: what the person should understand first, second, and third
-- `regions`: shell, primary content, supporting content, and action area
-- `content`: real labels, values, empty states, and error copy where requested
-- `behavior`: primary action, resulting state, undo/retry path, and disabled state
-- `responsive`: what changes at 320, 768, and 1440 without hiding primary content
-- `review`: the served face at each target width, judged by the user
+### Interaction States 
+States must be explicitly modeled in the shell's view state, never hidden in the DOM:
+- **Canvas Box:** `idle | hover | selected | dragging`
+- **Text:** `idle | selected | editing`
+- **Button:** `idle | hover | pressed | disabled`
 
-Placeholder rectangles, repeated labels, unbound actions, and visible refusal
-strings are defects. They may be useful in a private fixture, never in a delivered
-artifact. The runtime gate names the failed region or action; it does not convert
-absence into a visual opinion.
-
-## Components
-
-The inventory is a named list, not a library: every component is an emission of the
-document (proposal: no component library as code). Six components today:
-
-| component | what it is |
-|---|---|
-| Canvas box | the pointable box on the canvas: fill, border, radius from tokens |
-| Text | document text; the point verb edits it |
-| Button (wired) | a wire-verb control: one journaled click op |
-| Playhead | the motion verb's playhead on the timeline |
-| Inspector field | the inspector's value field; edits journal ops |
-| Wire node | a node in the wire graph; wires connect to it |
-
-## Interaction states — named, ephemeral, never in the log
-
-States are names in the shell's `view_state`, never document fields (task 4.1). A
-crash mid-drag loses the drag state; replay of the journaled events produces the same
-document (R4).
-
-| component | states |
-|---|---|
-| Canvas box | idle, hover, selected, dragging |
-| Text | idle, selected, editing |
-| Button (wired) | idle, hover, pressed, disabled |
-| Playhead | idle, scrubbing |
-| Inspector field | idle, focused, editing |
-| Wire node | idle, hover, selected, wiring-from, wiring-to |
-
-## What this file is not
-
-- **Not a Figma variables export.** Tokens become document data (task 2.1); Figma
-  variables would be a bridge, and bridges are not built (CLAUDE.md §1).
-- **Not a Storybook.** No component library as code; the inventory is a named list.
-- **Not a prose style guide.** Scales, composition law, inventory, and states are
-  the minimum design contract. Copy quality and visual taste remain user-reviewed.
-
-**NOT PROVEN:** the token seam's grep gate (task 3.2) does not exist yet, so no gate
-currently proves the face consumes tokens; and the canvas spec's UI task list and the
-workspace shell spec do not yet name this file as the first read (R1) — that naming is
-an unowned edit, ownership note filed with the swarm register.
+All styling for these states must be resolved purely through the design tokens.

@@ -33,7 +33,7 @@ import {
   nextBoxPath,
   getAnimTracks,
 } from "../canvas/render.ts";
-import { drawScene } from "../canvas/painter.ts";
+import { drawScene, drawRulers } from "../canvas/painter.ts";
 import { Gesture } from "../canvas/gesture.ts";
 import { projectStore, type Project, type ProjectStore } from "../projects.ts";
 import { propose } from "../golem/index.ts";
@@ -109,6 +109,7 @@ import { TEMPLATES, byId } from "../../templates/registry.ts";
 import { emitReactFiles } from "../adapters/react/index.ts";
 import { emitFlutterFiles } from "../adapters/flutter/index.ts";
 import { setTheme } from "../design/tokens.ts";
+import { nextPage, nextSelection } from "./navigation.ts";
 
 // =============================================================================
 // Types
@@ -217,6 +218,10 @@ const panelElements: Map<
 // Selection and gesture state
 let selection: string | null = null;
 let gesture: Gesture | null = null;
+// Live cursor: the pointer's canvas position drives the ruler crosshair
+// markers — view state only, repainted with the next canvas pass.
+let pointer: { x: number; y: number } | null = null;
+let pointerRepaint = 0;
 // The edit wave's direct-manipulation writer (edit-direct.ts): a drag on a
 // PLACED box journals through DirectDrag — the frame law and the named
 // refusals live in the module, never re-derived here.
@@ -530,6 +535,47 @@ function toolbarForPage(page: PageKind): HTMLElement {
     }
   });
   center.appendChild(zoomOut);
+
+  // Scale readout: an explicit, settable zoom — one of the fit law's numbers
+  // (fit.ts) or a direct percentage. The select's value is restated by render.
+  const zoomSelect = el("select", "ctl zoom") as HTMLSelectElement;
+  zoomSelect.name = "zoom-scale";
+  zoomSelect.setAttribute("aria-label", "Zoom scale");
+  const ZOOM_PRESETS = [25, 50, 75, 100, 125, 150, 200];
+  for (const pct of ZOOM_PRESETS) {
+    const opt = document.createElement("option");
+    opt.value = String(pct);
+    opt.textContent = `${pct}%`;
+    zoomSelect.appendChild(opt);
+  }
+  const fitOpt = document.createElement("option");
+  fitOpt.value = "fit";
+  fitOpt.textContent = "Fit";
+  zoomSelect.appendChild(fitOpt);
+  zoomSelect.value = "fit";
+  on(zoomSelect, "change", () => {
+    const v = zoomSelect.value;
+    const entry = canvasElements.get(ws.page);
+    if (!entry) return;
+    const innerW = frameSizes[ws.frame]!.w - bezelTokens[ws.frame]!.band * 2;
+    const innerH = frameSizes[ws.frame]!.h - bezelTokens[ws.frame]!.band * 2;
+    const base = Math.min(entry.canvas.clientWidth / innerW, entry.canvas.clientHeight / innerH);
+    if (v === "fit") {
+      const next = transition(ws, { kind: "zoom", reset: true });
+      if (next) {
+        ws = next;
+        fitFrames();
+      }
+      return;
+    }
+    const targetZoom = Math.log((Number(v) / 100) / base) / Math.log(1.5);
+    const next = transition(ws, { kind: "zoom", delta: targetZoom - ws.zoom });
+    if (next) {
+      ws = next;
+      fitFrames();
+    }
+  });
+  center.appendChild(zoomSelect);
 
   const zoomIn = btn("ctl cmd", "Zoom In", glyph("ZoomIn"));
   on(zoomIn, "click", () => {
@@ -858,16 +904,19 @@ function drawWire(
   ctx.stroke();
 }
 
-/** Bezier hit test over nine samples along the curve — a whole wire is
- * clickable, not just its midpoint. Deterministic and dependency-free. */
 function hitWire(x: number, y: number, from: GraphPin, to: GraphPin): boolean {
   const mid = (from.x + to.x) / 2;
-  for (let i = 0; i <= 8; i++) {
-    const t = i / 8;
-    const sx =
-      (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * mid + t * t * to.x;
-    const sy =
-      (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * from.y + t * t * to.y;
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const mt = 1 - t;
+    const mt2 = mt * mt;
+    const mt3 = mt2 * mt;
+    const t2 = t * t;
+    const t3 = t2 * t;
+
+    const sx = mt3 * from.x + 3 * mt2 * t * mid + 3 * mt * t2 * mid + t3 * to.x;
+    const sy = mt3 * from.y + 3 * mt2 * t * from.y + 3 * mt * t2 * to.y + t3 * to.y;
+    
     if (Math.hypot(x - sx, y - sy) <= 7) return true;
   }
   return false;
@@ -1141,11 +1190,16 @@ function renderCanvas(page: PageKind): void {
     selection === null ? null : { path: selection },
     innerW,
     innerH,
-    ws.rules,
-    t.scale,
   );
 
   ctx.restore();
+
+  // Screen-space rulers: fixed strips at the canvas edges, drawn after the
+  // document transform so they never scale with zoom; the live cursor draws
+  // crosshair markers while the pointer is over the canvas.
+  if (ws.rules) {
+    drawRulers(ctx, width, height, t, pointer);
+  }
 
   // The Logic page's graph is its own canvas, not a device frame: typed graph
   // editing renders beside the preview, never inside the document.
@@ -1235,6 +1289,7 @@ function buildTimeline(): HTMLElement {
     e.stopPropagation();
     isDraggingPlayhead = true;
     playheadMoved = false;
+    lastScrubX = e.clientX;
     ruler.setPointerCapture(e.pointerId);
 
     if (isPlaying) {
@@ -1461,7 +1516,7 @@ function buildPage(page: PageKind): HTMLElement {
   if (page === "motion") {
     const tl = buildTimeline();
     tl.style.height = `${ws.tl}px`;
-    body.appendChild(tl);
+    center.appendChild(tl);
   }
 
   body.appendChild(center);
@@ -1862,13 +1917,28 @@ function pointerMove(event: PointerEvent): void {
   const entry = canvasElements.get(ws.page);
   if (!entry) return;
   const { x, y } = pointOfCanvas(event, entry.canvas);
+  pointer = { x, y };
   if (directDrag !== null) {
     directDrag.move(x, y);
     renderCanvas(ws.page);
     return;
   }
-  if (gesture === null) return;
+  if (gesture === null) {
+    // Hover-only: refresh the ruler crosshair markers at most once per frame.
+    const now = performance.now();
+    if (now - pointerRepaint > 16) {
+      pointerRepaint = now;
+      renderCanvas(ws.page);
+    }
+    return;
+  }
   gesture.move(x, y);
+  renderCanvas(ws.page);
+}
+
+function pointerLeave(): void {
+  if (pointer === null) return;
+  pointer = null;
   renderCanvas(ws.page);
 }
 
@@ -2091,6 +2161,34 @@ function onKeyDown(event: KeyboardEvent): void {
       toggleCommandPalette();
     } else {
       executeCommand(id);
+    }
+    return;
+  }
+
+  const target = event.target as HTMLElement | null;
+  const typing =
+    target?.tagName === "INPUT" ||
+    target?.tagName === "SELECT" ||
+    target?.tagName === "TEXTAREA" ||
+    target?.isContentEditable === true;
+  if (!mod && !typing && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
+    event.preventDefault();
+    go(nextPage(ws.page, event.key === "ArrowLeft" ? -1 : 1));
+    return;
+  }
+
+  if (!mod && !typing && ["ArrowUp", "ArrowDown"].includes(event.key)) {
+    const rows =
+      ws.page === "motion"
+        ? renderMotion(hist?.state() ?? {}).map((track) => track.path)
+        : ws.page === "design"
+          ? rowPaths(hist?.state() ?? {})
+          : [];
+    const next = nextSelection(rows, selection, event.key === "ArrowUp" ? -1 : 1);
+    if (next !== null) {
+      event.preventDefault();
+      selection = next;
+      render();
     }
     return;
   }
@@ -3253,6 +3351,30 @@ function render(): void {
     if (playToggle) playToggle.setAttribute("aria-pressed", String(ws.playing));
     if (rulersToggle)
       rulersToggle.setAttribute("aria-pressed", String(ws.rules));
+
+    // Scale readout restated: "Fit" while the frame rests at the fit law's
+    // 1:1-free zero, otherwise the exact percentage under the live transform.
+    const zoomSel = pageEntry.toolbar.querySelector<HTMLSelectElement>(
+      '[aria-label="Zoom scale"]',
+    );
+    if (zoomSel) {
+      const fitted = ws.zoom === 0 && ws.panX === 0 && ws.panY === 0;
+      if (fitted) {
+        zoomSel.value = "fit";
+      } else {
+        const canvas = canvasElements.get(ws.page)?.canvas;
+        const t = canvas ? frameTransform(canvas) : null;
+        const pct = t ? Math.round(t.scale * 100) : 100;
+        const exact = Array.from(zoomSel.options).some((o) => o.value === String(pct));
+        if (!exact && pct > 0) {
+          const opt = document.createElement("option");
+          opt.value = String(pct);
+          opt.textContent = `${pct}%`;
+          zoomSel.appendChild(opt);
+        }
+        zoomSel.value = String(pct);
+      }
+    }
     if (golemToggle)
       golemToggle.setAttribute("aria-pressed", String(ws.aspect));
     if (historyToggle)
@@ -3609,6 +3731,7 @@ async function mountShell(): Promise<void> {
       entry.canvas.addEventListener("pointermove", pointerMove);
       entry.canvas.addEventListener("pointerup", pointerUp);
       entry.canvas.addEventListener("pointercancel", pointerUp);
+      entry.canvas.addEventListener("pointerleave", pointerLeave);
     }
   }
 
