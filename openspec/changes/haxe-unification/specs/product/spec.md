@@ -42,6 +42,18 @@ undo, keyboard command search, and local publish available without raw IR editin
 - **WHEN** a new user creates a component, connects it, changes layout, undoes it, and publishes offline
 - **THEN** the workbench SHALL complete the cycle without requiring documentation or network access
 
+### Requirement: one command and locator contract across seams
+The native Haxe surface, browser surface, CLI, tests, and agents SHALL read one command
+registry and one set of stable component paths — the same command names, chords, and
+menu placement; the same node order and relationship edges on the same document.
+Unknown commands and unknown paths SHALL refuse by name before dispatch or append. A
+second command list, a second path scheme, or a second edge read is a second source of
+truth and is refused; the registry's name column is the CLI vocabulary.
+
+#### Scenario: native and web read the same contract
+- **WHEN** the pin's pure `Shell.table(BNone)` and the TypeScript registry are read, and both seams read the same shared document
+- **THEN** the registry rows, the stable paths, and the relationship edges SHALL be byte-identical across the seams, the ⌘K doorway SHALL be the `Commands` row, and unknown commands and unknown paths SHALL refuse by name before anything appends
+
 ### Requirement: the ownership map is the migration contract
 The unified repository SHALL carry a source-to-destination ownership map naming the Haxe
 GUI, native host, Rust kernel, TypeScript adapters, and Inertia output, and no Haxe,

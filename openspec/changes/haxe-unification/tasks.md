@@ -15,9 +15,9 @@ boundary is explicitly opened and the migration packet names the exact source pa
       renders one component, accepts one typed edit, and refuses an invalid edit before append.
   - Verify: `bash -lc 'test -f sibling/valoric/mac/verify_mac.sh && test -f core/src/lib.rs && pnpm check && bash verify_haxe_slice.sh'`
 
-- [ ] 1.4 Add the command and locator contract: `Cmd+K`, stable component paths, CLI
+- [x] 1.4 Add the command and locator contract: `Cmd+K`, stable component paths, CLI
       names, relationship edges, and named refusals across native and web seams.
-  - Verify: `bash -lc 'grep -q "Cmd+K" DOCS/VISION-LOCK.md && grep -q "stable string path" DOCS/VISION-LOCK.md'`
+  - Verify: `bash -lc 'grep -q "Cmd+K" DOCS/VISION-LOCK.md && grep -q "stable string path" DOCS/VISION-LOCK.md && pnpm check && bash verify_command_contract.sh'`
 
 - [ ] 1.5 Build the first direct-creation benchmark and record the user review packet.
   - Verify: `bash -lc 'grep -q "first-time builder" openspec/changes/haxe-unification/specs/product/spec.md'`

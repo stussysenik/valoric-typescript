@@ -1,9 +1,9 @@
-# Haxe Unification — cohort record (1.1 + 1.2)
+# Haxe Unification — cohort record (1.1 → 1.4)
 
 2026-08-08 → 2026-08-09, sibling `valoric-typescript`. The cohort's slice of the
 one-product unification: prove the Haxe authority tree is feasible to unify with,
-then lock the ownership map and the history-preservation rule on disk. 1.3–1.5
-remain open.
+then lock the ownership map and the history-preservation rule on disk. 1.5
+remains open.
 
 ## 1.1 Feasibility inventory (verified)
 
@@ -42,10 +42,6 @@ This repo's job is the surface + the migration, never a second factory.
 
 ## Open
 
-- **1.3** Native vertical slice: Haxe surface opens the shared document, renders one
-  component, accepts one typed edit, refuses an invalid edit before append.
-- **1.4** Command + locator contract: Cmd+K, stable component paths, CLI names,
-  named refusals across native and web seams.
 - **1.5** Direct-creation benchmark + user review packet.
 - **Direction question (user-held, 2026-08-09):** the user raised whether the common
   shareable core should be Haxe rather than the T13 Rust/TS split. Open, not decided;
@@ -97,3 +93,51 @@ then the same line exits 0.
 
 **Known gaps (1.4+, flagged not resolved):** `counter:` is grammar-open today;
 `theme.rs` document-theme tokens vs `ds/tokens.json` surface tokens diverge.
+
+## 1.4 LOCK — the command and locator contract (2026-08-09)
+
+**The claim 1.4 proves:** one command registry across native and web seams —
+the pin's pure `Shell.table(BNone)` (42 rows, headless under --interp) and the
+TypeScript mirror are read as one list; the ⌘K doorway is the `Commands` row;
+the stable component paths and relationship edges of the shared document read
+byte-identically in both seams; unknown commands and unknown paths refuse by
+name, before dispatch or append.
+
+**The bind:** the registry is data. The pin's table — pages, Reset/Undo/Redo,
+devices (from `ds/tokens.json`), viewport acts, six align acts, Insert, the
+eight placeable kinds, Golem, Commands, History, Publish, the five emit stacks —
+is mirrored in `commands.json`, and the gate diffs the face leg's print against
+the web leg's print byte-identical. The shared document is the same counter app
+from 1.3, so locator and edges read off the same bytes on both seams.
+
+**New files (all in this repo; the pin is never written):**
+
+| Path | Purpose |
+|---|---|
+| `tests/haxe/ProveCommands.hx` | face leg — prints `Shell.table(BNone)` rows (name\|key\|menu), the doorway line, `Project.order` stable paths (id\|word via `Say.kind`), edge lines (`Ir.fnName`/`Ir.slotName`, the pin's own JSON form), and the refusal: an off-table command is not on the table, and a fresh doc has `versions after refused command: 0` |
+| `ts/adapters/haxe/commands.json` | the registry as data — 42 rows mirroring the pin's table, proven byte-identical by the gate |
+| `ts/adapters/haxe/commands.ts` | web seam — `registryLines` / `parseApp` / `resolveCommand` (`command:unknown`) / `locate` (`locator:unknown`) / `locatorLines` / `edgeLines` / `contractLines`; the section printers reproduce the face leg's prints exactly |
+| `ts/test-command-contract.ts` | web leg — ⌘K doorway, named refusals (unknown command before dispatch; unknown path), and writes `scratch/gate/commands-web.out` + `counter-app.json` so the gate is self-contained |
+| `verify_command_contract.sh` | gate at repo root — leg A node test; leg B `haxe --interp`; cuts the face out's registry→refusals sections (`sed` + `grep -v '^--- '`) and diffs vs `commands-web.out`; greps the three face contract lines |
+
+**Refusal proof (named, pre-append, both seams):** face — `Nonsense` is not on
+the table, and `versions after refused command: 0`. Web —
+`resolveCommand("Nonsense")` throws `Nonsense: command:unknown` and dispatch is
+never reached; `locate("nope")` throws `nope: locator:unknown`. (Implementation
+red: the pin's `Shell.act` is module-private, so the face leg cannot dispatch
+headless; table membership is the same decision act()'s switch makes, and it is
+the pin's own headless pattern — TestShell's `named()`.)
+
+**Red-first:** the 1.4 verify line as written was already green — both grep
+strings exist in `DOCS/VISION-LOCK.md` (since 214d4a9) — a defective gate per
+CLAUDE.md §5, so the line was amended to add `&& pnpm check && bash
+verify_command_contract.sh`, red until the harness existed (1.3's precedent).
+The amended line now exits 0; the 1.3 gate and `pnpm check` stay green.
+
+**Untouched:** `core/` (zero Rust), the pin (read/compile only), every 1.3 file.
+
+**Known gaps (1.5+, flagged not resolved):** the row set is pinned to
+`Shell.table(BNone)` under --interp — a pin advance (new stack, device, or kind)
+goes red at the seam diff deliberately, and the mirror is re-advanced with it. A
+CLI binary is NOT BUILT: the registry's name column is the CLI vocabulary, and
+`commands.json` is the machine-readable contract any CLI reads.
