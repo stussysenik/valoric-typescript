@@ -690,9 +690,12 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **NOT PROVEN:** whether automatic commits alone end lane collisions
   (worktree use is the complement); the remote flow stays the user's act.
 
-### T46 — proposed: the agentic loop — learning is a diff, never prose
+### T46 — agreed: the agentic loop — learning is a diff, never prose
 - **Date:** 2026-08-08
-- **Status:** `proposed`
+- **Status:** `agreed` — user-promoted 2026-08-09 (session: "Let's build
+  this", walking the harness-spot promotion fork; the lessons delta is
+  now a mandatory gate, and the harness product consumes the corpus
+  reward).
 - **Decision:** The corpus is the replay buffer: every generation and every
   conversation reveal is journaled in `tasks/corpus/` with its reward (gate
   result, named refusals, user verdict) and the mechanism it changes
@@ -835,3 +838,40 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
   document folds through the canonical grammar without new refusals (the
   games horizon's own gate, unbuilt); the Aug-31 day pass is unchanged
   by this decision.
+
+### T50 — agreed: harness-spot — the agentic infrastructure as a sellable spot
+
+- **Date:** 2026-08-09
+- **Status:** `agreed` — user-promoted in session ("Let's build this",
+  walking the promotion fork; proposal b97fa2e, spec contract PASS 4
+  requirements / 5 tasks, openspec validate --strict valid).
+- **Decision:** The harness sells as a spot. A user on the harness
+  reaches a verified stage delivery — stage assets plus a gate report
+  that prints what it did not prove — and every utterance maps to a
+  named intent or a named refusal. The NLPCLI is a boundary parser
+  (CLAUDE.md §4) over the existing verb vocabulary (`verify`, `deliver`,
+  `review`, `promote`, `status`, `help`), never a second model; any
+  utterance outside the vocabulary refuses by name (`intents_unknown`,
+  `intents_ambiguous`, `log_readonly`, `mode_unknown`). Slice 1 is the
+  seam, `ts/harness/**` (lane 04): intent parser, append-only process
+  log, mode contract, dispatch onto existing verbs — no document
+  behavior touched. The state queue does not move: haxe-unification 1.3
+  stays next[0], rung-04 first patient stays next[1]. Pricing: the
+  NLPCLI is the free funnel; the spot sells per verified stage delivery
+  — the invoice prints only where the gate printed.
+- **Why:** the machinery exists (factory, modes, verify.sh, the
+  four-role loop) but has no front door — a user with their own
+  inference has no surface where an utterance becomes a named intent,
+  no process log to inspect, no stage delivery to hold. The vision lock
+  already names the CLI and the agent as consumers; only the seam is
+  missing.
+- **Specified in:** `openspec/changes/harness-spot/` — proposal.md,
+  design.md, tasks.md (lane 04, five red-first slices).
+- **Refused:** freeform behavior (no utterance maps outside the closed
+  vocabulary); a delivery without its gate report; rewriting the process
+  log (`log_readonly`); an undeclared mode (`mode_unknown`).
+- **NOT PROVEN:** per-verified-stage pricing economics (until the rung-04
+  first patient repeats the value event, model-contract 7.1); freeform
+  natural-language parsing (the NL-boundary delta); design-tree
+  completeness (until the recipes registry exists); the visual face (the
+  user's act, Face Law §9).

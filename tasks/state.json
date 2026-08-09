@@ -14,6 +14,7 @@
   "next": [
     "haxe-unification 1.3: prove the first native vertical slice — Haxe surface opens the shared document, renders one component, accepts one typed edit, refuses an invalid edit before append (tasks.md 1.3; verify: sibling/valoric/mac/verify_mac.sh exists + core/src/lib.rs + pnpm check)",
     "rung-04 FIRST PATIENT (user-gated, WEEK-01 Tue Aug 11): the named user who runs the LAUNCH-01 value event (import/describe \u2192 edit \u2192 publish) twice \u2014 the act that moves model-contract 7.1's economics from NOT PROVEN to measured; also the GitHub wedge's land point.",
+    "harness-spot slice 1 (lane 04, T50): the NLPCLI wedge over existing machinery \u2014 closed-vocabulary intent parser, append-only process log, mode contract, dispatch onto existing verbs, in ts/harness/** (tasks.md 1.1-1.5; five headless Verify gates + pnpm check; runs beside haxe-unification 1.3, touches no other lane's paths)",
     "model-contract 7.1 economics (user-gated): price/provider cost/margin stay NOT PROVEN until the named patient completes and repeats the value event (tasks/model-contract-review.md ledger).",
     "User verdicts on the served faces: :5175 (workspace face), :4184 (launch checkpoint demo), :4173 (launch app), rung apps \u2014 Face Law \u00a79, no visual gate self-certifies.",
     "Real-browser hot-reload journey at 320/768/1440 with live event/op counts (VISION \u00a711, the measure-hot-reload falsifier shape \u2014 the user's act).",
@@ -48,8 +49,8 @@
       "item": "Templates register act (2026-08-08 21:0x, agent A slice 7): the six launch templates (product/list/portfolio/marketing/import-demo/motion-showcase) + registry closed at 13 + LAUNCH-01 launch-ten pin committed as 3ed895d on the corroborated settled tree (cumulative gate 2\u00d7 green: 20:38 + 20:56, 112 PASS/0 FAIL each), per the templates-launch-six report's 'commit + state fold left to the settled-tree register' protocol. Templates suite 12/12 re-run at the fold; tree clean after the commit."
     },
     {
-      "sitting": "DECIDE",
-      "item": "T46 agentic loop promotion (2026-08-08): proposal + law embedding landed; the DECISIONS entry stays proposed until the user promotes \u2014 only then is a lessons delta a mandatory gate (the delta's output is 'proposed' by design; the promotion is the user's act)."
+      "sitting": "CLOSED",
+      "item": "T46 agentic loop promotion (2026-08-09): user-promoted in session (\u201cLet's build this\u201d, the harness-spot fork) \u2014 DECISIONS entry flipped proposed -> agreed; a lessons delta is now a mandatory gate, and the harness product consumes the corpus reward."
     },
     {
       "sitting": "CLOSED",
