@@ -5,7 +5,12 @@ dist/
 *.log
 !tasks/session.log
 .DS_Store
-.env.local
+.env*
 
 src-tauri/evidence-*
 scratch/
+.vercel
+skills/
+agent/
+data/
+.[a-z]*/
