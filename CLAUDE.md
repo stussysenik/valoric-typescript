@@ -347,3 +347,233 @@ safely; every rule below serves that single number.
   improve-codebase-architecture, domain-modeling, and ubiquitous-language
   (architecture). A skill invoked without its gate is decoration; a
   gate without a skill is a ritual.
+
+## 18. Long-horizon execution — continuity, not permission bypass
+
+`./long-horizon.sh` is the universal agentic mode for work that spans multiple
+sessions. It is a launcher over the same factory, not a second product model. It
+selects the explicitly configured long-horizon agent, runs fresh contexts below the
+150k ceiling, and resumes from `tasks/night/handoff.md` after compaction, wall caps,
+or crashes. Auto-compaction is enabled in `.opencode/opencode.json`.
+
+- Optimize `L = (tokens × attempts) / units_landed_green`, not token volume or agent
+  activity. A context reset is successful only when the next session can resume from
+  disk without reconstructing chat.
+- Every phase remains one bounded work order, one gate, one local commit, and one
+  durable checkpoint. The launcher may repeat phases; it may not silently broaden the
+  work order.
+- Autonomy covers repository inspection, declared-path edits, tests, lint, local
+  commits, and evidence. User decisions, visual verdicts, payments, publishing,
+  force/destructive git operations, and external paths remain refusal boundaries.
+- The long-horizon model name is configuration, not evidence of quality. Gates,
+  artifacts, user outcomes, and `NOT PROVEN` claims remain the only evidence.
+
+## 19. Full-stack observability — one action, one trace
+
+The user-visible action is not complete until its trace is inspectable from intent to
+projection. Every supported interaction SHALL be attributable to one correlation id and
+walkable through: `intent -> window -> command -> event log -> persisted bytes -> fold ->
+projection -> outcome`. A screenshot, database row, or green unit test alone is not the
+trace. The canonical document remains the append-only event log; database, web, native,
+and Haxe/GUI views are projections and SHALL NOT become competing authorities.
+
+- A failing bridge is a missing or contradictory link in that trace. The first artifact
+  for a bridge is a red test at the deepest seam that reproduces the user-visible break.
+- Every refusal records its rule, path, correlation id, zero-byte outcome, and visible
+  window/state. Invalid work never reaches the canonical log or persistence projection.
+- Every end-to-end test names the expected GUI/window state before and after each action.
+  A storyboard is an executable interaction record, not a prose screenshot list.
+- Haxe owns the canonical GUI direction and may use a Dear ImGui-style immediate-mode
+  surface, but it must dispatch the same typed commands and read the same folded state as
+  the web seam. No GUI toolkit may introduce a second document model.
+- FlowDeck is the only Apple build/run/test/UI/log boundary. If no Xcode target or saved
+  FlowDeck config exists, the work is `NOT PROVEN`, not silently validated with another
+  Apple CLI.
+- A full-stack gate SHALL print the trace ids, event count, persisted-byte fingerprint,
+  folded-state fingerprint, visible window names, and explicit `NOT PROVEN` layers.
+
+## 20. Expert-equivalent outcomes — breadth is not competence
+
+The target is not to imitate an expert human in prose. The target is to produce an
+artifact, decision, or diagnosis that survives the constraints an experienced human
+would apply after years of study and production exposure. A model's broad pretrained
+knowledge is a retrieval prior, not proof of understanding. Quantum theory, frontend
+practice, or any other literature-heavy domain still requires source checking, derivation,
+and falsification at the boundary where the decision matters.
+
+For work that could replace or materially affect the work of a four-to-ten-year
+production practitioner, raise the loss function before raising the scope:
+
+1. **Recover the real job.** Name the user, artifact, environment, deadline, budget,
+   failure cost, and what the person does today. Treat the request's proposed solution as
+   a hypothesis until the job is clear.
+2. **Build the evidence base.** Read the relevant source code, tests, repository law,
+   primary literature, specifications, and production constraints. Prefer primary sources
+   and local evidence. Record facts separately from inference, hypothesis, and analogy.
+3. **Model the invariants.** State the inputs, outputs, contracts, edge cases, threat
+   model, operational limits, rollback path, and approval boundary. Make invalid states
+   unrepresentable where the type system can carry the obligation.
+4. **Choose like an accountable practitioner.** Compare at least the simplest viable
+   approach and the strongest alternative against correctness, maintenance, latency,
+   cost, security, accessibility, and reversibility. Explain the rejected option and the
+   evidence that would change the decision.
+5. **Prove the smallest vertical slice.** Write the failing test or contract first. Build
+   the smallest artifact that exercises the risky assumption. Use realistic fixtures,
+   adversarial inputs, deterministic replay, and production-shaped failure handling.
+6. **Run the critic pass.** Ask what an experienced reviewer would reject: silent data
+   loss, unsafe defaults, race conditions, stale assumptions, weak observability, poor
+   UX, inaccessible interaction, operational toil, and an outcome that only works in the
+   happy path. Fix findings in priority order, not by aesthetic preference.
+7. **Calibrate the verdict.** Report the evidence line, confidence, remaining uncertainty,
+   and the next falsifier. Never convert fluent explanation, literature familiarity,
+   generated LOC, benchmark reputation, or a green unit test into a claim of expert
+   equivalence.
+
+The output standard is **expert-shaped work**: explicit assumptions, primary evidence,
+correct boundaries, tested behavior, operational recovery, and honest uncertainty. Human
+judgment remains load-bearing for irreversible product decisions, visual quality,
+domain-specific safety, legal or financial consequences, and any claim the available
+evidence cannot settle. Those are `REVIEW`, `DECIDE`, `DEVICE`, or `SCHOLAR` sittings,
+not gaps the model may fill with confidence.
+
+Every session operating under this bar MUST print:
+
+- `USER OUTCOME`: the concrete human result being advanced;
+- `EVIDENCE`: commands, sources, fixtures, and observed outputs;
+- `RISKS`: the production failure modes considered;
+- `NOT PROVEN`: the claims still requiring a human or a stronger experiment;
+- `NEXT FALSIFIER`: the smallest act that could change the verdict.
+
+This section changes the optimization target from persuasive completion to reliable
+consequence. The measure is what a qualified practitioner could safely rely on, not how
+much the model appears to know.
+
+## 21. Stage-aware compounding — the organism knows where it is
+
+The product is currently in **`-1 -> 0`**: recover the real problem, choose the narrow
+wedge, make the first useful artifact, and observe a real person completing the value
+event. We are not in scale, optimization, platform breadth, or growth. A green internal
+system is useful only when it reduces uncertainty about that transition.
+
+Every new chunk of work SHALL be treated as a lineage, not loose activity. Before acting,
+classify it as one of:
+
+- **`-1` discovery:** user, job, pain, alternative, loss, and falsifier are unclear;
+- **`0` contract:** the wedge, artifact, approval boundary, and acceptance gate are
+  explicit but not yet proven by a real user;
+- **`1` proof:** a named user completes the value event and the artifact survives the
+  declared quality gate;
+- **`2` repeat:** the value event repeats for the same or another qualified user;
+- **`3` scale:** retention, economics, reliability, and distribution justify expansion.
+
+The current queue MUST remain at `-1 -> 0` until the first patient completes and repeats
+the named value event. No work may silently promote the stage because the codebase grew,
+the model generated more output, a benchmark improved, or an internal gate turned green.
+
+### Chunk protocol
+
+For every new work chunk, write a durable record before implementation containing:
+
+1. **Lineage:** parent goal, current source head, related change, and isolated scope;
+2. **Stage:** `-1`, `0`, `1`, `2`, or `3`, with the reason it belongs there;
+3. **User outcome:** the human act or uncertainty this chunk changes;
+4. **Artifact:** the concrete thing that will exist afterward;
+5. **Gate:** the smallest falsifier and exact verification command;
+6. **Dependencies:** what it consumes, what it may change, and what it must not touch;
+7. **Learning update:** which prompt, spec requirement, refusal rule, gate, or brief will
+   change if the result teaches us something;
+8. **Next cell:** the one bounded follow-up that the evidence earns, not the most exciting
+   adjacent feature.
+
+The worktree is the organism's body and the corpus is its memory. Separate lineages by
+path and change. Give each one owner, contract, gate, and checkpoint. A child may inherit
+validated vocabulary and fixtures from its parent, but it may not inherit an unproven
+claim. A lesson must land as a red-first diff to the mechanism that produced the lesson;
+prose-only learning is discarded.
+
+### Stage transition law
+
+Stage transitions are earned by evidence and recorded on disk:
+
+- `-1 -> 0`: a named wedge, artifact, approval boundary, and falsifiable gate exist;
+- `0 -> 1`: one named user completes the artifact's value event;
+- `1 -> 2`: that value event repeats with measured friction and no hidden manual rescue;
+- `2 -> 3`: retention, cost, reliability, and distribution evidence support expansion.
+
+If a chunk cannot name the stage transition it serves, it is scope drift. Route it to
+`parked`, research, or a future change. If evidence contradicts the current stage, update
+the stage record first and only then reprioritize the queue. The next action comes from
+the worst unresolved uncertainty, refusal class, or user failure, never from novelty.
+
+Every session MUST report:
+
+- `CURRENT STAGE`: the stage and the evidence for it;
+- `CHUNK LINEAGE`: the parent, isolated scope, and inherited contracts;
+- `STAGE DELTA`: the uncertainty reduced or the transition approached;
+- `LEARNING DIFF`: the mechanism changed, or `NONE` with a reason;
+- `NEXT EARNED ACTION`: one bounded action justified by the evidence.
+
+This is the product's developmental loop: isolate, test, observe, preserve, and compose.
+Like a healthy organism, it grows by retaining useful adaptations, not by confusing mass
+with maturity.
+
+## 22. Test substrate — distinguish the failure class
+
+The test stack is not one runner and a green number is not a product verdict. Select the
+smallest layer that can falsify the behavior, then add the deeper layer when the behavior
+crosses that boundary. The canonical matrix and commands live in `DOCS/TESTING.md`.
+
+- **Domain and replay:** existing `node:test` suites and `./verify.sh` prove grammar,
+  convergence, persistence, and deterministic transforms. Do not migrate them to a new
+  runner without a measured benefit.
+- **Fast TypeScript seam:** Vitest proves focused module contracts in seconds. Its scope is
+  `tests/**/*.test.ts`; it is not a substitute for browser execution.
+- **DOM/component behavior:** Testing Library tests what a user can query and do. Use
+  roles, labels, and visible text; do not assert private component state or implementation
+  selectors. This layer becomes mandatory when reusable React components exist.
+- **Real GUI behavior:** Playwright runs the built app in Chromium and mobile Chromium.
+  Supported journeys must name the initial window, user action, expected state, and
+  persisted outcome. Keep traces, screenshots, and videos on failure.
+- **Accessibility:** `@axe-core/playwright` is an automated WCAG A/AA check. It catches
+  only detectable violations; keyboard, screen-reader, and inclusive user review remain
+  `NOT PROVEN` until performed.
+- **Visual quality:** screenshots and review packets are evidence for the user, never an
+  agent verdict. A browser test can prove geometry, state, and absence of page errors; it
+  cannot certify taste, hierarchy, or professional quality.
+
+Jekyll is intentionally not installed: it does not exercise this TypeScript, React, WASM,
+or GUI product. Storybook is deferred until the UI has reusable component seams; then its
+stories can become component-state fixtures shared with Vitest and Playwright. Do not add
+tools for brand recognition. Add a tool only when it covers a distinct failure class and
+its command is wired into a gate.
+
+## 23. The session budget — 150k-200k tokens is the hard cap
+
+A single session MUST NOT exceed ~150k-200k cumulative tokens of context and
+generation. This is a hard ceiling, not a target. Beyond it the session becomes
+unrecoverable: compaction loses the thread, the handoff cost exceeds the work
+landed, and every token spent recovering context is a token not spent on product.
+
+- **Optimize `L = (tokens × attempts) / units_landed_green`.** Token volume is a
+  cost, not a product. An agent that reads 200k LOC to answer a question that a
+  200-line grep could have settled is burning the user's budget, not being
+  thorough.
+- **The one-read rule.** After two greps for an identifier, read the top result.
+  Do not keep grepping. More greps do not produce better understanding — they
+  burn context window.
+- **Delegate deep reads.** A sub-agent that reads a 4,000-line file returns a
+  200-line summary. The main session never pays for the full file unless the
+  task is to edit it.
+- **Halfway checkpoint.** At ~100k tokens the session MUST assess: how many
+  slices remain, what is the cheapest verification for each, and what can be
+  deferred. If the remaining work threatens the cap, commit the finished slices,
+  park the rest with a durable handoff (`tasks/single-surface/handoff.md` or
+  `tasks/night/handoff.md`), and exit clean. A session that does not exit is
+  swept by the stale-session guard.
+- **Context hygiene.** Do not re-derive settled verdicts. A `DECISIONS.md`
+  entry, a spec, a `NOT PROVEN` line, and a `state.json` field are all cheaper
+  to re-read than to re-derive. The tree is the transcript.
+- **Waste is a defect.** Repetitive re-reading, re-stating the same plan, or
+  generating prose where a one-line commit message would close the slice — these
+  are defects, not thoroughness. Stop and commit before the cap forces an
+  expensive compaction.

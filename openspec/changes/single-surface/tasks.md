@@ -4,25 +4,31 @@ One GUI, three hosts, zero duplication. Each slice is bounded, red-first, one
 Verify gate. Lane 01 owns the change documents; lane 05 owns `ui/` surface
 adjustments; lane 06 owns host/web/iOS; lane 07 owns TypeScript GUI retirement.
 
-- [ ] 1.1 Surface audit — mechanical capability comparison between the Haxe
-      workbench (`~/Desktop/valoric/ui/`) and the TypeScript workspace
-      (`ts/workspace/shell.ts` + `shell.css` + `edit-inspector.ts`).
-  - Produce `tasks/single-surface/audit.md`: every GUI capability (page, panel,
-      tool, canvas, device frame, command, persistence, golem, publish) mapped
-      to its implementation — "Haxe has it / TS has it / both (duplicate) /
-      neither." Line counts per module. The retirement list is evidence from
-      this document, not taste.
-  - Verify: `bash -lc 'test -f tasks/single-surface/audit.md && grep -q "duplicate" tasks/single-surface/audit.md'`
-  - NOT PROVEN: whether a capability TS has is load-bearing — that is the audit
-    to prove or the port to land before slice 4.
+- [x] 1.1 Surface audit — mechanical capability comparison between the Haxe
+       workbench (`~/Desktop/valoric/ui/`) and the TypeScript workspace
+       (`ts/workspace/shell.ts` + `shell.css` + `edit-inspector.ts`).
+   - Produce `tasks/single-surface/audit.md`: every GUI capability (page, panel,
+       tool, canvas, device frame, command, persistence, golem, publish) mapped
+       to its implementation — "Haxe has it / TS has it / both (duplicate) /
+       neither." Line counts per module. The retirement list is evidence from
+       this document, not taste.
+   - Verify: `bash -lc 'test -f tasks/single-surface/audit.md && grep -q "duplicate" tasks/single-surface/audit.md'` → **PASS** (2026-08-10)
+   - NOT PROVEN: whether a capability TS has is load-bearing — that is the audit
+     to prove or the port to land before slice 4.
 
-- [ ] 1.2 Token leak sweep — confirm no host (`mac/Host.m`, `ios/HostViewController.m`,
-      `ui/index.html`) hardcodes a color, size, spacing, or radius outside
-      `ds/tokens.json`. Any leak is either canonicalized or refused.
-  - Verify: `bash tasks/single-surface/verify-tokens.sh` (grep hosts for hex
-    literals, px/font-size values; cross-reference against `ds/tokens.json`)
-  - The gate does not prove visual consistency — only that no literal token
-    value lives outside the canonical file.
+- [x] 1.2 Token leak sweep — confirm no host (`mac/Host.m`, `ios/HostViewController.m`,
+       `ui/index.html`) hardcodes a color, size, spacing, or radius outside
+       `ds/tokens.json`. Any leak is either canonicalized or refused.
+   - Verify: `bash tasks/single-surface/verify-tokens.sh` (grep hosts for hex
+     literals, px/font-size values; cross-reference against `ds/tokens.json`)
+       → **PASS** (2026-08-10)
+   - Found and refused one leak: `ios/HostViewController.m:10` hardcoded
+     `#0E0E10` as the view background — a design token living in Objective-C.
+     Fixed to `clearColor`; the web view paints its own surface from
+     `var(--semantic-surface-desk)`. macOS host and `ui/index.html` were clean
+     (index.html uses only CSS variables).
+   - The gate does not prove visual consistency — only that no literal token
+     value lives outside the canonical file.
 
 - [ ] 2.1 Web host responsive gate — serve `bin/canvas.js` via `ui/serve.sh`,
       capture the face at desktop/tablet/phone device presets, and measure at
