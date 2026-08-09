@@ -140,6 +140,17 @@ export function entry(id: string): RegistryEntry | undefined {
  * `no_importer`. Nothing is appended either way.
  */
 export function importSource(append: Append, source: string, input: string, rootPath: string): ProjectionPlan {
+  const planned = planSource(source, input, rootPath);
+  if (planned.refusals.length > 0) return planned;
+  const found = entry(source);
+  const importer = found?.importer;
+  if (importer === undefined) return planned;
+  importer.append(append, planned, rootPath);
+  return planned;
+}
+
+/** Plans a source without touching the append sink. This is the intake preview seam. */
+export function planSource(source: string, input: string, rootPath: string): ProjectionPlan {
   const found = entry(source);
   const importer = found?.importer;
   if (importer === undefined) {
@@ -149,7 +160,6 @@ export function importSource(append: Append, source: string, input: string, root
     };
   }
   const planned = importer.plan(input);
-  importer.append(append, planned, rootPath);
   return planned;
 }
 

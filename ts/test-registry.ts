@@ -185,3 +185,15 @@ test('registry: vue refusals are named by construct', () => {
     assert.ok(constructs.has(expected), `vue refuses ${expected} by name`);
   }
 });
+
+test('registry: a refused plan is byte-neutral', () => {
+  const appended: string[] = [];
+  const plan = importSource(
+    (kind, path) => appended.push(`${kind}:${path}`),
+    'react',
+    '<main><button>text</button></main>',
+    'react/root',
+  );
+  assert.ok(plan.refusals.length > 0, 'the unsupported text is named before append');
+  assert.deepEqual(appended, [], 'a refused plan appends zero bytes');
+});
