@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-08-09
+goal: A named user can describe or import a brief, edit the result, publish a
+  runnable artifact, reopen it, and be offered paid early access.

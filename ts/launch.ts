@@ -101,6 +101,7 @@ export async function runJourney(input: JourneyInput): Promise<JourneyReport> {
   let state: State = {};
   let op: Op | null = null;
   let artifact: Uint8Array | null = null;
+  let emittedFiles: ReturnType<typeof emitReactFiles> = [];
   let refusal: Refusal | null = null;
   let detail = '';
 
@@ -163,12 +164,18 @@ export async function runJourney(input: JourneyInput): Promise<JourneyReport> {
     refusal = { rule: 'nothing_to_preview', path: root };
     detail = 'the folded state holds no nodes';
   } else {
-    const first = emitReactFiles(state, root);
-    const second = emitReactFiles(state, root);
+    const nodePaths = Object.keys(state).filter((path) => {
+      const fields = state[path]!;
+      return !path.startsWith('expr/') && (typeof fields['tag'] === 'number' || ['x', 'y', 'w', 'h'].some((key) => typeof fields[key] === 'number'));
+    });
+    const roots = nodePaths.filter((path) => !nodePaths.some((other) => path !== other && path.startsWith(`${other}/`)));
+    const first = roots.flatMap((path) => emitReactFiles(state, path));
+    const second = roots.flatMap((path) => emitReactFiles(state, path));
     if (JSON.stringify(first) !== JSON.stringify(second)) {
       refusal = { rule: 'nondeterministic_emit', path: root };
       detail = 'two emits diverged';
     } else {
+      emittedFiles = first;
       const bytes = first.reduce((n, f) => n + f.body.length, 0);
       detail = `${first.length} files, ${bytes} bytes, deterministic`;
     }
@@ -237,7 +244,8 @@ export async function runJourney(input: JourneyInput): Promise<JourneyReport> {
     // Version is document data: the pack reads it from the folded log; the
     // journey never spells runtimeVersion. The preview is the state the
     // surface shows — the pack gates fold-equality against it (rung-10 §3).
-    const packet = { projectId: input.projectId, target: input.target, log, assets: {}, preview: foldEvents(log) };
+    const assets = Object.fromEntries(emittedFiles.map((file) => [file.path, new TextEncoder().encode(file.body)]));
+    const packet = { projectId: input.projectId, target: input.target, log, assets, preview: foldEvents(log) };
     const first = createPublishArtifact(packet);
     const second = createPublishArtifact(packet);
     if (!bytesEqual(first, second)) {

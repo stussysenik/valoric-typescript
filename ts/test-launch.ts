@@ -61,6 +61,8 @@ test('launch: the counter prompt walks all eight steps, all proven, reopen folds
   }
   assert.equal(validateState(foldEvents(report.log)), null, 'the final log folds grammar-valid');
   assert.deepEqual(reopenedState(report), foldEvents(report.log), 'reopen equals the state published from');
+  assert.ok(report.artifact !== null, 'the journey produced an artifact');
+  assert.ok(unpackPublishArtifact(report.artifact).manifest.assets.length > 0, 'publish carries emitted React files');
 });
 
 test('launch: the source leg imports through the registry with w:import and reopen round-trips', async () => {
