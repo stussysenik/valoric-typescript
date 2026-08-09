@@ -1,0 +1,5 @@
+{
+  "phase": "fixture phase",
+  "next": ["fixture next item"],
+  "gates": {}
+}
