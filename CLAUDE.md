@@ -14,6 +14,13 @@ the kernel authority and the demo tree; this repo is the surface and the runtime
 
 ## 1. What this is
 
+The current product direction is locked in `DOCS/VISION-LOCK.md` (user-promoted
+2026-08-09). That document supersedes the earlier temporary split between the Haxe
+authority tree and this TypeScript surface: Haxe is the canonical GUI direction, Rust
+is the kernel, and TypeScript remains an adapter/web seam until the migration spec
+closes. Existing code is not retroactively claimed as migrated; `NOT BUILT` remains
+binding.
+
 Valoric is one typed document that a person edits three ways — by pointing at it
 (Figma), by wiring it (Origami), and by describing motion over it (Framer) — with a
 model proposing edits and the type system disposing of them. One document, three
@@ -23,18 +30,23 @@ The product claim, stated so it can be falsified: **an edit made in any of the t
 verbs is the same event on the same document, and the other two see it immediately.**
 If a feature needs a bridge, a sync, or an export to make that true, it is not built.
 
-## 2. Languages — closed set
+## 2. Languages — bounded production set
 
-**TypeScript and Rust. Nothing else.** This is D1, `agreed`.
+**Haxe, Rust, and TypeScript.** This is the user-promoted product direction recorded in
+`DOCS/VISION-LOCK.md`. The production set is bounded by ownership, not by language
+fashion: Haxe owns the GUI, Rust owns the kernel, and TypeScript owns adapters/web.
 
 | Layer | Language | Why |
 |---|---|---|
 | Document core, grammar, event log | Rust → WASM | one implementation, native + browser, deterministic |
-| Surface, canvas, editors, tooling | TypeScript (strict) | fastest iteration, one ecosystem |
+| Surface, canvas, editors, tooling | Haxe | one canonical native/web workbench |
+| Browser adapters, generated runtimes, CLI | TypeScript (strict) | web and integration seam |
 | Server edge | Rust | same core, no second model of the document |
 
-Not Go, not Python, not Gleam, not Scala, not Clojure, not a new language. Every added
-language is a second definition of the document and a second place for it to drift.
+No language enters production without a named boundary, falsifiable benefit, owner, and
+gate. MoonBit, Nim, Gleam, Elixir, Phoenix, Ruby, and Lua are research or tooling inputs
+until that contract is met. Every unbounded language adds a second definition of the
+document and a second place for it to drift.
 Fault tolerance is bought with a durable append-only log and a pure replay function,
 not with a runtime — an OTP supervisor restarts a process; it does not restore a
 document. If a task seems to need a fourth language, that is a signal the boundary is
@@ -115,6 +127,15 @@ never re-derived.
 Held beside Figma, Resolve, or Linear, a screenshot that reads as a generic web page has
 failed regardless of green gates. Professional tool, never a hobbyist toy. "It's early"
 is not a defense — the bar applies to what exists today.
+
+### 9.1. Verification without eyes — the agent's eyes are the gates
+
+An agent that cannot see proves its work in text or it does not prove it:
+
+- **The gate output is the eye.** Read stdout — `N/N PASS`, named refusals, exit codes. Grep for the identifier a task names and print the line that proves it; a green line you did not watch print is fiction, and a tick covers only what you saw (§5, §7).
+- **The review-packet is evidence for the user, never a verdict.** The agent builds and captures it (`node review-packet.ts --capture`), reports the mechanical facts — zero page errors, deterministic sha — and stops. It cannot read pixels; it never judges the face.
+- **Every visual call is the user's act.** Face Law, the six-year-old test, template quality: mark `NOT PROVEN`, hand the packet or URL to the user, and stop. A blind agent that guesses "looks good" has falsified a gate.
+- **When a defect is only visible to eyes, name it and stop.** Do not claim a fix you cannot verify; hand the artifact over and state exactly what the eyes must confirm.
 
 ## 10. The moat is velocity, not secrecy
 

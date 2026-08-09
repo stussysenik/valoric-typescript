@@ -4,6 +4,10 @@ How this repo is built. `CLAUDE.md` is the law — what must be true. This file 
 mechanism — how the law is executed and how to verify it was. Where they disagree,
 `CLAUDE.md` wins and this file is the bug.
 
+The product direction is locked in `DOCS/VISION-LOCK.md`. Every work order reads it
+before choosing a language, dependency, fork, surface, or generated target. A work order
+that cannot trace its outcome to that lock is scope drift and is refused.
+
 Inherited from `~/Desktop/valoric/DOCS/FACTORY.md`, which stays the authority for the
 Haxe tree. Only the parts that survive the language change are restated here; nothing
 was invented for this file.
@@ -47,6 +51,17 @@ line of code
 
 **A claim with no reachable source is a defect**, not a style problem. An honest gap is a
 record; a confident gap is a lie.
+
+### Vision trace
+
+Product work additionally walks through the vision lock:
+
+```text
+vision lock -> decision -> product/project spec -> task -> gate -> artifact -> review
+```
+
+The factory may prepare a ticket automatically, but it must not silently promote a
+decision, fork an upstream, publish an artifact, or change billing and permissions.
 
 ## The roles
 

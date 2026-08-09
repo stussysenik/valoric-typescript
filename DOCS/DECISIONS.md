@@ -8,6 +8,25 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 
 ---
 
+### T13 — One product: Haxe GUI, Rust kernel, TypeScript seams
+- **Date:** 2026-08-09
+- **Status:** `agreed` — user-promoted in session
+- **Decision:** Valoric is one product, not separate Haxe and TypeScript applications.
+  Haxe is the canonical GUI/workbench direction; Rust owns the durable document kernel;
+  TypeScript owns browser, adapter, generated-runtime, CLI, and provider seams. Inertia
+  is the first generated application target. The migration is not yet built.
+- **Why:** The Haxe tree already expresses the intended native workbench and its design
+  language. The TypeScript/Rust tree already proves deterministic document and adapter
+  laws. Keeping them as competing products loses the vision; merging them without a
+  boundary loses the gates. One product with explicit ownership preserves both.
+- **Borrowed ideas:** MoonBit, OTP, Gleam, LiveView, Nim, Ruby, and Lua may influence
+  designs or tooling, but enter production only through a named boundary and gate.
+- **Fork rule:** Origami, Penpot, Onlook, and similar projects require a license,
+  capability, boundary, maintenance, exit, and compatibility packet before import.
+- **Revisit if:** the Haxe workbench cannot meet the native/web benchmark against the
+  Rust kernel, or a measured requirement proves a different production boundary.
+
+
 ### T1 — Languages: TypeScript + Rust, closed set
 - **Date:** 2026-08-02
 - **Status:** `agreed`
