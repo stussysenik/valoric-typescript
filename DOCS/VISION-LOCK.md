@@ -20,16 +20,35 @@ acceptance gate.
 ## Canonical ownership
 
 - **Haxe owns the GUI and workbench.** Canvas, inspectors, command palette, graph, motion,
-  typography, accessibility, and native/web surface composition are one Haxe surface.
+  typography, accessibility, cross-platform wireframe, and native/web surface composition
+  are one Haxe surface. Haxe is also the first projection emitted for every generated
+  application, so the workbench can explain a style before a target runtime is selected.
 - **Rust owns the durable kernel.** Canonical bytes, fold, validation, replay, merge,
   persistence, and WASM/native performance boundaries live here.
-- **TypeScript owns adapters.** Browser integration, generated-runtime adapters, CLI
-  seams, and provider bridges may use strict TypeScript. TypeScript is not a second
-  workbench implementation.
-- **Inertia is the first generated application target.** It is an emitter target, not a
-  second document model or a dependency of the editor.
+- **TypeScript owns replaceable adapters.** Browser integration, generated-runtime
+  adapters, CLI seams, and provider bridges may use strict TypeScript. TypeScript is not a
+  second workbench implementation and a target change must not rewrite the IR.
+- **Haxe is the first generated application projection.** React, Flutter, Svelte, Vue,
+  Inertia, and future targets are replaceable output variables after the cross-platform
+  wireframe. Each application carries a Haxe-readable projection or a named refusal.
 - **The append-only document is the source of truth.** GUI, CLI, agent, native host,
   browser host, and generated output consume projections of the same folded state.
+
+### Learning placement
+
+The product has three learning layers. **Atomic learning** is what must remain true across
+every runtime: grammar, replay, convergence, type boundaries, and refusal behavior. It is
+encoded in Rust, the format, specs, and gates. **Workbench learning** is how a person
+understands and shapes a treatment: layout patterns, interaction grammar, style treatments,
+and cross-platform wireframe conventions. It belongs in the versioned Haxe workbench and
+its projection fixtures. **Runtime learning** is what happened after an emitted application
+ran: acceptance, latency, broken states, recovery, and target-specific gaps. It belongs in
+the corpus and runtime evidence gates, then changes a prompt, spec requirement, refusal rule,
+or projection policy through a traced diff.
+
+Books and external systems can seed any layer as research. They do not become hidden runtime
+semantics. A learned rule becomes product law only after a named requirement, deterministic
+fixture, and falsifier exist.
 
 ## Borrowed philosophies, bounded runtimes
 
@@ -92,6 +111,7 @@ but do not pollute the product repository with a speculative fork.
 - **INFERRED:** the Haxe GUI and macOS host are the strongest canonical surface because
   they already express the intended workbench and native packaging shape.
 - **NOT BUILT:** the Haxe GUI migration into this repository, the unified native/web
-  source tree, the Inertia emitter, and the six-year-old creation benchmark.
+  source tree, the per-application Haxe projection, the Inertia emitter, and the
+  six-year-old creation benchmark.
 - **NEXT:** write the product/workbench migration spec, then build the smallest native
   Haxe slice against the existing Rust kernel contract.

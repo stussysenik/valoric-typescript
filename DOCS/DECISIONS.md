@@ -26,6 +26,24 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **Revisit if:** the Haxe workbench cannot meet the native/web benchmark against the
   Rust kernel, or a measured requirement proves a different production boundary.
 
+### T14 — Haxe-first cross-platform projection and layered learning
+- **Date:** 2026-08-09
+- **Status:** `agreed` — user-promoted in session
+- **Decision:** Generation is IR-first and Haxe-first: brief -> canonical IR ->
+  cross-platform wireframe/Haxe projection -> replaceable target projections -> runtime
+  evidence. Every generated application carries the Haxe projection or a named refusal.
+  React, Flutter, Svelte, Vue, Inertia, and future outputs are variables after that seam.
+  Atomic IR learning lands in Rust/specs/gates; workbench treatment learning lands in the
+  versioned Haxe surface; runtime learning lands in the corpus and runtime gates, then
+  changes prompts, specs, refusal rules, or projection policies through traced diffs.
+- **Why:** A Haxe-first projection makes styles and relationships understandable before a
+  stack is selected, so switching targets is a projection change instead of a rewrite. The
+  layered learning boundary prevents books, model behavior, or target-specific runtime
+  quirks from becoming hidden canonical semantics.
+- **Revisit if:** a measured cross-platform wireframe benchmark shows Haxe cannot explain
+  the same folded document across the required native and web surfaces, or a target requires
+  document semantics that cannot be represented by the existing IR.
+
 
 ### T1 — Languages: TypeScript + Rust, closed set
 - **Date:** 2026-08-02

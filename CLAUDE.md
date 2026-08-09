@@ -42,14 +42,27 @@ fashion: Haxe owns the GUI, Rust owns the kernel, and TypeScript owns adapters/w
 | Layer | Language | Why |
 |---|---|---|
 | Document core, grammar, event log | Rust → WASM | one implementation, native + browser, deterministic |
-| Surface, canvas, editors, tooling | Haxe | one canonical native/web workbench |
-| Browser adapters, generated runtimes, CLI | TypeScript (strict) | web and integration seam |
+| Surface, canvas, editors, tooling, cross-platform wireframe | Haxe | one canonical native/web workbench and first application projection |
+| Browser adapters, generated runtimes, CLI | TypeScript (strict) | replaceable web and integration seams |
 | Server edge | Rust | same core, no second model of the document |
 
 No language enters production without a named boundary, falsifiable benefit, owner, and
 gate. MoonBit, Nim, Gleam, Elixir, Phoenix, Ruby, and Lua are research or tooling inputs
 until that contract is met. Every unbounded language adds a second definition of the
 document and a second place for it to drift.
+
+Generation proceeds in this order: **brief -> IR -> cross-platform wireframe/Haxe
+projection -> target projections -> runtime evidence**. Every generated application carries
+the Haxe projection or an explicit named refusal when that projection is not yet supported.
+React, Flutter, Svelte, Vue, and future targets are variables at the projection boundary;
+switching one must not rewrite the document or discard the Haxe understanding of it.
+
+Learning is placed by falsifier, never by brand. IR invariants, grammar rules, and refusal
+laws land in Rust, specs, and gates. Interaction patterns, treatment decisions, and
+workbench heuristics land in the versioned Haxe workbench/projection. Runtime observations
+land in the corpus and runtime gates, then update prompts, specs, or refusal rules through a
+red-first diff. No book, model, or runtime observation becomes canonical document semantics
+without a named requirement and a replay gate.
 Fault tolerance is bought with a durable append-only log and a pure replay function,
 not with a runtime — an OTP supervisor restarts a process; it does not restore a
 document. If a task seems to need a fourth language, that is a signal the boundary is

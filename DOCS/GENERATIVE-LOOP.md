@@ -26,7 +26,8 @@ brief (prompt | import | template | remix)
   → document events (NDJSON, FORMAT.md)
   → fold (deterministic, core/pkg WASM)
   → validate (grammar gate: validateState)
-  → emit (React | Flutter | Svelte | Vue)
+   → emit cross-platform wireframe / Haxe projection
+   → emit target projection (React | Flutter | Svelte | Vue | Inertia | named future target)
   → responsive check (320/768/1440)
   → runtime evidence gate (regions, content, actions, states, errors)
   → depth gate (templates/gate.ts)
@@ -81,6 +82,12 @@ universal currency. The events must:
 
 A model that emits JSX is building a React app. A model that emits events
 is building a Valoric document. The difference is the moat.
+
+The first surface emitted from that document is the cross-platform wireframe and its Haxe
+projection. It is the stable visual explanation of the IR: regions, relationships, states,
+and treatment decisions are inspectable before a target runtime is chosen. Target emitters
+are variables after this seam. They may introduce target-specific code or refuse a capability,
+but they must not fork the document model or replace the Haxe understanding of the artifact.
 
 ## Quality contract: the depth gate
 
@@ -155,6 +162,22 @@ named mechanism through the openspec machinery — a spec requirement, a gate,
 a refusal rule, or a prompt — never a note. Sessions read the corpus and the
 last lessons delta before acting; acting without reading is guessing
 (`CLAUDE.md` §15). The full contract: `openspec/changes/agentic-loop/`.
+
+### Learning placement
+
+The loop separates three kinds of learning so runtime evidence cannot silently rewrite the
+IR:
+
+| Layer | Learns | Lands in | Falsifier |
+|---|---|---|---|
+| Atomic | grammar, replay, convergence, typed refusals | Rust, format, specs, gates | invalid fold, nondeterministic replay, or unnamed refusal |
+| Workbench | treatments, interaction patterns, style vocabulary, wireframe conventions | versioned Haxe workbench and projection fixtures | a user cannot understand or revise the treatment |
+| Runtime | acceptance, latency, reachable states, recovery, target gaps | corpus, runtime gates, prompts, projection policies | emitted app fails its declared journey or loses the trace |
+
+External reading, model output, and books are evidence inputs. They are not hidden training
+state and they do not change canonical semantics without a red-first requirement and gate.
+Every generated application records the Haxe projection identity alongside target outputs so a
+target switch remains a projection change rather than a rewrite.
 
 ## Corpus contract: the learning
 
