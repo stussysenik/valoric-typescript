@@ -8,11 +8,22 @@ One typed document, edited three ways — by pointing at it (Figma), by wiring i
 
 ## Ecosystem Lineage & Cross-Repo Mapping
 
-This repository is the **TypeScript Harness & Web Proof Bench** for the Valoric platform:
+**One product, three owners.** Valoric is one typed document edited by pointing
+(Figma), wiring (Origami), and describing motion (Framer). The parts are split by
+ownership, not by repo:
 
-1. **[`~/Desktop/valoric`](file:///Users/s3nik/Desktop/valoric) (Main Platform)**: Haxe / Rust / Native Metal & WebGPU Core compiler, statecharts, and production desktop/web substrate (`verify.sh`, `exe.sh`).
-2. **[`~/Desktop/valoric-typescript`](file:///Users/s3nik/Desktop/valoric-typescript) (This Repo)**: High-velocity generative loop, web-native catalog validation (`ts/breakterapy/catalog.ts`), app ladder (`apps/rung-*`), and web emitter proof bench (`pnpm check`, `npx tsx ts/test.ts`).
-3. **[`~/Desktop/ir-experiment`](file:///Users/s3nik/Desktop/ir-experiment) (Nim Attempt)**: Nim / Playwright IR runtime v0 and deterministic grammar specification ([`DOCS/NIM-IR-SPEC.md`](DOCS/NIM-IR-SPEC.md)).
+| Part | Where it lives | Owner |
+|---|---|---|
+| GUI + design system (canonical) | `~/Desktop/valoric` — Haxe workbench, active; pinned here as `sibling/valoric/` | Workbench |
+| Document kernel (grammar, event log) | `core/` (Rust → WASM) | Kernel |
+| Web seam + adapters | `ts/`, `apps/`, `api/` | Adapters |
+| Desktop shell | `src-tauri/` (Tauri) | Surface |
+
+The Haxe workbench is **active, not archived**: it authors the GUI and the design
+system (`ds/tokens.json`), and every surface consumes the same tokens — a second
+design system is a defect. Gates probe the pinned snapshot `sibling/valoric`, never a
+moving path. Prior-art trees (`~/Desktop/ir-experiment`, the Nim attempt) are history,
+not platforms.
 
 ---
 

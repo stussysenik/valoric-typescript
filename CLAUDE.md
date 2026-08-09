@@ -7,8 +7,11 @@ Every request also follows `DOCS/AGENT-REASONING.md`: translate intent `-1 -> 0`
 execute `0 -> 1`. Select a mode before acting, discover the loss function, and report
 observable evidence. This is a control protocol, not permission to expose chain-of-thought.
 
-Sibling repo `~/Desktop/valoric` (Haxe) is **read-only from here**. Never edit it. It is
-the kernel authority and the demo tree; this repo is the surface and the runtime.
+Sibling repo `~/Desktop/valoric` (Haxe) is the **active workbench** — it authors the
+canonical GUI and the design system. This repo is the one-product home: Rust kernel
+(`core/`), TypeScript web seam (`ts/`/`apps/`/`api/`), Tauri desktop shell. The pinned
+snapshot `sibling/valoric` is what gates probe; the workbench is never frozen — the pin
+is re-advanced deliberately when a gate needs a stable reference.
 
 ---
 

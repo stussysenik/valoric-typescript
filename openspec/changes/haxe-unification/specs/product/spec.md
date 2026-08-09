@@ -61,13 +61,23 @@ SHALL record its source commit mapping in the migration packet.
 - **WHEN** the Haxe GUI is brought into the unified repository
 - **THEN** the git history SHALL be preserved by a subtree merge from `sibling/valoric`, and the packet SHALL name the source commit of the pinned snapshot
 
+### Requirement: the design system is authored once in the workbench
+The design system SHALL be authored in one place — the Haxe workbench's `ds/tokens.json` —
+and every surface (Rust kernel, TypeScript web seam, native host) SHALL consume the same
+tokens. A surface that defines its own token set is a second design system and is refused.
+
+#### Scenario: a surface carries its own colors
+- **WHEN** a task adds a color, size, radius, or motion value outside the workbench token file
+- **THEN** the task SHALL consume the canonical token or record a named, gated token addition in the workbench; the value SHALL not live only in that surface
+
 ## Source-to-Destination Ownership Map
 
 Each row names where a subsystem lives today, where it lands in the unified repository,
 who owns it, and the gate that proves it. The Haxe GUI source is pinned in this
-repository as the read-only submodule `sibling/valoric` — its gitlink IS the source
-commit; the live `~/Desktop/valoric` remains the authority until the native slice
-(1.3) is proven.
+repository as the snapshot submodule `sibling/valoric` — its gitlink IS the source
+commit. The live `~/Desktop/valoric` workbench remains active and authoritative; the
+pin is a deliberately re-advanced snapshot, and the native slice (1.3) probes the
+pinned snapshot, never a moving path.
 
 | Subsystem | Source (today) | Destination (unified repo) | Owner | Gate |
 |---|---|---|---|---|
