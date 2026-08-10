@@ -3,6 +3,12 @@
 This file is what must be true. `DOCS/FACTORY.md` is how it gets executed and verified.
 Where they disagree, this file wins and the factory is the bug.
 
+**First read:** before any product/architecture decision, read `DOCS/CONSTITUTION.md`
+(the load-bearing decisions on what we build, in what language, and who touches what).
+It sits above PRODUCT.md and VISION.md: it names the language boundaries, tool roles,
+folder barriers, and production-chain metaphor. An agent that decides without reading it
+is guessing — and the guess is a refusal candidate.
+
 Every request also follows `DOCS/AGENT-REASONING.md`: translate intent `-1 -> 0`, then
 execute `0 -> 1`. Select a mode before acting, discover the loss function, and report
 observable evidence. This is a control protocol, not permission to expose chain-of-thought.

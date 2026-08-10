@@ -1034,11 +1034,12 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
   that the ephemeral projection seam is correctly bounded (proved by a
   follow-on, not this research).
 
-### T57 — proposed: car-parts decomposition — the Rosen-ideas architecture
+### T57 — agreed: car-parts decomposition — the Rosen-ideas architecture
 
-- **Date:** 2026-08-10
-- **Status:** `proposed` (user promotes to `agreed`; the monorepo-vs-sibling
-  fork is a USER one-way-door decision — do not pre-decide).
+- **Date:** 2026-08-10; **promoted to `agreed`:** 2026-08-11 (grilling).
+- **Status:** `agreed`. The monorepo-vs-sibling fork (ARCHITECTURE.md §7) stays a
+  USER one-way-door decision — do not pre-decide — but the decomposition itself
+  is now law, and its higher-order framing lives in `DOCS/CONSTITUTION.md`.
 - **Decision:** Adopt the car-parts decomposition as the structural law: every
   system is an independent part with a typed interface, composed in exactly one
   place, no part owning another's work. Five parts + kernel: **kernel** (Rust
@@ -1051,18 +1052,21 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
   transcript `1814de72-…jsonl`); cross-read against VISION-LOCK, FACTORY, and the
   haxe-unification / workbench-product-slice / representation-workbench
   openspecs.
-- **Specified in:** `DOCS/ARCHITECTURE.md` (full decomposition, interfaces,
-  mapping onto this repo, build order).
+- **Specified in:** `DOCS/ARCHITECTURE.md` (decomposition, interfaces, mapping,
+  build order) and **`DOCS/CONSTITUTION.md`** (the higher-order law: ecosystem
+  thesis, language boundaries, Lean4 role, folder barriers, Factorio metaphor —
+  sits above this entry).
 - **First car-part landed:** `ts/ir/primitives.ts` (the pure vocabulary — single
   source of truth, constructive enumerations, exhaustive gate 8/8); `toApp.ts`
   refactored to import it. Committed `6cfd89b`.
 - **Depends on:** the monorepo-vs-sibling decision (ARCHITECTURE.md §7) before
   any Haxe GUI work — `studio/canvas` and the TS→GUI migration are gated on it.
-- **Build order:** (1) `ir/primitives` DONE → (2) `studio/canvas` → (3)
-  `codex/emit` → (4) `phases/` + `mcp/`. Each step is one car-part, one
-  interface, one gate, one commit.
+- **Build order:** (1) `ir/primitives` DONE → (2) `lean-spec/` (Lean4 spec +
+  extraction) → (3) `studio/canvas` → (4) `codex/emit` → (5) `phases/` + `mcp/`.
+  Each step is one car-part, one interface, one gate, one commit.
 - **NOT PROVEN:** that Haxe can express the vocabulary with Rust-level type
   safety (testable: write `ir/primitives` in Haxe, gate it); that the
-  Haxe→native projection hits the Meta native-mastery bar (testable:
-  `haxe-frontend-web-ios` gate); that the monorepo migration preserves TS GUI
-  history (testable: archive in-place, `git log` still resolves).
+  Haxe→native projection hits the Apple/Swift acceptance bar (testable:
+  `haxe-frontend-web-ios` gate); that the Lean4 extraction kernel is small enough
+  to audit; that the monorepo migration preserves TS GUI history (testable:
+  archive in-place, `git log` still resolves).

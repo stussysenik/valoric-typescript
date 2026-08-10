@@ -2,6 +2,7 @@
   "repo": "valoric-typescript",
   "born": "2026-08-02",
   "law": "CLAUDE.md",
+  "constitution": "DOCS/CONSTITUTION.md",
   "mechanism": "DOCS/FACTORY.md",
   "vision": "DOCS/VISION.md",
   "sibling": {
@@ -11,7 +12,7 @@
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
   "stage": "0",
-  "phase": "2026-08-10 (artisan): treatment-workbench now mechanically COMPLETE (1.1-1.5a green+committed). workspace mechanical gate green (2f79e30). pnpm check green. rung-06/rung-08 confirmed green. Cumulative verify.sh red legs remaining: rung-05 (pre-existing core-emitter kidsOf, off critical path, NOT mine), workspace e2e (pre-existing CJS/ESM WASM tension, NOT PROVEN Face Law). Both are deferral boundaries.",
+  "phase": "2026-08-11 (grilling): CONSTITUTION landed — DOCS/CONSTITUTION.md written + wired into CLAUDE.md (first-read) + T57 promoted agreed + state.json. Product thesis locked: ecosystem+economy of tools built around Haxe; generative app factory (Factorio/Civ VI metaphor); Lean4 = fuel/engine (Curry-Howard, never ships); closed production set Haxe/Rust/TS, Swift = codex target, tooling inputs (Lean4/LangChain/LangGraph) in research-or-mcp; folder-level README barriers (OWNS/REFUSES/INTERFACE/DONE-LIST) as overreach protection. ir/primitives DONE; next = lean-spec/ extraction layer.",
   "schedule": "DOCS/SCHEDULE.md",
   "next": [
     "treatment-workbench COMPLETE (1.1-1.5a) + workspace mechanical gate GREEN this session. Remaining cumulative red legs are pre-existing deferral boundaries: rung-05 core-emitter kidsOf (NOT mine), workspace e2e WASM CJS/ESM (NOT PROVEN Face Law). NEXT: continue Phase-1 mechanical remainder per DOCS/SCHEDULE.md D7-D20 — pick the next unchecked provable node:test box, one bounded work order + gate + commit. Do NOT chase rung-05 or e2e. (D1 mvp + D3 golem rate + D2 persist seam already green.)",
