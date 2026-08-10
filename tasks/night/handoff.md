@@ -114,6 +114,19 @@ and never drops text (CE-4 invariant holds through insertText). verify.sh CE-5
 leg PROVED; spec CE-5 [x]. pnpm check green. NOT PROVEN: a CDP-driven browser
 run (tests/editor/interact.sh) — needs a render layer that does not exist yet;
 the unit-testable core is proven here. Face/taste are the user's (Face Law §9).
-Pending: CE-6 (editor↔canvas parity — open the same project in both, edit in
-either, the other reflects live; same fold, SR-1; verify tests/editor/parity.sh).
+CE-6 DONE (this session). Editor↔canvas parity: two verbs, one document. The
+editor commits through the bridge (diffApps → journalOp); a canvas `Gesture` is
+a pure DOM-free state machine appending the same mark_open/set/mark_close
+events onto one LogEngine; both fold to one state (SR-1). New: ts/canvas/
+gesture.ts consumed by test, tests/editor/parity.test.ts (4/4), tests/editor/
+parity.sh. Proves headlessly — parity is a property of the shared seam, not the
+face: (a) editor structural edit → canvas fold reflects it; (b) gesture move →
+editor seeded from fold re-prints it; (c) editor edit + gesture on ONE log fold
+to one document, only gesture kinds reach the seam; (d) gesture move and the
+equivalent bridge field set fold to the same position. verify.sh CE-6 leg
+PROVED; spec CE-6 [x]. pnpm check green. NOT PROVEN: text-form style encoding —
+`print` drops style.x/y, so a pixel move is authored on the canvas and
+reflected into the editor's view of the fold (proven in (b)), not typed in the
+text form. Real-time collab is the saas-reference concern, not slice 1.
+T55 code-editor lane: CE-1..CE-6 all DONE.
 GS-2 (live Cerebras) rate-limited/poor overnight gate — parked.

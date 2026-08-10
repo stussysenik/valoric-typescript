@@ -133,12 +133,24 @@
       proven here. General-purpose language support is a follow-on; slice 1 edits
       the `App` grammar only.
 
-- [ ] CE-6 The editor MUST round-trip with the canvas: open the same project in
+- [x] CE-6 The editor MUST round-trip with the canvas: open the same project in
       both, edit in either, and the other reflects it live (same fold, SR-1).
-      Verify: `bash tests/editor/parity.sh` (edit in editor → canvas updates;
-      edit in canvas → editor re-prints) → exit 0.
+      Verify: `bash tests/editor/parity.sh` — (a) editor → canvas: an editor
+      structural edit commits through the bridge onto the shared log; folding it
+      (what the canvas reads every frame) reflects the added node; (b) canvas →
+      editor: a `Gesture` move appends onto the shared log; an editor seeded
+      from the folded document re-prints the moved position; (c) SR-1: an editor
+      edit and a gesture on ONE log fold to one consistent document (two verbs,
+      one fold), and only the three gesture event kinds reach the seam;
+      (d) the canvas fold is a pure function of the log — a gesture move and the
+      equivalent bridge-emitted field set fold to the same position.
+      GREEN (4/4). `pnpm check` clean.
       NOT PROVEN: real-time collaborative editing — that is the
-      `saas-reference` ephemeral-projection concern, not slice 1.
+      `saas-reference` ephemeral-projection concern, not slice 1. A pixel move
+      authored in the *text form* is not supported: `ir/text-form.ts` encodes
+      structure + content, not `style.x/y` (`print` drops style). A move is
+      authored on the canvas (the pointer verb) and reflected into the editor's
+      view of the fold — proven in (b). Text-form style encoding is a follow-on.
 
 ## NOT PROVEN
 

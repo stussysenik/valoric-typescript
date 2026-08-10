@@ -342,6 +342,17 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # CE-6 leg (code-editor parity): the editor and the canvas gesture are two
+  # verbs on one document — open the same project in both, edit in either, the
+  # other reflects it live (same fold, SR-1). The editor commits through the
+  # bridge (diffApps → journalOp); a canvas Gesture appends the same
+  # mark_open/set/mark_close events. Both land on one LogEngine, fold to one
+  # state. Headless: parity is a property of the shared seam, not the face.
+  if run 'CE-6 leg (editor<->canvas parity: editor->canvas, canvas->editor, one fold SR-1, pure fold)' bash tests/editor/parity.sh; then
+    printf '  PROVED: CE-6 — editor and canvas are two verbs on one document; edit in either, the other reflects it (same fold, SR-1) (code-editor)\n'
+  else
+    ts_ok=0
+  fi
   # GS-1 leg (generative-showcase): typed showcase brief + validator.
   if run 'GS-1 leg (typed showcase brief + validateBrief)' node --experimental-strip-types --test tests/golem/brief.test.ts; then
     printf '  PROVED: GS-1 — showcase brief is a typed value; validateBrief accepts task-board, rejects empty/too-few/over-long/unknown-refusal (generative-showcase)\n'
