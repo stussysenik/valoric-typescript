@@ -1,4 +1,5 @@
 import type { State } from '../index.ts';
+export type { State };
 
 export interface DrawableBox {
   readonly path: string;
@@ -56,7 +57,7 @@ function getActiveSourceProperty(state: State, path: string, field: string): { p
  * read here, inline and byte-for-byte: same 4096 scale, same truncating
  * divisions, no floats. Parity is pinned by the seam test against the core's
  * evalAt. */
-const FX = 4096;
+export const FX = 4096;
 
 function fx2(v: number, divisor: number): number {
   return Math.trunc(v * v / divisor);
@@ -64,7 +65,7 @@ function fx2(v: number, divisor: number): number {
 
 /** The typed transition read, inline: the trigger `at` delays the ramp, the
  * closed `curve` set eases the phase, `at + duration` is the settle point. */
-function easedValue(start: number, end: number, at: number, curve: number, duration: number, clock: number): number {
+export function easedValue(start: number, end: number, at: number, curve: number, duration: number, clock: number): number {
   if (duration <= 0) return start;
   const phase = Math.max(0, Math.min(duration, clock - at));
   const fx = Math.trunc(phase * FX / duration);
@@ -85,50 +86,127 @@ function easedValue(start: number, end: number, at: number, curve: number, durat
   return start + Math.trunc((end - start) * eased / FX);
 }
 
-function evaluateProperty(state: State, path: string, field: string, clock: number): number {
+/** One animated field's easing parameters — the seam between the scalar and
+ * jit render paths. Both consume this; they differ only in how they turn it
+ * into a value. */
+export interface EasingSpec {
+  readonly start: number;
+  readonly end: number;
+  readonly at: number;
+  readonly curve: number;
+  readonly duration: number;
+  readonly clock: number;
+}
+
+export type EasingFn = (s: EasingSpec) => number;
+
+/** Scalar easing over a spec — a named twin of `easedValue` so the jit kernel
+ * and the scalar path are provably the same math. */
+export function scalarEasing(s: EasingSpec): number {
+  return easedValue(s.start, s.end, s.at, s.curve, s.duration, s.clock);
+}
+
+function isAnimatedPath(path: string): boolean {
+  const mPrefix = String.fromCharCode(109, 111, 116, 105, 111, 110, 58);
+  return path.startsWith('wire:') || path.startsWith(mPrefix) || path.startsWith('expr/');
+}
+
+/** Resolve a single field to either a literal value or an animated easing spec.
+ * The single source of truth both render paths use to decide *what* to ease. */
+export function resolveField(
+  state: State,
+  path: string,
+  field: string,
+  clock: number,
+): { kind: 'literal'; value: number } | { kind: 'anim'; spec: EasingSpec } {
   const src = getActiveSourceProperty(state, path, field);
   const srcKey = `${src.path}.${src.field}`;
 
   if (srcKey === 'expr/clock.value') {
-    return clock;
+    return { kind: 'literal', value: clock };
   }
 
-  // charCodes produce prefix
   const mPrefix = String.fromCharCode(109, 111, 116, 105, 111, 110, 58);
   const mPath = mPrefix + srcKey;
   const mFields = state[mPath];
   if (mFields && mFields['active'] === 1) {
-    // The trigger `at` and the closed `curve` set apply here exactly as in
-    // expr.rs, so the timeline and the canvas cannot drift (parity pinned by
-    // the seam test and core/tests/expr.rs).
-    return easedValue(
-      mFields['start'] ?? 0,
-      mFields['end'] ?? 0,
-      mFields['at'] ?? 0,
-      mFields['curve'] ?? 0,
-      mFields['duration'] ?? 1,
-      clock,
-    );
+    return {
+      kind: 'anim',
+      spec: {
+        start: mFields['start'] ?? 0,
+        end: mFields['end'] ?? 0,
+        at: mFields['at'] ?? 0,
+        curve: mFields['curve'] ?? 0,
+        duration: mFields['duration'] ?? 1,
+        clock,
+      },
+    };
   }
 
-  return state[src.path]?.[src.field] ?? 0;
+  return { kind: 'literal', value: state[src.path]?.[src.field] ?? 0 };
 }
 
-export function evaluateState(state: State, clock: number): State {
-  const evaluated: Record<string, Record<string, number>> = {};
-  const mPrefix = String.fromCharCode(109, 111, 116, 105, 111, 110, 58);
+export interface AnimField {
+  readonly path: string;
+  readonly field: string;
+  readonly spec: EasingSpec;
+}
+
+export interface ResolvedState {
+  /** Evaluated fields. Animated fields hold 0 (a placeholder the render path
+   * fills via its easing fn); static fields hold their literal value. */
+  readonly eval: State;
+  /** The animated fields, in stable order, with their specs. */
+  readonly anims: readonly AnimField[];
+}
+
+/** Resolve every field in the document. The single shared front half of both
+ * render paths: it decides which fields are animated and records their specs,
+ * and records static literals. Both scalar and jit consume this and differ
+ * only in how they evaluate the anims — so they cannot diverge on scene
+ * structure, only (not) on easing math. */
+export function resolveState(state: State, clock: number): ResolvedState {
+  const evalState: Record<string, Record<string, number>> = {};
+  const anims: AnimField[] = [];
+
   for (const [path, fields] of Object.entries(state)) {
-    if (path.startsWith('wire:') || path.startsWith(mPrefix) || path.startsWith('expr/')) {
-      evaluated[path] = fields;
+    if (isAnimatedPath(path)) {
+      evalState[path] = fields;
       continue;
     }
     const newFields: Record<string, number> = {};
     for (const field of Object.keys(fields)) {
-      newFields[field] = evaluateProperty(state, path, field, clock);
+      const r = resolveField(state, path, field, clock);
+      if (r.kind === 'literal') {
+        newFields[field] = r.value;
+      } else {
+        newFields[field] = 0; // placeholder, filled by the render path
+        anims.push({ path, field, spec: r.spec });
+      }
     }
-    evaluated[path] = newFields;
+    evalState[path] = newFields;
   }
-  return evaluated;
+
+  return { eval: evalState, anims };
+}
+
+/** Fill a resolved state's animated-field placeholders using an easing fn,
+ * returning a fully evaluated State. */
+export function fillAnimated(resolved: ResolvedState, ease: EasingFn): State {
+  const evalState: Record<string, Record<string, number>> = {};
+  for (const [path, fields] of Object.entries(resolved.eval)) {
+    evalState[path] = { ...fields };
+  }
+  for (const a of resolved.anims) {
+    evalState[a.path]![a.field] = ease(a.spec);
+  }
+  return evalState;
+}
+
+export function evaluateState(state: State, clock: number): State {
+  // Fully evaluated: animated fields are eased (scalar path), so callers see
+  // the same result as renderScene. The jit path uses resolveState() directly.
+  return fillAnimated(resolveState(state, clock), scalarEasing);
 }
 
 export interface AnimTrack {
@@ -147,10 +225,10 @@ export function getAnimTracks(state: State): readonly AnimTrack[] {
     for (const field of Object.keys(fields)) {
       const src = getActiveSourceProperty(state, path, field);
       const srcKey = `${src.path}.${src.field}`;
-      
+
       let isAnim = false;
       let duration = 1000;
-      
+
       if (srcKey === 'expr/clock.value') {
         isAnim = true;
       } else {
@@ -160,7 +238,7 @@ export function getAnimTracks(state: State): readonly AnimTrack[] {
           duration = mFields['duration'] ?? 1000;
         }
       }
-      
+
       if (isAnim) {
         tracks.push({ path, field, duration });
       }
@@ -173,20 +251,14 @@ export function getAnimTracks(state: State): readonly AnimTrack[] {
   });
 }
 
-/**
- * Purely projects folded document state into a render scene.
- * Any path carrying all of x, y, w, h is drawable; unknown fields are ignored.
- * Router nodes (tag: 7) filter which screen is active based on their 'at' field.
- * Only the active screen and its descendants are rendered.
- */
-export function renderScene(state: State): Scene {
-  const clock = state['expr/clock']?.['value'] ?? 0;
-  const evalState = evaluateState(state, clock);
-  const boxes: DrawableBox[] = [];
-
-  // Find the active router and its active screen
+/** Build the Scene from a resolved state by applying an easing fn to the
+ * animated fields, then filtering to drawable boxes and sorting. Shared by
+ * both render paths. */
+export function buildScene(resolved: ResolvedState, ease: EasingFn): Scene {
+  const evalState = fillAnimated(resolved, ease);
   const activeScreenPrefix = getActiveScreenPrefix(evalState);
 
+  const boxes: DrawableBox[] = [];
   for (const [path, fields] of Object.entries(evalState)) {
     const x = fields['x'];
     const y = fields['y'];
@@ -199,7 +271,6 @@ export function renderScene(state: State): Scene {
       typeof w === 'number' &&
       typeof h === 'number'
     ) {
-      // If there's an active router, only include boxes that are part of the active screen
       if (activeScreenPrefix === null || path.startsWith(activeScreenPrefix)) {
         boxes.push({ path, x, y, w, h });
       }
@@ -209,6 +280,17 @@ export function renderScene(state: State): Scene {
   return {
     boxes: boxes.toSorted((a, b) => a.path.localeCompare(b.path)),
   };
+}
+
+/**
+ * Purely projects folded document state into a render scene.
+ * Any path carrying all of x, y, w, h is drawable; unknown fields are ignored.
+ * Router nodes (tag: 7) filter which screen is active based on their 'at' field.
+ * Only the active screen and its descendants are rendered.
+ */
+export function renderScene(state: State): Scene {
+  const clock = state['expr/clock']?.['value'] ?? 0;
+  return buildScene(resolveState(state, clock), scalarEasing);
 }
 
 /**
@@ -230,7 +312,7 @@ function getActiveScreenPrefix(state: State): string | null {
 
   const routerPath = routers[0]!;
   const routerFields = state[routerPath]!;
-  
+
   const atIndex = routerFields['at'];
   if (typeof atIndex !== 'number') {
     return null; // Invalid router state, render everything
