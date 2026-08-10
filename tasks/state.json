@@ -10,18 +10,14 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
-  "phase": "2026-08-09 (artisan): HAXE-UNIFICATION 1.2 CLOSED — source-to-destination ownership map + preserved-history plan in specs/product/spec.md (openspec delta form, validate PASS); the Haxe authority pinned as git submodule sibling/valoric @ a9865f2 (valoric origin/main), so gates probe a versioned snapshot, not a moving sibling path. (Earlier, 1.1: feasibility inventory of ~/Desktop/valoric (shape read, not a parity claim): Haxe GUI entry (ui/Main.hx ledger vlr.doc, ui/Shell.hx command table), thin mac host (Host.m Cocoa+WebKit, unified-log subsystem com.valoric.app), run.sh bundle derivation (haxe --main ui.Main --js bin/canvas.js + 4 embedded resources, clang Host.m, plist build # = commit count), verify_mac.sh shipped-artifact gate, ds/tokens.json token seam, kernel seams (canonical/ir/events/ledger/eval/golem + corpus/emit/ops/scale), v verb set, cumulative verify.sh legs. NOT PROVEN: Haxe GUI opening the Rust core document (1.3 falsifier), native/web parity, Inertia emitter, six-year benchmark.",
+  "phase": "2026-08-10 (artisan): SCHEDULE WRITTEN — DOCS/SCHEDULE.md is the canonical day-by-day plan. Cumulative gate RED: rung-06 (multi-surface round trip) + workspace persist seam still FAIL; mvp aspect law (D1) + golem rate (D3) confirmed GREEN this session (the golem adversarial entries already match committed HEAD 861aade — the working tree had been locally reverted to the valid-only form that made those legs fail; restoring HEAD's form cleared them). Phase 0 gate repair is the blocker — nothing ships until verify.sh is green.",
+  "schedule": "DOCS/SCHEDULE.md",
   "next": [
-    "PRECISION + RULES SLICE (2026-08-10, user-promotable): six docs written this session — SPEC-STANDARD (T51), SYSTEM-RULES (T52), and four product specs ir-optimization (T53), generative-showcase (T54), code-editor (T55), saas-reference (T56) — all proposed, awaiting user promotion. Build order: saas-reference (research, no deps) + ir-optimization (foundation, no deps) first, then generative-showcase + code-editor (depend on ir-optimization).",
-    "saas-reference (T56): map Linear/Notion/Figma/Vercel/GitHub SaaS patterns onto Valoric IR — EXPRESSED/STRESSED/REFUSED per seam, closed-enum vs open-catalog stance, ephemeral-projection boundary, recommended showcase scope + ranked IR gaps. Read-only research; produces tasks/saas-reference/. Verify: tasks/saas-reference/check-mapping.mjs exits 0.",
-    "ir-optimization (T53): close the two-IR defect (canonical Ir.App vs running State). State->App converter, route TS emitters through canonical IR, per-application Haxe projection via canonical Emit walk. Verify: tests/ir/{to-app,round-trip}.test.ts + tests/adapters/consume-app.test.ts + tests/haxe/project-app.sh exit 0.",
-    "generative-showcase (T54): real React app built THROUGH the pipeline (brief->IR->Haxe->React), tested on Cerebras gpt-oss-120b, mechanical reward + mandatory userVerdict slot (closes the agentic loop sensory organ, SR-7.2). Verify: apps/showcase/verify-emit.sh + compare-runs.sh exit 0.",
-    "code-editor (T55): textual projection of canonical App — typed text form (parse/print round-trip), shared command-seam dispatch (same events as canvas), parse-on-change diagnostics, editor<->canvas live parity. NOT a second document model (SR-1.2). Verify: tests/editor/{round-trip,same-event,diagnostics,interact,parity} exit 0.",
-    "rung-04 FIRST PATIENT (user-gated, WEEK-01 Tue Aug 11): named user runs the LAUNCH-01 value event (import/describe -> edit -> publish) twice — moves model-contract 7.1 economics from NOT PROVEN to measured.",
-    "Harness-spot slice 1 (lane 04, T50) and haxe-unification 1.3: parked behind the precision+rules slice; the generative-interface build-out is the current direction.",
-    "model-contract 7.1 economics (user-gated): price/provider cost/margin stay NOT PROVEN until the named patient completes and repeats the value event.",
-    "User verdicts on the served faces (Face Law 9, no visual gate self-certifies).",
-    "Cumulative gate re-measure on a settled tree after the above slices land (verify.sh, the users or night rails act)."
+    "PHASE 0 GATE REPAIR (blocker — nothing ships until verify.sh exits 0): D2 workspace persist seam (ts/workspace/test-persist-seam.ts — the shell's persist() seam + rule: 'persist_failed' not yet written in shell.ts), D4 rung-06 multi-surface round trip (apps/rung-06/test.ts — leaf re-import + refusal), D5 rung-08, D6 cumulative re-measure on a gate-settled tree. (D1 mvp + D3 golem rate already green — do not re-do.)",
+    "PHASE 1 mechanical remainder per schedule D7–D20: tick the unchecked tasks.md boxes, one bounded work order + gate + commit per day.",
+    "PHASE 2 (D21–D26): generative-showcase T54 + code-editor T55 — generate tasks.md from specs first.",
+    "PHASE 3 user gates (Face Law 9): rung-04 first patient, model-contract 7.1, LAUNCH-01.",
+    "PHASE 4 (D30–D32): v1.0.0 freeze — format leg + freeze declaration + release commit."
   ],
   "parked": [
     {
