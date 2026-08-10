@@ -344,6 +344,20 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # GS-5 leg (generative-showcase verdict slot): the journal records the
+  # mechanical reward + a user-owned verdict (defaults to pending, never self-
+  # certified), writes a deterministic review packet, and prints the verdict
+  # line. The gate is mechanical and exits 0 even when pending; the lessons
+  # delta (tasks/lessons.mjs) flags a record pending > 1 session (SR-7.2).
+  if run 'GS-5 leg (journal + verdict slot + review packet)' node --experimental-strip-types --test tests/showcase/journal.test.ts; then
+    if verdict_line=$(SHOWCASE_TIMESTAMP=1786215120000 bash apps/showcase/verify-emit.sh 2>&1 | grep '^USER_VERDICT:'); then
+      printf '  PROVED: GS-5 — %s; review packet written (generative-showcase)\n' "$verdict_line"
+    else
+      ts_ok=0
+    fi
+  else
+    ts_ok=0
+  fi
   # venue 15 (build lane, the wave): the commerce storefront. apps/rung-15/
   # leg.sh — the storefront document folds grammar-valid, the emitted site is
   # deterministic and renders the folded state (no shadow catalog, motion is

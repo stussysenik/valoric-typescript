@@ -89,7 +89,7 @@
       `tests/showcase/reward.test.ts`.
       NOT PROVEN: that the threshold is calibrated — first run sets the baseline.
 
-- [ ] GS-5 The journal record's `userVerdict` MUST be set by the user and is
+- [x] GS-5 The journal record's `userVerdict` MUST be set by the user and is
       NOT self-certified. The verify script prints
       `USER_VERDICT: <accepted|refused|pending>` and a review packet path;
       `pending` is flagged by the lessons delta (SR-7.2). The agent states the
@@ -98,6 +98,16 @@
       `pending` (the gate is mechanical; the verdict is user-owned). The
       lessons delta (`tasks/lessons.mjs`) flags the record if `pending` > 1
       session.
+      GREEN — `ts/showcase/journal.ts` (journal + deterministic review packet,
+      verdict is an input defaulting to `pending`, never self-certified),
+      `ts/showcase/verify-emit.ts` (CLI driver), `tests/showcase/journal.test.ts`
+      (4/4: defaults pending, verdict is an input, deterministic bytes, packet
+      names mechanical facts + NOT PROVEN face). Wired into verify.sh GS-5 leg;
+      `SHOWCASE_JOURNAL=0` default keeps the gate repeatable without churning
+      the corpus. The corpus seam is typed via `tasks/corpus/journal.d.mts`
+      (explicit `.mjs` import under `moduleResolution:bundler`).
+      NOT PROVEN: the face of the emitted React app — Face Law §9, the packet
+      states mechanical facts only.
 
 - [ ] GS-6 A second Cerebras run, against a *different* showcase brief,
       MUST be journaled and the two records' acceptance/rejection printed as a
