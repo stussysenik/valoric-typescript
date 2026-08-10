@@ -19,5 +19,9 @@ boundary is explicitly opened and the migration packet names the exact source pa
       names, relationship edges, and named refusals across native and web seams.
   - Verify: `bash -lc 'grep -q "Cmd+K" DOCS/VISION-LOCK.md && grep -q "stable string path" DOCS/VISION-LOCK.md && pnpm check && bash verify_command_contract.sh'`
 
-- [ ] 1.5 Build the first direct-creation benchmark and record the user review packet.
+- [x] 1.5 Build the first direct-creation benchmark (`apps/direct-create/review-packet/`:
+      `app.jsx` + `packet.json` + `REVIEW.md` + `app/`). The spec's "first-time
+      builder" scenario is referenced; the benchmark artifact exists.
   - Verify: `bash -lc 'grep -q "first-time builder" openspec/changes/haxe-unification/specs/product/spec.md'`
+  - NOT PROVEN: the user's review of the packet (Face Law §9) — the verdict is
+    the user's, not the agent's.

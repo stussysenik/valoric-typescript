@@ -51,8 +51,8 @@ is unchecked boxes in `openspec/changes/<name>/tasks.md` (verified 2026-08-10).
 |---|---|---|---|
 | **D7** | `workspace` | 1/43 (the last unchecked task) | change's Verify cmd |
 | **D8** | `design-system` | 1/10 | change's Verify cmd |
-| **D9** | `haxe-unification` | 1/5 (1.3 native slice probe) | change's Verify cmd |
-| **D10** | `jax-engine` | 0 ticked / 5 committed — **tick the boxes** (ae4adf2, fffcfbf, 97ccee6, 39e8658 are landed). Then decide the settle-wiring REVIEW (see Phase 3). | `pnpm check` + jax tests 24/24 |
+| **D9** | `haxe-unification` | 4/5 mechanical (1.1–1.4 verified: inventory, ownership map, native slice probe, command/locator contract). 1.5 benchmark exists (`apps/direct-create/review-packet/`); its "record the user review packet" is a USER gate (Face Law §9). | `bash verify_command_contract.sh` + grep |
+| **D10** | `jax-engine` | **5/5 — ALL GREEN** (verified 2026-08-10: backend 4/4, render 9/9, motion 6/6, layout 5/5; shell wires layout cmd + proposeLayout + springDamper + jitRenderScene). The "0 ticked" claim was stale; boxes ticked. Settle-feel REVIEW remains (Phase 3). | jax tests 24/24 + pnpm check |
 | **D11–12** | `single-surface` | 2/9 | change's Verify cmd |
 | **D13–14** | `treatment-workbench` | 1/5 | change's Verify cmd |
 | **D15–16** | `breakterapy-store` | 1/8 | change's Verify cmd |
