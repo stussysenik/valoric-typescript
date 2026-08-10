@@ -9,13 +9,22 @@ does not create a second document model. Visual approval remains a user-owned re
   - Paths: `ts/treatments/phase.ts`, `ts/treatments/test-phase.ts`
   - NOT PROVEN: visual hierarchy.
 
-- [ ] 1.2 Add the red-first gate for phase navigation and treatment acceptance.
+- [x] 1.2 Add the red-first gate for phase navigation and treatment acceptance
+      (`ts/treatments/test-phase.ts`, 6/6 green: immutable board creation,
+      selection byte-neutral, unknown-selection refusal, explore-refuses-advance
+      while unresolved, ordered phase navigation, accept-without-path refuses).
+      Red-first held: the refusal/byte-neutral cases are the gate.
   - Acceptance: view changes append zero events; valid acceptance produces one typed intent; unresolved acceptance refuses by name and is byte-neutral.
   - Verify: `node --experimental-strip-types --test ts/treatments/test-phase.ts`
   - Paths: `ts/treatments/phase.ts`, `ts/treatments/test-phase.ts`
   - NOT PROVEN: adapter wiring.
 
-- [ ] 1.3 Derive an IR-backed handoff packet.
+- [x] 1.3 Derive an IR-backed handoff packet (`ts/treatments/handoff.ts`,
+      `ts/treatments/test-handoff.ts`, 6/6 green: head === fingerprint, identical
+      logs pin identically, drifted log must NOT match, accepted decisions +
+      open refusals listed, unresolved → open refusal, packet is a fixed-shape
+      projection (sorted keys), NOT PROVEN claims explicit). Red-first held: the
+      drifted-log mismatch is the gate.
   - Acceptance: packet contains head fingerprint, selected path, accepted decisions, open refusals, event count, and NOT PROVEN claims from one folded state.
   - Verify: `node --experimental-strip-types --test ts/treatments/test-handoff.ts`
   - Paths: `ts/treatments/handoff.ts`, `ts/treatments/test-handoff.ts`
