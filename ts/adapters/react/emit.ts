@@ -1,7 +1,8 @@
 import type { State } from '../../index.ts';
 import type { ReactSourceFile } from './model.ts';
+import { toApp } from '../../ir/toApp.ts';
+import type { App, ChildEntry, Node } from '../../ir/toApp.ts';
 
-const TAGS = ['div', 'span', 'button', 'section', 'main', 'header', 'footer', 'div'] as const;
 const STYLE_KEYS = ['left', 'top', 'width', 'height', 'x', 'y', 'w', 'h'] as const;
 
 /**
@@ -25,6 +26,8 @@ interface Projections {
   readonly displays: ReadonlyMap<string, string>;
   /** Emitted node -> decoded text content. */
   readonly texts: ReadonlyMap<string, string>;
+  /** Emitted node -> layout constraints (render-time, not canonical IR). */
+  readonly layouts: ReadonlyMap<string, Readonly<Record<string, number>>>;
 }
 
 /** Decode a content path's text; malformed escapes render nothing (sweep-13 FINDING 2). */
@@ -80,6 +83,14 @@ function collectProjections(state: State): Projections {
       motions.set(targetNode, list);
     }
   }
+  // Layout constraints: `layout:<path>` carries render-time box constraints
+  // the canonical IR does not model (SR-3) — collected here so the App-based
+  // emitter can re-apply them without reading State.
+  const layouts = new Map<string, Readonly<Record<string, number>>>();
+  for (const p of Object.keys(state).toSorted()) {
+    if (!p.startsWith('layout:')) continue;
+    layouts.set(p.slice(7), state[p]!);
+  }
   // Display expressions: a root `expr/` Ref node maps its target node to the
   // expression path the emitted app renders through the runtime readback.
   const displays = new Map<string, string>();
@@ -96,20 +107,7 @@ function collectProjections(state: State): Projections {
       displays.set(target.slice(0, dot), p);
     }
   }
-  return { wires, motions, clicks, displays, texts };
-}
-
-function isNode(fields: Readonly<Record<string, number>>): boolean {
-  return typeof fields['tag'] === 'number' || 
-         typeof fields['kind'] === 'number' ||
-         STYLE_KEYS.some((key) => typeof fields[key] === 'number');
-}
-
-function childrenOf(state: State, path: string): string[] {
-  const prefix = `${path}/`;
-  return Object.keys(state)
-    .filter((candidate) => candidate.startsWith(prefix) && !candidate.slice(prefix.length).includes('/'))
-    .toSorted((a, b) => a.localeCompare(b));
+  return { wires, motions, clicks, displays, texts, layouts };
 }
 
 function componentName(path: string): string {
@@ -151,41 +149,6 @@ function importPath(fromPath: string, toPath: string): string {
   return rel.startsWith('.') ? rel : `./${rel}`;
 }
 
-function styleLiteral(
-  fields: Readonly<Record<string, number>>,
-  layout: Readonly<Record<string, number>> | undefined,
-): string {
-  const parts: string[] = [];
-  const keyMap: Record<string, string> = { x: 'left', y: 'top', w: 'width', h: 'height' };
-  
-  for (const key of STYLE_KEYS) {
-    const value = fields[key];
-    if (typeof value === 'number') {
-      const cssKey = keyMap[key] ?? key;
-      parts.push(`${cssKey}: ${value}`);
-    }
-  }
-
-  const layoutMap: Record<string, string> = {
-    min_w: 'minWidth',
-    max_w: 'maxWidth',
-    inset_l: 'marginLeft',
-    inset_r: 'marginRight',
-  };
-  for (const key of Object.keys(layout ?? {}).toSorted()) {
-    const value = layout?.[key];
-    const cssKey = layoutMap[key];
-    if (cssKey !== undefined && typeof value === 'number') parts.push(`${cssKey}: ${value}`);
-  }
-  
-  // Always add position: relative for proper layout
-  if (parts.length > 0) {
-    parts.unshift("position: 'relative'");
-  }
-  
-  return parts.length === 0 ? '' : ` style={{ ${parts.join(', ')} }}`;
-}
-
 function dataLiteral(path: string, projections: Projections): string {
   const parts = [`data-path="${path}"`];
   const wires = projections.wires.get(path);
@@ -195,60 +158,98 @@ function dataLiteral(path: string, projections: Projections): string {
   return parts.join(' ');
 }
 
-function nodeTag(fields: Readonly<Record<string, number>>): string {
-  const tag = fields['tag'];
-  if (typeof tag === 'number' && tag >= 0 && tag < TAGS.length) {
-    return TAGS[tag]!;
-  }
-  // Expression nodes get a special tag
-  const kind = fields['kind'];
-  if (typeof kind === 'number') {
-    return 'expr';
-  }
+/** IR-3: canonical App → element. Reads the decoded
+ *  NodeKind instead of the integer `tag` hint the canonical model drops. */
+function nodeTagOf(k: Node['k']): string {
+  if (k.tag === 'NButton') return 'button';
+  if (k.tag === 'NText') return 'span';
   return 'div';
 }
 
-function emitNode(state: State, path: string, projections: Projections, files: ReactSourceFile[]): void {
-  const fields = state[path];
-  if (fields === undefined || !isNode(fields)) return;
+/** The canonical child entries for a container kind, else empty (leaf kinds). */
+function kidsOf(k: Node['k']): readonly ChildEntry[] {
+  if (k.tag === 'NStack' || k.tag === 'NGrid' || k.tag === 'NScreen' || k.tag === 'NEach') return k.kids;
+  return [];
+}
 
-  const kids = childrenOf(state, path);
-  const sourcePath = filePath(path);
-  const imports = kids.map((child) => `import ${componentName(child)} from '${importPath(sourcePath, filePath(child))}';`);
-  const tag = nodeTag(fields);
-  const name = componentName(path);
-   const style = styleLiteral(fields, state[`layout:${path}`]);
-  const data = dataLiteral(path, projections);
-  // The wire verb's click binding and the display's runtime readback (rung-02)
-  const click = projections.clicks.has(path) ? ` onClick={() => wireClick('${path}')}` : '';
-  const displayExpr = projections.displays.get(path);
+/** Canonical text payload for kinds that carry one, else undefined. */
+function contentOf(k: Node['k']): string | undefined {
+  if (k.tag === 'NText') return k.content || undefined;
+  if (k.tag === 'NButton') return k.label || undefined;
+  return undefined;
+}
+
+function styleLiteralNode(node: Node, layout: Readonly<Record<string, number>> | undefined): string {
+  const parts: string[] = [];
+  const keyMap: Record<string, string> = { x: 'left', y: 'top', w: 'width', h: 'height' };
+  for (const key of STYLE_KEYS) {
+    const value = (node.style as Record<string, number>)[key];
+    if (typeof value === 'number') {
+      const cssKey = keyMap[key] ?? key;
+      parts.push(`${cssKey}: ${value}`);
+    }
+  }
+  const layoutMap: Record<string, string> = {
+    min_w: 'minWidth', max_w: 'maxWidth', inset_l: 'marginLeft', inset_r: 'marginRight',
+  };
+  for (const key of Object.keys(layout ?? {}).toSorted()) {
+    const value = layout?.[key];
+    const cssKey = layoutMap[key];
+    if (cssKey !== undefined && typeof value === 'number') parts.push(`${cssKey}: ${value}`);
+  }
+  if (parts.length > 0) parts.unshift("position: 'relative'");
+  return parts.length === 0 ? '' : ` style={{ ${parts.join(', ')} }}`;
+}
+
+/** IR-3: the canonical entry consumes `App`. Document structure comes from the
+ *  typed tree; the ephemeral render-time projections (wire/motion/display/click,
+ *  collected from State by the wrapper) are re-layered on top — SR-3. */
+function emitReactNode(node: Node, projections: Projections, files: ReactSourceFile[]): void {
+  const id = node.id;
+  const sourcePath = filePath(id);
+  const kids = kidsOf(node.k);
+  const imports = kids.map((child) => `import ${componentName(child.id)} from '${importPath(sourcePath, filePath(child.id))}';`);
+  const tag = nodeTagOf(node.k);
+  const name = componentName(id);
+  const style = styleLiteralNode(node, projections.layouts.get(id));
+  const data = dataLiteral(id, projections);
+  const click = projections.clicks.has(id) ? ` onClick={() => wireClick('${id}')}` : '';
+  const displayExpr = projections.displays.get(id);
   let content = displayExpr === undefined ? '' : `{readExpr('${displayExpr}')}`;
   if (content === '') {
-    const text = projections.texts.get(path);
+    const text = contentOf(node.k) ?? projections.texts.get(id);
     if (text !== undefined) content = `{${JSON.stringify(text)}}`;
   }
   const runtimeNames: string[] = [];
   if (click !== '') runtimeNames.push('wireClick');
-  if (content !== '') runtimeNames.push('readExpr');
+  if (displayExpr !== undefined) runtimeNames.push('readExpr');
   const runtimeImport =
     runtimeNames.length === 0
       ? ''
       : `import { ${runtimeNames.join(', ')} } from '${importPath(sourcePath, '../runtime.js')}';\n\n`;
   const open = `<${tag}${style} ${data}${click}>`;
-  const body = kids.length === 0
-    ? `export default function ${name}() {\n  return <${tag}${style} ${data}${click}${content === '' ? ' />' : `>${content}</${tag}>`};\n}\n`
-    : `export default function ${name}() {\n  return (\n    ${content === '' ? open : `${open}\n      ${content}`}\n      ${kids.map((child) => `<${componentName(child)} />`).join('\n      ')}\n    </${tag}>\n  );\n}\n`;
+  const body =
+    kids.length === 0
+      ? `export default function ${name}() {\n  return <${tag}${style} ${data}${click}${content === '' ? ' />' : `>${content}</${tag}>`};\n}\n`
+      : `export default function ${name}() {\n  return (\n    ${content === '' ? open : `${open}\n      ${content}`}\n      ${kids.map((child) => `<${componentName(child.id)} />`).join('\n      ')}\n    </${tag}>\n  );\n}\n`;
   files.push({
-    path: filePath(path),
+    path: filePath(id),
     body: `${imports.length > 0 ? `${imports.join('\n')}\n\n` : ''}${runtimeImport}${body}`,
   });
 
-  for (const child of kids) emitNode(state, child, projections, files);
+  for (const child of kids) {
+    emitReactNode({ id: child.id, k: child.k, style: child.style, role: child.role }, projections, files);
+  }
+}
+
+export function emitReactApp(app: App, projections: Projections, _rootPath: string): readonly ReactSourceFile[] {
+  const files: ReactSourceFile[] = [];
+  emitReactNode(app.root, projections, files);
+  return files.toSorted((a, b) => a.path.localeCompare(b.path));
 }
 
 export function emitReactFiles(state: State, rootPath: string): readonly ReactSourceFile[] {
-  const files: ReactSourceFile[] = [];
-  const projections = collectProjections(state);
-  emitNode(state, rootPath, projections, files);
-  return files.toSorted((a, b) => a.path.localeCompare(b.path));
+  const app = toApp(state);
+  if (app instanceof Error) throw app;
+  return emitReactApp(app, collectProjections(state), rootPath);
 }

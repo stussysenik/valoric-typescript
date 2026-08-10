@@ -12,6 +12,7 @@ import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { foldEvents, validateState, type Kind, type State } from './index.ts';
 import { importSource, registry } from './adapters/registry.ts';
+import { toApp } from './ir/toApp.ts';
 
 interface FixtureCase {
   readonly id: 'svelte' | 'vue';
@@ -105,7 +106,17 @@ for (const c of CASES) {
 
     const replan = planBody(c.id, body);
     assert.deepEqual(replan.refusals, [], 'text-emitting markup re-imports with zero refusals');
-    assert.deepEqual(replan.events, setEvents(rec.records), 're-import plans the same document events');
+    // The round-trip is proved at the canonical App level, not the raw-event
+    // level: the canonical model intentionally normalizes the HTML-tag hint
+    // (a text leaf becomes NText → span, IR-3), so raw `tag` fields differ by
+    // construction. What must survive is the document — compare Apps (the
+    // IR-4 round-trip law applied to the emit→re-import seam).
+    const appBefore = toApp(state);
+    assert.ok(!(appBefore instanceof Error), 'source folds to a canonical App');
+    const reState = foldEvents(logFrom(replan.events.map((e) => ({ kind: 'set' as Kind, path: e.path, fields: e.fields }))));
+    const appAfter = toApp(reState);
+    assert.ok(!(appAfter instanceof Error), 're-import folds to a canonical App');
+    assert.deepEqual(appAfter, appBefore, 'emit preserves the document at the canonical level');
   });
 
   test(`emit: ${c.id} a representable leaf re-imports to the same document events`, () => {

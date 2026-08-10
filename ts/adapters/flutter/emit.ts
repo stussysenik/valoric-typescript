@@ -1,12 +1,14 @@
 import type { State } from '../../index.ts';
 import type { FlutterSourceFile } from './model.ts';
-
-const STYLE_KEYS = ['left', 'top', 'width', 'height', 'x', 'y', 'w', 'h'] as const;
+import { toApp } from '../../ir/toApp.ts';
+import type { App, ChildEntry, Node } from '../../ir/toApp.ts';
 
 interface Projections {
   readonly wires: ReadonlyMap<string, readonly string[]>;
   readonly motions: ReadonlyMap<string, readonly string[]>;
   readonly texts: ReadonlyMap<string, string>;
+  /** Emitted node -> layout constraints (render-time, not canonical IR). */
+  readonly layouts: ReadonlyMap<string, Readonly<Record<string, number>>>;
 }
 
 /** Decode a content path's text; malformed escapes render nothing (sweep-13 FINDING 2). */
@@ -55,20 +57,15 @@ function collectProjections(state: State): Projections {
       motions.set(targetNode, list);
     }
   }
-  return { wires, motions, texts };
-}
-
-function isNode(fields: Readonly<Record<string, number>>): boolean {
-  return typeof fields['tag'] === 'number' || 
-         typeof fields['kind'] === 'number' ||
-         STYLE_KEYS.some((key) => typeof fields[key] === 'number');
-}
-
-function childrenOf(state: State, path: string): string[] {
-  const prefix = `${path}/`;
-  return Object.keys(state)
-    .filter((candidate) => candidate.startsWith(prefix) && !candidate.slice(prefix.length).includes('/'))
-    .toSorted((a, b) => a.localeCompare(b));
+  // Layout constraints: `layout:<path>` carries render-time box constraints
+  // the canonical IR does not model (SR-3) — collected here so the App-based
+  // emitter can re-apply them without reading State.
+  const layouts = new Map<string, Readonly<Record<string, number>>>();
+  for (const p of Object.keys(state).toSorted()) {
+    if (!p.startsWith('layout:')) continue;
+    layouts.set(p.slice(7), state[p]!);
+  }
+  return { wires, motions, texts, layouts };
 }
 
 function componentName(path: string): string {
@@ -118,37 +115,34 @@ function importPath(fromPath: string, toPath: string): string {
   return rel.startsWith('.') ? rel : `./${rel}`;
 }
 
-function emitNode(
-  state: State,
-  path: string,
+/** IR-3: canonical App → Flutter. Document structure comes from the typed
+ *  tree; the ephemeral render-time projections (wire/motion/text/layout,
+ *  collected from State by the wrapper) are re-layered on top — SR-3. */
+function emitFlutterNode(
+  node: Node,
   rootPath: string,
   projections: Projections,
   files: FlutterSourceFile[],
 ): void {
-  const fields = state[path];
-  if (fields === undefined || !isNode(fields)) return;
+  const id = node.id;
+  const kids = kidsOf(node.k);
+  const sourcePath = filePath(id);
+  const imports = kids.map((child) => `import '${importPath(sourcePath, filePath(child.id))}';`);
+  const name = componentName(id);
 
-  const kids = childrenOf(state, path);
-  const sourcePath = filePath(path);
-  const imports = kids.map((child) => `import '${importPath(sourcePath, filePath(child))}';`);
-  const name = componentName(path);
-
-  // Extract comments for data properties
-  const comments: string[] = [`    // data-path="${path}"`];
-  const wires = projections.wires.get(path);
+  const comments: string[] = [`    // data-path="${id}"`];
+  const wires = projections.wires.get(id);
   if (wires !== undefined) comments.push(`    // data-wire="${wires.join(' ')}"`);
-  const motions = projections.motions.get(path);
+  const motions = projections.motions.get(id);
   if (motions !== undefined) comments.push(`    // data-motion="${motions.join(' ')}"`);
-
   const commentBlock = comments.join('\n');
 
-  // Geometry
-  const x = fields['x'] ?? fields['left'];
-  const y = fields['y'] ?? fields['top'];
-  const w = fields['w'] ?? fields['width'];
-  const h = fields['h'] ?? fields['height'];
-  const constraints = constraintArgs(state[`layout:${path}`]);
-  const text = projections.texts.get(path);
+  const x = (node.style as Record<string, number>)['x'] ?? (node.style as Record<string, number>)['left'];
+  const y = (node.style as Record<string, number>)['y'] ?? (node.style as Record<string, number>)['top'];
+  const w = (node.style as Record<string, number>)['w'] ?? (node.style as Record<string, number>)['width'];
+  const h = (node.style as Record<string, number>)['h'] ?? (node.style as Record<string, number>)['height'];
+  const constraints = constraintArgs(projections.layouts.get(id));
+  const text = textOfNode(node.k) ?? projections.texts.get(id);
 
   let childWidget: string;
   if (kids.length === 0) {
@@ -156,25 +150,20 @@ function emitNode(
   } else {
     const stackKids = [
       ...(text !== undefined ? [`const Text(${JSON.stringify(text)})`] : []),
-      ...kids.map((child) => `const ${componentName(child)}()`)
+      ...kids.map((child) => `const ${componentName(child.id)}()`),
     ];
     childWidget = `Stack(\n          children: [\n            ${stackKids.join(',\n            ')},\n          ],\n        )`;
   }
 
   let body: string;
-  if (path === rootPath) {
-    // Root widget returns Container directly, no Positioned
+  if (id === rootPath) {
     const containerArgs: string[] = [];
     if (typeof w === 'number') containerArgs.push(`width: ${w}.0`);
     if (typeof h === 'number') containerArgs.push(`height: ${h}.0`);
-    if (constraints.length > 0) {
-      containerArgs.push(`constraints: BoxConstraints(${constraints.join(', ')})`);
-    }
+    if (constraints.length > 0) containerArgs.push(`constraints: BoxConstraints(${constraints.join(', ')})`);
     if (kids.length > 0 || text !== undefined) containerArgs.push(`child: ${childWidget}`);
-    
     body = `class ${name} extends StatelessWidget {\n  const ${name}({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n${commentBlock}\n    return Container(\n      ${containerArgs.join(',\n      ')}\n    );\n  }\n}\n`;
   } else {
-    // Non-root returns Positioned if geometry is present
     const hasGeometry = typeof x === 'number' || typeof y === 'number' || typeof w === 'number' || typeof h === 'number';
     if (hasGeometry) {
       const posArgs: string[] = [];
@@ -182,38 +171,46 @@ function emitNode(
       if (typeof y === 'number') posArgs.push(`top: ${y}.0`);
       if (typeof w === 'number') posArgs.push(`width: ${w}.0`);
       if (typeof h === 'number') posArgs.push(`height: ${h}.0`);
-      
-       const child = `Container(${kids.length > 0 || text !== undefined ? `child: ${childWidget}` : ''})`;
-       const constrained = constraints.length > 0
-         ? `ConstrainedBox(constraints: BoxConstraints(${constraints.join(', ')}), child: ${child})`
-         : child;
-       const containerArgs = `child: ${constrained}`;
-       posArgs.push(`child: Container(${containerArgs})`);
-      
+      const child = `Container(${kids.length > 0 || text !== undefined ? `child: ${childWidget}` : ''})`;
+      const constrained = constraints.length > 0 ? `ConstrainedBox(constraints: BoxConstraints(${constraints.join(', ')}), child: ${child})` : child;
+      posArgs.push(`child: Container(child: ${constrained})`);
       body = `class ${name} extends StatelessWidget {\n  const ${name}({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n${commentBlock}\n    return Positioned(\n      ${posArgs.join(',\n      ')}\n    );\n  }\n}\n`;
     } else {
-       const child = `Container(${kids.length > 0 || text !== undefined ? `child: ${childWidget}` : ''})`;
-       const constrained = constraints.length > 0
-         ? `ConstrainedBox(constraints: BoxConstraints(${constraints.join(', ')}), child: ${child})`
-         : child;
-       const containerArgs = `child: ${constrained}`;
-       body = `class ${name} extends StatelessWidget {\n  const ${name}({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n${commentBlock}\n    return Container(\n      ${containerArgs}\n    );\n  }\n}\n`;
+      const child = `Container(${kids.length > 0 || text !== undefined ? `child: ${childWidget}` : ''})`;
+      const constrained = constraints.length > 0 ? `ConstrainedBox(constraints: BoxConstraints(${constraints.join(', ')}), child: ${child})` : child;
+      body = `class ${name} extends StatelessWidget {\n  const ${name}({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n${commentBlock}\n    return Container(\n      child: ${constrained}\n    );\n  }\n}\n`;
     }
   }
 
   files.push({
-    path: filePath(path),
+    path: filePath(id),
     body: `import 'package:flutter/material.dart';\n${imports.length > 0 ? `${imports.join('\n')}\n` : ''}\n${body}`,
   });
 
   for (const child of kids) {
-    emitNode(state, child, rootPath, projections, files);
+    emitFlutterNode({ id: child.id, k: child.k, style: child.style, role: child.role }, rootPath, projections, files);
   }
 }
 
-export function emitFlutterFiles(state: State, rootPath: string): readonly FlutterSourceFile[] {
+function kidsOf(k: Node['k']): readonly ChildEntry[] {
+  if (k.tag === 'NStack' || k.tag === 'NGrid' || k.tag === 'NScreen' || k.tag === 'NEach') return k.kids;
+  return [];
+}
+
+function textOfNode(k: Node['k']): string | undefined {
+  if (k.tag === 'NText') return k.content || undefined;
+  if (k.tag === 'NButton') return k.label || undefined;
+  return undefined;
+}
+
+export function emitFlutterApp(app: App, projections: Projections, rootPath: string): readonly FlutterSourceFile[] {
   const files: FlutterSourceFile[] = [];
-  const projections = collectProjections(state);
-  emitNode(state, rootPath, rootPath, projections, files);
+  emitFlutterNode(app.root, rootPath, projections, files);
   return files.toSorted((a, b) => a.path.localeCompare(b.path));
+}
+
+export function emitFlutterFiles(state: State, rootPath: string): readonly FlutterSourceFile[] {
+  const app = toApp(state);
+  if (app instanceof Error) throw app;
+  return emitFlutterApp(app, collectProjections(state), rootPath);
 }

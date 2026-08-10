@@ -6,22 +6,11 @@
 //! contract's per-path determinism. The emitted markup re-imports through the
 //! markup reader to the same document events (proved in ts/test-svelte-vue.ts).
 import type { State } from '../../index.ts';
+import { toApp } from '../../ir/toApp.ts';
+import type { App, ChildEntry, Node } from '../../ir/toApp.ts';
 import type { TargetFile } from '../registry.ts';
 
-const TAGS = ['div', 'span', 'button', 'section', 'main', 'header', 'footer', 'div'] as const;
-const GEOMETRY_KEYS = ['x', 'y', 'w', 'h', 'left', 'top', 'width', 'height'] as const;
 const KEY_MAP: Readonly<Record<string, string>> = { x: 'left', y: 'top', w: 'width', h: 'height' };
-
-function isNode(fields: Readonly<Record<string, number>>): boolean {
-  return typeof fields['tag'] === 'number' || GEOMETRY_KEYS.some((key) => typeof fields[key] === 'number');
-}
-
-function childrenOf(state: State, path: string): string[] {
-  const prefix = `${path}/`;
-  return Object.keys(state)
-    .filter((candidate) => candidate.startsWith(prefix) && !candidate.slice(prefix.length).includes('/'))
-    .toSorted((a, b) => a.localeCompare(b));
-}
 
 function componentName(path: string): string {
   return path
@@ -33,45 +22,6 @@ function componentName(path: string): string {
     .filter(Boolean)
     .map((part) => part[0]!.toUpperCase() + part.slice(1))
     .join('');
-}
-
-function styleLiteral(fields: Readonly<Record<string, number>>): string {
-  const parts: string[] = [];
-  for (const key of GEOMETRY_KEYS) {
-    const value = fields[key];
-    if (typeof value === 'number') parts.push(`${KEY_MAP[key] ?? key}: ${value}px`);
-  }
-  return parts.length === 0 ? '' : ` style="${parts.join('; ')}"`;
-}
-
-/** Decode a content path's text; malformed escapes render nothing (the react
- *  emitter's seam, sweep-13 FINDING 2 class — the emitters share the law). */
-function decodeContentText(p: string, slash: number): string | null {
-  try {
-    return decodeURIComponent(p.slice(slash + 1));
-  } catch {
-    return null;
-  }
-}
-
-function textsOf(state: State): ReadonlyMap<string, string> {
-  const texts = new Map<string, string>();
-  for (const p of Object.keys(state).toSorted()) {
-    if (!p.startsWith('content:')) continue;
-    const slash = p.lastIndexOf('/');
-    if (slash > 8) {
-      const nodePath = p.slice(8, slash);
-      const text = decodeContentText(p, slash);
-      if (text !== null) texts.set(nodePath, text);
-    }
-  }
-  return texts;
-}
-
-function nodeTag(fields: Readonly<Record<string, number>>): string {
-  const tag = fields['tag'];
-  if (typeof tag === 'number' && tag >= 0 && tag < TAGS.length) return TAGS[tag]!;
-  return 'div';
 }
 
 function filePath(path: string): string {
@@ -101,32 +51,72 @@ function importPath(fromPath: string, toPath: string): string {
   return rel.startsWith('.') ? rel : `./${rel}`;
 }
 
-function emitNode(state: State, path: string, files: TargetFile[], texts: ReadonlyMap<string, string>): void {
-  const fields = state[path];
-  if (fields === undefined || !isNode(fields)) return;
+/** IR-3: canonical NodeKind → HTML element. */
+function nodeTagOf(k: Node['k']): string {
+  switch (k.tag) {
+    case 'NText': return 'span';
+    case 'NButton': return 'button';
+    case 'NInput': return 'input';
+    case 'NImg': return 'img';
+    default: return 'div';
+  }
+}
 
-  const kids = childrenOf(state, path);
-  const tag = nodeTag(fields);
-  const style = styleLiteral(fields);
-  const imports = kids.map((child) => `import ${componentName(child)} from '${importPath(filePath(path), filePath(child))}';`);
-  const text = texts.get(path);
+/** The canonical child entries for a container kind, else empty (leaf kinds). */
+function kidsOf(k: Node['k']): readonly ChildEntry[] {
+  if (k.tag === 'NStack' || k.tag === 'NGrid' || k.tag === 'NScreen' || k.tag === 'NEach') return k.kids;
+  return [];
+}
+
+function textOfNode(k: Node['k']): string | undefined {
+  if (k.tag === 'NText') return k.content || undefined;
+  if (k.tag === 'NButton') return k.label || undefined;
+  return undefined;
+}
+
+function styleOf(style: Node['style']): string {
+  const s = style as Record<string, number>;
+  const parts: string[] = [];
+  for (const key of ['x', 'y', 'w', 'h', 'left', 'top', 'width', 'height'] as const) {
+    const value = s[key];
+    if (typeof value === 'number') parts.push(`${KEY_MAP[key] ?? key}: ${value}px`);
+  }
+  return parts.length === 0 ? '' : ` style="${parts.join('; ')}"`;
+}
+
+/** IR-3: canonical App → vue. Document structure comes from the typed tree. */
+function emitVueNode(node: Node, files: TargetFile[]): void {
+  const kids = kidsOf(node.k);
+  const tag = nodeTagOf(node.k);
+  const style = styleOf(node.style);
+  const imports = kids.map((child) => `import ${componentName(child.id)} from '${importPath(filePath(node.id), filePath(child.id))}';`);
+  const text = textOfNode(node.k);
 
   const template =
     kids.length === 0
       ? `  <${tag}${style}>${text ?? ''}</${tag}>\n`
-      : `  <${tag}${style}>\n${text !== undefined ? `    ${text}\n` : ''}${kids.map((child) => `    <${componentName(child)} />`).join('\n')}\n  </${tag}>\n`;
+      : `  <${tag}${style}>\n${text !== undefined ? `    ${text}\n` : ''}${kids.map((child) => `    <${componentName(child.id)} />`).join('\n')}\n  </${tag}>\n`;
 
   const content =
     imports.length > 0
       ? `<script setup>\n${imports.join('\n')}\n</script>\n\n<template>\n${template}</template>\n`
       : `<template>\n${template}</template>\n`;
-  files.push({ path: filePath(path), body: content });
+  files.push({ path: filePath(node.id), body: content });
 
-  for (const child of kids) emitNode(state, child, files, texts);
+  for (const child of kids) {
+    emitVueNode({ id: child.id, k: child.k, style: child.style, role: child.role }, files);
+  }
+}
+
+/** IR-3: the canonical entry consumes App. */
+export function emitVueFilesApp(app: App, _rootPath: string): readonly TargetFile[] {
+  const files: TargetFile[] = [];
+  emitVueNode(app.root, files);
+  return files.toSorted((a, b) => a.path.localeCompare(b.path));
 }
 
 export function emitVueFiles(state: State, rootPath: string): readonly TargetFile[] {
-  const files: TargetFile[] = [];
-  emitNode(state, rootPath, files, textsOf(state));
-  return files.toSorted((a, b) => a.path.localeCompare(b.path));
+  const app = toApp(state);
+  if (app instanceof Error) throw app;
+  return emitVueFilesApp(app, rootPath);
 }
