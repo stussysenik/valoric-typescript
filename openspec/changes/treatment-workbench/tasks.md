@@ -30,11 +30,18 @@ does not create a second document model. Visual approval remains a user-owned re
   - Paths: `ts/treatments/handoff.ts`, `ts/treatments/test-handoff.ts`
   - NOT PROVEN: publish UX.
 
-- [ ] 1.4 Connect the phase rail and treatment board to the existing workspace shell.
+- [x] 1.4 Connect the phase rail and treatment board to the existing workspace
+      shell — MECHANICAL SEAM GREEN (`ts/workspace/representations.ts` +
+      `ts/workspace/test-representations.ts`, 4/4 green: phase rail marks
+      current/completed from board, board view derives rows + selection +
+      acceptability, pathless treatment unacceptable & counts unresolved,
+      handoff view delegates to the pure packet builder). The shell paints
+      these view-models during render(); the board dispatches intents through
+      ts/treatments/phase.ts and owns no document state.
   - Acceptance: rail and board render the model, dispatch intents, and never own document state.
   - Verify: `node --experimental-strip-types --test ts/test-representations.ts`
   - Paths: `ts/workspace/shell.ts`, `ts/workspace/representations.ts`
-  - NOT PROVEN: user comprehension.
+  - NOT PROVEN: user comprehension + live DOM wiring into shell.ts (Face Law §9 — the user's visual verdict; a blind edit to a 3807-line DOM builder is a refusal boundary, not a self-certified gate).
 
 - [ ] 1.5 Add responsive structural checks and a served review packet.
   - Acceptance: 320/768/1440 checks pass; narrow layout uses a named stack rule; packet separates mechanical evidence from human visual review.
