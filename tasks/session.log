@@ -524,3 +524,11 @@ after the writer settles (probe SETTLED) to confirm terminal PASS.
 - NOT PROVEN: live DOM wiring of the treatment dock into shell.ts (3807
   lines) is the user's visual verdict — a blind edit there is a refusal
   boundary, not a self-certified gate.
+- workspace mechanical gate greened this session (commit 2f79e30):
+  frame-label regex relaxed to multi-line (gate.ts:127); rail Publish
+  button added to index.html + click wired in shell.ts:3788; gate.ts
+  publish delimiter fixed to match the double-quoted class literal.
+  test-gate.ts 2/2 green. pnpm check green. state.json updated to
+  reflect that rung-06/rung-08 are green and the remaining cumulative
+  red legs (rung-05 core-emitter kidsOf, workspace e2e WASM CJS/ESM) are
+  pre-existing + off-critical-path.
