@@ -5,86 +5,8 @@
 
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { toApp, type App, type Cell, type Node, type ChildEntry } from '../../ts/ir/toApp.ts';
-
-/** Deterministic App → State projection (the inverse of `toApp`). */
-function renderState(app: App): Record<string, Record<string, number>> {
-  const state: Record<string, Record<string, number>> = {};
-  for (const c of app.cells) {
-    (state[`cell:${c.id}`] = {})['ty'] = c.ty === 'int' ? 1 : c.ty === 'str' ? 2 : 3;
-    if (c.init !== 0) state[`cell:${c.id}`]['init'] = c.init;
-  }
-  // `toApp` sorts cells by id and addresses them by index in that order — mirror
-  // it exactly so cell references round-trip (matches projectCounter convention).
-  const sortedCells = [...app.cells].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const cellIndex = new Map(sortedCells.map((c, i) => [c.id, i]));
-  const ci = (id: string) => cellIndex.get(id) ?? 0;
-  const emit = (node: Node | ChildEntry): void => {
-    const fields: Record<string, number> = {};
-    for (const k of ['x', 'y', 'w', 'h', 'left', 'top', 'width', 'height'] as const) {
-      const v = (node.style as Record<string, number>)[k];
-      if (typeof v === 'number') fields[k] = v;
-    }
-    const kindIdx = {
-      NStack: 0, NText: 1, NButton: 2, NInput: 3, NEach: 4, NImg: 5, NGrid: 6, NScreen: 7,
-    }[node.k.tag];
-    fields['kind'] = kindIdx;
-    switch (node.k.tag) {
-      case 'NStack':
-        fields['dir'] = node.k.dir === 'h' ? 0 : 1;
-        fields['gap'] = ['micro', 'inline', 'within', 'groupPad', 'between', 'sections', 'page'].indexOf(node.k.gap);
-        for (const kid of node.k.kids) {
-          emit(kid);
-          if (kid.k.tag === 'NText') state[`content:${kid.id}/${encodeURIComponent(kid.k.content)}`] = {};
-        }
-        break;
-      case 'NText':
-        state[`content:${node.id}/${encodeURIComponent(node.k.content)}`] = {};
-        break;
-      case 'NButton': {
-        const a = node.k.act;
-        fields['act'] = a.tag === 'set' ? 0 : a.tag === 'toggle' ? 1 : 2;
-        fields['act_cell'] = ci(a.cell);
-        state[`content:${node.id}/${encodeURIComponent(node.k.label)}`] = {};
-        break;
-      }
-      case 'NInput':
-        fields['cell'] = ci(node.k.cell);
-        state[`content:${node.id}/${encodeURIComponent(node.k.placeholder)}`] = {};
-        break;
-      case 'NEach':
-        fields['src'] = ci(node.k.src);
-        for (const kid of node.k.kids) {
-          emit(kid);
-          if (kid.k.tag === 'NText') state[`content:${kid.id}/${encodeURIComponent(kid.k.content)}`] = {};
-        }
-        break;
-      case 'NImg':
-        state[`content:${node.id}/${encodeURIComponent(node.k.src)}`] = {};
-        state[`content:${node.id}/alt/${encodeURIComponent(node.k.alt)}`] = {};
-        break;
-      case 'NGrid':
-        fields['cols'] = [2, 3, 4, 6].indexOf(node.k.cols);
-        fields['gap'] = ['micro', 'inline', 'within', 'groupPad', 'between', 'sections', 'page'].indexOf(node.k.gap);
-        for (const kid of node.k.kids) {
-          emit(kid);
-          if (kid.k.tag === 'NText') state[`content:${kid.id}/${encodeURIComponent(kid.k.content)}`] = {};
-        }
-        break;
-      case 'NScreen':
-        fields['at'] = ci(node.k.at);
-        for (const kid of node.k.kids) {
-          emit(kid);
-          if (kid.k.tag === 'NText') state[`content:${kid.id}/${encodeURIComponent(kid.k.content)}`] = {};
-        }
-        break;
-    }
-    state[node.id] = fields;
-  };
-  emit(app.root);
-  if (app.clock !== null) state['expr/clock'] = { kind: 3 };
-  return state;
-}
+import { toApp, type App, type Cell, type ChildEntry } from '../../ts/ir/toApp.ts';
+import { renderState } from '../../ts/ir/render-state.ts';
 
 // `toApp` assigns kids the sequential positions a0, a1, … ('a' + POS_DIGITS[i]),
 // so the fixture must use the same scheme for the round-trip to be equal.

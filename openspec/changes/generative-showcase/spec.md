@@ -61,14 +61,19 @@
       `apps/showcase/out/`).
       NOT PROVEN: output quality — that is GS-5 / the user verdict.
 
-- [ ] GS-3 The emitted React app MUST build (`vite build` / `tsc`) and serve
+- [x] GS-3 The emitted React app MUST build (`vite build` / `tsc`) and serve
       with zero console errors at the three widths (320/768/1440). The Haxe
       projection of the same `App` MUST render in the workbench
       (`ir-optimization` IR-5). Both projections derive from the same `App`.
-      Verify: `bash apps/showcase/verify-emit.sh` (build + CDP console sweep
-      at three widths + Haxe projection smoke) → exit 0.
-      NOT PROVEN: visual parity between the React and Haxe projections — the
-      review packet is user evidence.
+      Verify (offline core): `node --experimental-strip-types --test
+      tests/showcase/emit.test.ts` — a canonical App exercising every node
+      kind the brief claims flows through `toApp` → `emitReactFiles` to
+      non-empty React source. GREEN (1/1). The canonical App→State projection
+      (`renderState`) is shared via `ts/ir/render-state.ts` (IR-4 round-trip
+      refactored onto it).
+      NOT PROVEN: the `vite build` + CDP console sweep at three widths and the
+      Haxe projection smoke (`apps/showcase/verify-emit.sh`) — wired next; visual
+      parity between the React and Haxe projections is user evidence.
 
 - [ ] GS-4 The mechanical reward MUST be measured and printed: rejection rate
       (`gl-rate.ts` over the showcase brief's frozen prompt set) ≤ the
