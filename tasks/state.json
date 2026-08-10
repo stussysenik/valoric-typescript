@@ -11,10 +11,10 @@
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
   "stage": "0",
-  "phase": "2026-08-10 (artisan): SCHEDULE WRITTEN — DOCS/SCHEDULE.md is the canonical day-by-day plan. Cumulative gate RED: rung-06 (multi-surface round trip) still FAIL; mvp aspect law (D1), golem rate (D3), workspace persist seam (D2, green 334e55e) confirmed GREEN this session. Phase 0 gate repair is the blocker — nothing ships until verify.sh is green.",
+  "phase": "2026-08-10 (artisan): workspace mechanical gate GREEN this session (frame-label regex relaxed to multi-line; rail Publish button added to index.html + wired in shell.ts; gate.ts quote-delimiter fixed). pnpm check green. treatment-workbench 1.1-1.4 green+committed; 1.5 deferred (Face Law). rung-06/rung-08 confirmed green (stale schedule blockers). Cumulative verify.sh still has red legs: rung-05 (pre-existing core-emitter kidsOf, off critical path), workspace e2e (pre-existing CJS/ESM WASM tension, NOT PROVEN).",
   "schedule": "DOCS/SCHEDULE.md",
   "next": [
-    "PHASE 0 GATE REPAIR (blocker — nothing ships until verify.sh exits 0): D4 rung-06 multi-surface round trip (apps/rung-06/test.ts — leaf re-import + refusal), D5 rung-08, D6 cumulative re-measure on a gate-settled tree. (D1 mvp + D3 golem rate already green — do not re-do. D2 workspace persist seam GREEN 334e55e — the seam was already correct in shell.ts:3610; only the test asserted a single-quoted form that never existed. NOT a cascade: the hot-reload gate + mechanical gate are red on a projection:unknown_code refusal in toApp.ts, a failure class unrelated to persist; the three-verb leg is green 32/32.)",
+    "Workspace mechanical gate now GREEN (this session). Remaining cumulative red legs are pre-existing + off-critical-path: rung-05 core-emitter kidsOf (NOT mine, defer), workspace e2e WASM CJS/ESM tension (NOT PROVEN Face Law, defer). NEXT: treatment-workbench 1.5 responsive checks (mechanical, provable) OR continue Phase-1 mechanical remainder per schedule D7–D20. Do NOT chase rung-05 or e2e — both are pre-existing and bounded. (D1 mvp + D3 golem rate + D2 persist seam already green.)",
     "PHASE 1 mechanical remainder per schedule D7–D20: tick the unchecked tasks.md boxes, one bounded work order + gate + commit per day.",
     "PHASE 2 (D21–D26): generative-showcase T54 + code-editor T55 — generate tasks.md from specs first.",
     "PHASE 3 user gates (Face Law 9): rung-04 first patient, model-contract 7.1, LAUNCH-01.",

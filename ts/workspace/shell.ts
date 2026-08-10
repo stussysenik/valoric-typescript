@@ -3784,9 +3784,10 @@ async function mountShell(): Promise<void> {
     }
   }
 
-  // Populate Publish icon
+  // Populate Publish icon (rail home — toolbar is the other)
   const pubBtn = railEl.querySelector<HTMLButtonElement>(".cmd.pub");
   if (pubBtn) {
+    on(pubBtn, "click", () => togglePublishPopover(pubBtn));
     const pubIco = pubBtn.querySelector(".ico");
     if (pubIco) {
       pubIco.innerHTML = glyph("Publish");

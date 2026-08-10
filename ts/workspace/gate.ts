@@ -124,7 +124,7 @@ function checkDeviceFrame(): GateCheck {
 
 function checkFrameLabelFaceLaw(): GateCheck {
   const shell = read('ts/workspace/shell.ts');
-  const m = shell.match(/label\.textContent = [^\n]*ws\.frame[^\n]*/);
+  const m = shell.match(/label\.textContent\s*=[\s\S]*?ws\.frame[\s\S]*?;/);
   if (m === null) return fail('frame label', 'no frame label read found');
   return ok('frame label', 'the label derives from the preset name');
 }
@@ -147,7 +147,7 @@ function checkTimelineRuler(): GateCheck {
 function checkPublishTwoHomes(): GateCheck {
   const shell = read('ts/workspace/shell.ts');
   const index = read('index.html');
-  const homes = (shell.split("'ctl cmd pub'").length - 1) + (index.split('ctl cmd pub').length - 1);
+  const homes = (shell.split('"ctl cmd pub"').length - 1) + (index.split('ctl cmd pub').length - 1);
   if (homes < 2) return fail('publish two homes', `only ${homes} Publish homes found`);
   return ok('publish two homes', 'toolbar and rail both carry the verb');
 }

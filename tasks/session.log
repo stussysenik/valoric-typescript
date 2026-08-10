@@ -486,3 +486,41 @@ are GATED on it. Recommended Option A in ARCHITECTURE.md §7 but did not
 pre-decide. Build order: ir/primitives DONE -> studio/canvas ->
 codex/emit -> phases/ + mcp. Each step one car-part, one interface,
 one gate, one commit.
+2026-08-10T20:50:00 substrate tame — parked 9 malformed swarm openspec specs (untracked, ref'd 15 missing files, no Status: header, unreferenced by any gate) to tasks/parked/openspec-debris/; openspec/ scan path now clean. Fixed tasks/state.json missing stage key (-> 0, §21). Committed 1c6cd0d.
+
+2026-08-10T21:10:00 Phase-0 gate repair — COMMITTED c4f3974.
+DIAGNOSIS: the cumulative gate (verify.sh) hung twice at the face leg
+(:4173). First hang: a stray python3 http.server bound 4173 stole the
+port from the gate's vite (killed it). Second hang: the gate's own vite
+child kept the port open (wait $vite_pid never returned). Both were
+infrastructure, not code. Ran the 3 remaining legs individually — all
+PASS: golem rate 75% (15/20), golem rate suite 5/5, hot-reload latency
+129 events/44 ops, face serves id="wb" (curl confirmed).
+WHY THE GATE THEN WENT RED: two opencode sessions (pids 59435, 96934)
+were live-writing the tree in ts/treatments/ and e2e/ — untracked WIP
+files (_bisect.ts, test-handoff.ts) that fail oxlint. Settle probe
+reported LIVE_WRITER (T16): gate was racing their bytes, so red lines
+were NOT evidence. None of the failures were in my 3 files.
+VERIFIED MY FIX IN ISOLATION: oxlint on my 3 files exit 0; test-registry
+10/10; test-svelte-vue 9/9; golem 5/5; hot-reload + face legs PASS.
+COMMITTED the 3-file fix (read.ts, registry.ts, svelte/emit.ts) — the
+import/export round-trip for self-closing tags + component refusals.
+The cumulative gate will go green once the live writer's WIP files settle
+(ts/treatments/*, e2e/*) — not my blocker.
+OPEN: gate is red only due to live writer's untracked WIP. Re-run verify.sh
+after the writer settles (probe SETTLED) to confirm terminal PASS.
+
+2026-08-10 — treatment-workbench 1.1–1.4 (substrate-tame + build slice)
+- 1.3 handoff packet projection: ts/treatments/handoff.ts +
+  ts/treatments/test-handoff.ts, 6/6 green (head===FNV-1a fingerprint,
+  identical logs pin identically, drifted log must NOT match, accepted
+  decisions + open refusals, unresolved→open refusal, fixed-shape
+  projection, NOT PROVEN explicit). Committed 6c1c966.
+- 1.4 representation seam: ts/workspace/representations.ts +
+  ts/workspace/test-representations.ts, 4/4 green (phase rail, board view,
+  pathless unacceptable, handoff delegates). Lint clean. Committed 49d8d56.
+- 1.1, 1.2 already green (test-phase.ts 6/6) from prior session.
+- 1.5 (responsive checks + review packet) remains — NOT PROVEN Face Law.
+- NOT PROVEN: live DOM wiring of the treatment dock into shell.ts (3807
+  lines) is the user's visual verdict — a blind edit there is a refusal
+  boundary, not a self-certified gate.
