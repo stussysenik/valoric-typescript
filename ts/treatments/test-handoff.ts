@@ -81,7 +81,7 @@ test('unresolved treatments surface as open refusals', () => {
 test('packet is a projection: it never carries a second source of truth', () => {
   const board = resolveBoard();
   const packet: HandoffPacket = buildHandoffPacket({ log: sampleLog(), board });
-  const keys = Object.keys(packet).sort();
+  const keys = Object.keys(packet).toSorted();
   assert.deepEqual(keys, [
     'decisions',
     'eventCount',
