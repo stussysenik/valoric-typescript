@@ -464,3 +464,25 @@ projection:unknown_code refusal in toApp.ts — unrelated class). The
 three-verb leg is green 32/32.
 COMMITS: 334e55e (test fix), 895cdc2 (schedule + state collapse).
 2026-08-10 | feat(docs): adopt Lean spec-first generation + one-language thesis | 4e89596 | CLAUDE.md/FACTORY/VISION-LOCK/DESIGN/READINGS/DECISIONS
+2026-08-10  artisan  car-parts decomposition (Rosen ideas) — studied the
+notion-haxe Claude transcript (the Rosen ideas: car-parts decomposition,
+"UI is just rectangles", intent-to-primitive mapping, code-output
+contract, modular features, meals-not-ingredients) and synthesized it
+into DOCS/ARCHITECTURE.md — the falsifiable decomposition: kernel (Rust
+fold) / ir (Haxe IR) / studio (Haxe GUI, the product face) / codex
+(code-output contract) / phases (methodology) / mcp (agent interface).
+Each part is one folder, one owner, one typed interface, one test
+surface. Resolves "lots of javascript" by right-language-right-layer:
+TS shrinks to adapters, Haxe owns GUI+IR, Rust owns kernel.
+LANDED: (1) DOCS/ARCHITECTURE.md committed 83af88c; (2) first car-part
+ir/primitives.ts — the pure vocabulary as single source of truth
+(constructive enumerations, exhaustive gate 8/8), toApp.ts refactored
+to import it, committed 6cfd89b; (3) DECISIONS.md T57 proposed entry
+committed 0aa3cb7. Verified: tsc exit 0, IR suite 26/26, oxlint clean.
+OPEN FORK (user's one-way-door decision): monorepo (Haxe in-tree, Option
+A) vs sibling ~/Desktop/valoric (Option B). The next car-part —
+studio/canvas (the thinnest Haxe surface) — and the TS->GUI migration
+are GATED on it. Recommended Option A in ARCHITECTURE.md §7 but did not
+pre-decide. Build order: ir/primitives DONE -> studio/canvas ->
+codex/emit -> phases/ + mcp. Each step one car-part, one interface,
+one gate, one commit.
