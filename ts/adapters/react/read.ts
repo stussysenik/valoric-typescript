@@ -97,8 +97,41 @@ function firstElementStart(r: Reader): void {
   }
 }
 
+/** From just after a tag name, advances to the end of its opening tag.
+ * Returns true if the tag is self-closing (`/>`). Strings and `{}` expressions
+ * in attributes are skipped whole so a `>` inside either is not mistaken for
+ * the tag end. */
+function skipOpeningTagEnd(r: Reader): boolean {
+  for (;;) {
+    const c = r.src[r.pos];
+    if (c === undefined) return false;
+    if (c === '>') {
+      r.pos += 1;
+      return false;
+    }
+    if (c === '/' && r.src[r.pos + 1] === '>') {
+      r.pos += 2;
+      return true;
+    }
+    if (c === '"' || c === "'") {
+      const end = r.src.indexOf(c, r.pos + 1);
+      r.pos = end === -1 ? r.src.length : end + 1;
+      continue;
+    }
+    if (c === '{') {
+      skipExpression(r);
+      continue;
+    }
+    r.pos += 1;
+  }
+}
+
 /** Consumes one element subtree without building it (used for refused components). */
 function skipSubtree(r: Reader, _name: string): void {
+  // r.pos lands just after the component's tag name. If that tag is self-closing
+  // there is no subtree to skip — `indexOf('<', …)` would otherwise jump straight
+  // past the `/>` (it holds no `<`) to the enclosing close tag and eat it.
+  if (skipOpeningTagEnd(r)) return;
   let depth = 1;
   while (r.pos < r.src.length && depth > 0) {
     const lt = r.src.indexOf('<', r.pos);
@@ -111,7 +144,7 @@ function skipSubtree(r: Reader, _name: string): void {
     } else if (next !== undefined && next !== '!' && NAME_RE.test(next)) {
       const child = r.src.slice(lt + 1).match(NAME_RE)?.[0] ?? '';
       r.pos = lt + 1 + child.length;
-      depth += 1;
+      if (!skipOpeningTagEnd(r)) depth += 1;
     } else {
       r.pos = lt + 1;
     }

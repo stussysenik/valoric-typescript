@@ -141,7 +141,12 @@ export function entry(id: string): RegistryEntry | undefined {
  */
 export function importSource(append: Append, source: string, input: string, rootPath: string): ProjectionPlan {
   const planned = planSource(source, input, rootPath);
-  if (planned.refusals.length > 0) return planned;
+  // A component-reference refusal is the expected multi-file-emit case: one emitted
+  // file cannot contain its sibling components, so refusing them must not block the
+  // representable nodes (the root) from appending. Every other refusal means this file
+  // cannot carry the construct — bail, byte-neutral. The markup importer's append
+  // already bails on any refusal (markup/index.ts), so this guard only changes react.
+  if (planned.refusals.some((r) => !r.construct.startsWith('component:'))) return planned;
   const found = entry(source);
   const importer = found?.importer;
   if (importer === undefined) return planned;

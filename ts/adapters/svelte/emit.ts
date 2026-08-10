@@ -72,10 +72,10 @@ function emitSvelteNode(node: Node, files: TargetFile[]): void {
 /** The canonical NodeKind → HTML element the old `nodeTag` approximated. */
 function nodeTagOf(node: Node): string {
   if (node.k.tag === 'NButton') return 'button';
-  // NText has no original tag in the canonical IR; the round-trip contract
-  // (test-import 2.3) requires the emitted element to re-import to the same
-  // document tag the importer produced (tag 0 = div), so default to div.
-  if (node.k.tag === 'NText') return 'div';
+  // NText carries no tag hint in the canonical IR; the round-trip contract
+  // requires the emitted element to re-import to the same document tag the
+  // markup reader produced (span = tag 1), so emit span — mirrors react/vue.
+  if (node.k.tag === 'NText') return 'span';
   return 'div';
 }
 
