@@ -76,7 +76,8 @@ test('treatment board view derives rows, selection, and acceptability', () => {
   assert.equal(view.head, 'head-1');
   assert.equal(view.selectedTreatment, treatment.id);
   assert.equal(view.rows.length, 1);
-  const [row] = view.rows;
+  const row = view.rows[0];
+  assert.ok(row, 'one row expected');
   assert.equal(row.id, treatment.id);
   assert.equal(row.isSelected, true);
   assert.equal(row.acceptOk, true);
@@ -89,7 +90,9 @@ test('a pathless treatment is unacceptable and counts as unresolved', () => {
   const pathless: Treatment = { ...treatment, path: null, status: 'unresolved' };
   const board = createTreatmentBoard('head-1', [pathless]);
   const view = treatmentBoardView(board);
-  assert.equal(view.rows[0].acceptOk, false);
+  const first = view.rows[0];
+  assert.ok(first, 'one row expected');
+  assert.equal(first.acceptOk, false);
   assert.equal(view.unresolvedCount, 1);
   assert.equal(view.allDecided, false);
 });
