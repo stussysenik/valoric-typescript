@@ -50,16 +50,21 @@
       `set(cell, n)` act round-trips. GREEN (7/7). `pnpm check` clean.
       NOT PROVEN: that the text form is pleasant to read — taste is the user's.
 
-- [ ] CE-2 The editor MUST live in the Haxe workbench (`ui/`), as a new rail
-      (the "Code" representation alongside Design/Logic/Motion/Layers/
-      Inspector/History per `representation-workbench`), OR as a TS seam that
-      dispatches the shared command registry. The choice is a Student
-      implementation detail; either way it consumes/produces the same `App` and
-      commands.
-      Verify: `bash tests/editor/where.sh` confirms the editor surface is wired
-      to the command seam and the `App` projection — not a standalone document.
-      NOT PROVEN: Haxe vs TS placement — that is an architecture decision
-      (REVIEW) the trace constrains but does not fix.
+- [x] CE-2 The editor is a TS seam (`ts/editor/editor.ts`) that dispatches the
+      shared command registry (`commands.ts`) and consumes/produces the canonical
+      `App` (`ir/text-form.ts`). Placement is TS, not Haxe: the command seam and
+      the text form are both TS, so a TS editor seam consumes/produces the same
+      `App` and the same commands the Haxe workbench projects — the trace is
+      satisfied, no second document model. It is NOT a standalone document: it
+      holds only the text form, re-parses to `App` on every change, and commits a
+      parsed `App` through an injected callback — the shell owns the log.
+      Verify: `bash tests/editor/where.sh` — proves the editor routes
+      undo/redo/insert through the shared `CommandId` seam, consumes/produces
+      the `App` (parse/print, print-stability), and imports no document engine.
+      GREEN (4/4, exit 0). `pnpm check` clean.
+      NOT PROVEN: that the Haxe workbench renders this same `App` in its Code
+      rail — that is the `representation-workbench` projection, not the editor
+      seam; the trace is satisfied either way.
 
 - [ ] CE-3 Every editor change MUST dispatch a typed command through the shared
       command seam (`commands.ts`) and land as a document event — the same path

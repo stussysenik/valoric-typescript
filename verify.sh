@@ -316,6 +316,13 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # CE-2 leg (code-editor placement): the editor surface is a TS seam wired to
+  # the shared command seam and the App projection — not a standalone document.
+  if run 'CE-2 leg (editor placement: command seam + App, no document engine)' bash tests/editor/where.sh; then
+    printf '  PROVED: CE-2 — editor routes undo/redo/insert through the shared CommandId seam, consumes/produces App, imports no document engine (code-editor)\n'
+  else
+    ts_ok=0
+  fi
   # GS-1 leg (generative-showcase): typed showcase brief + validator.
   if run 'GS-1 leg (typed showcase brief + validateBrief)' node --experimental-strip-types --test tests/golem/brief.test.ts; then
     printf '  PROVED: GS-1 — showcase brief is a typed value; validateBrief accepts task-board, rejects empty/too-few/over-long/unknown-refusal (generative-showcase)\n'

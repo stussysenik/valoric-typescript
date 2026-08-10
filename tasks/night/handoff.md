@@ -72,4 +72,13 @@ verified passing the quality gate). `tests/showcase/compare-runs.test.ts`
 (2/2 green). verify.sh GS-6 leg wired; spec GS-6 [x]. Both runs ACCEPTED
 6/6 PASS, rejection_rate=0.0%.
 
-Pending: GS-2 (live Cerebras) rate-limited/poor overnight gate — parked.
+**T55 code-editor — CE-2 DONE (this session).** `ts/editor/editor.ts` (editor
+surface: a TS seam wired to the shared `CommandId` seam + canonical `App`
+projection, NOT a standalone document — holds only text, re-parses on change,
+commits parsed `App` through injected callback, shell owns the log). Placement
+is TS (not Haxe): command seam + text form are both TS. `tests/editor/where.sh`
+proves routing + App projection + no document engine (4/4 green, exit 0). verify.sh
+CE-2 leg wired; spec CE-2 [x]. `pnpm check` green.
+Pending: CE-3 (shared command seam — same-event test), CE-4 (parse diagnostics),
+CE-5 (caret/selection/undo/redo/tokenization), CE-6 (editor↔canvas parity).
+GS-2 (live Cerebras) rate-limited/poor overnight gate — parked.

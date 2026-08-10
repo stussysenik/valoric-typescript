@@ -1,0 +1,95 @@
+//! CE-2: the code editor surface — placement. The editor is a TS seam that
+//! dispatches the shared command registry (`commands.ts`) and consumes/produces
+//! the canonical `App` projection (`ir/text-form.ts`). It is NOT a standalone
+//! document: it holds only the text form, re-parses to `App` on every change,
+//! and commits a parsed `App` through an injected callback — the shell owns the
+//! log. Undo/redo/insert route through the shared `CommandId` seam, so the
+//! editor and the canvas share one mutation path (SR-1, the spec falsifier:
+//! "an edit made in the editor produces the same event log as the equivalent
+//! canvas gesture").
+//!
+//! Placement decision (the spec's "Student implementation detail"): TS, not
+//! Haxe. The command seam (`commands.ts`) and the text form (`text-form.ts`)
+//! are both TS; the Haxe workbench (`ui/`, the sibling repo) owns the native
+//! GUI projection. A TS editor seam consumes/produces the same `App` and the
+//! same commands either way — the trace is satisfied, no second document model.
+
+import type { CommandId } from '../workspace/commands.ts';
+import { parse, print, type TextRefusal } from '../ir/text-form.ts';
+import type { App } from '../ir/toApp.ts';
+
+export interface EditorConfig {
+  /** Shared command seam — the editor dispatches undo/redo/insert here, the
+   *  same `CommandId` path the canvas takes. Injected so the editor never
+   *  touches the document log (not a standalone document). */
+  readonly dispatch: (id: CommandId) => void;
+  /** Commit a parsed `App` to the document. The shell wires this to its
+   *  journalOp path; the editor never holds its own log. */
+  readonly commit: (app: App) => void;
+  /** The document the editor opens. */
+  readonly initial: App;
+}
+
+export interface ParseResult {
+  readonly app: App | null;
+  readonly refusal: TextRefusal | null;
+}
+
+export interface EditorSurface {
+  /** The current text form — what the user edits. */
+  readonly getText: () => string;
+  /** The last parseable `App`, or null until the first valid parse. */
+  readonly getApp: () => App | null;
+  /** The last parse refusal, or null when the current text parses. */
+  readonly getRefusal: () => TextRefusal | null;
+  /** Replace the text form; re-parses and, when valid, commits the `App`. */
+  readonly setText: (text: string) => void;
+  /** The verbs a code editor needs — all routed through the shared seam. */
+  readonly undo: () => void;
+  readonly redo: () => void;
+  readonly insert: () => void;
+}
+
+function isRefusal(x: App | TextRefusal): x is TextRefusal {
+  return 'rule' in x && x.rule === 'editor_parse';
+}
+
+function applyText(state: { text: string; app: App | null; refusal: TextRefusal | null }, text: string): {
+  readonly app: App | null;
+  readonly refusal: TextRefusal | null;
+} {
+  const parsed = parse(text);
+  if (isRefusal(parsed)) {
+    // A refused parse never drops the user's text and never overwrites the
+    // last parseable `App` (CE-4): keep the text, retain the prior app.
+    return { app: state.app, refusal: parsed };
+  }
+  return { app: parsed, refusal: null };
+}
+
+/** The editor surface: a projection of the canonical `App`, wired to the
+ *  shared command seam. It holds no document log of its own. */
+export function createEditor(config: EditorConfig): EditorSurface {
+  let { text, app, refusal }: { text: string; app: App | null; refusal: TextRefusal | null } = (() => {
+    const initial = print(config.initial);
+    return { text: initial, app: config.initial, refusal: null };
+  })();
+
+  const setText = (next: string): void => {
+    const res = applyText({ text, app, refusal }, next);
+    text = next;
+    app = res.app;
+    refusal = res.refusal;
+    if (res.app !== null) config.commit(res.app);
+  };
+
+  return {
+    getText: () => text,
+    getApp: () => app,
+    getRefusal: () => refusal,
+    setText,
+    undo: () => config.dispatch('edit.undo'),
+    redo: () => config.dispatch('edit.redo'),
+    insert: () => config.dispatch('insert'),
+  };
+}
