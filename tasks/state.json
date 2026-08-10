@@ -10,6 +10,7 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
+  "stage": "0",
   "phase": "2026-08-10 (artisan): SCHEDULE WRITTEN — DOCS/SCHEDULE.md is the canonical day-by-day plan. Cumulative gate RED: rung-06 (multi-surface round trip) still FAIL; mvp aspect law (D1), golem rate (D3), workspace persist seam (D2, green 334e55e) confirmed GREEN this session. Phase 0 gate repair is the blocker — nothing ships until verify.sh is green.",
   "schedule": "DOCS/SCHEDULE.md",
   "next": [
