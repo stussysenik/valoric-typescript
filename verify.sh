@@ -241,6 +241,16 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # convergence-demo (lane): the three-verb, multi-surface convergence face —
+  # one SurfaceDoc read by three panes (point/wire/motion) through a
+  # ConvergenceBus, with a fork/merge cycle that converges two offline devices
+  # to byte-identical logs. Wired house-style (build + contract test). The
+  # browser visual verdict is the user'\''s (Face Law §9).
+  if run 'Convergence demo build (emit + bundle)' bash apps/convergence-demo/build.sh && run 'TypeScript test (convergence-demo: one doc, three verbs, converging)' node --experimental-strip-types --test tests/convergence-demo.test.ts; then
+    printf '  PROVED: convergence-demo — one SurfaceDoc read by three panes through one bus; a single commit fans out to every subscribed pane in one tick; two surfaces fork, edit offline (point + wire + motion verbs), and merge to byte-identical logs through the core merge law; a grammar-refused merge is named and changes no local byte (apps/convergence-demo)\n'
+  else
+    ts_ok=0
+  fi
   # rung-08 (lane 09): the agent-built app from a prompt. The lane delivered
   # apps/rung-08/leg.sh for PM-01 to wire (PROTOCOL §3) — builds the app,
   # runs the rung's contract test via ts/test-rung-08.ts, prints its PROVED
@@ -862,6 +872,9 @@ notproven+=(
   '  are source-display by design, no compiler ships), but the visual verdict is the user'\''s'
   'Rung 07: the two-device convergence demo builds and its contract test holds;'
   '  the live-device browser verdict is the user'\''s (CLAUDE.md §5, Face Law)'
+  'Convergence demo: the three-verb multi-surface face builds and its contract'
+  '  test holds (one doc, three panes, fork/merge to byte-identical logs); the'
+  '  browser visual verdict is the user'\''s (CLAUDE.md §5, Face Law)'
   'Rung 08: the prompt→app accept/refuse loop leg is wired (apps/rung-08/leg.sh)'
   '  and PROVED on the cumulative gate; the browser verdict is the user'\''s'
   'Media workbench: the round-trip and stage-metadata gates hold (media-factory'

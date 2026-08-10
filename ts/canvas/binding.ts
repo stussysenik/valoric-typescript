@@ -95,6 +95,35 @@ export function validateOpAgainstState(state: State, op: Op): Refusal | null {
   }
 }
 
+/** Validates a whole state against the grammar (path formats, wires, motions,
+ * expressions, routers, clock). Returns null if valid, or a Refusal if
+ * invalid — the grammar gate, browser leg of ts/index.ts's validateState. */
+export function validateState(state: State): Refusal | null {
+  try {
+    wasm.validate_state(JSON.stringify(state));
+    return null;
+  } catch (err: unknown) {
+    // The core throws a string (a JSON refusal) or a real error; anything
+    // else is rethrown — the rule is never parsed from an untyped shape.
+    const message = err instanceof Error ? err.message : typeof err === 'string' ? err : null;
+    if (message === null) throw err;
+    try {
+      return JSON.parse(message) as Refusal;
+    } catch {
+      throw err;
+    }
+  }
+}
+
+/** Merges two logs (canonical NDJSON each) into one canonical NDJSON log.
+ * Deterministic total order by `(t, w, kind, payload)`, dedupe by content,
+ * dense `seq` renumber — two offline machines converge with no server. The
+ * browser leg of ts/index.ts's mergeEvents; the golem seam must not pull the
+ * node binding into the bundle. */
+export function mergeEvents(aLog: string, bLog: string): string {
+  return wasm.merge_events(aLog, bLog);
+}
+
 /** The session's event log, owned by the WASM core. */
 export class LogEngine {
   private readonly inner: wasm.LogEngine;
