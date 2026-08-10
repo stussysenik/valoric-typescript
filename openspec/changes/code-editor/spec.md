@@ -88,13 +88,23 @@
       NOT PROVEN: that a human perceives the editor and canvas as one surface —
       taste and face are the user's.
 
-- [ ] CE-4 The editor MUST parse on every change and render diagnostics from the
+- [x] CE-4 The editor MUST parse on every change and render diagnostics from the
       refusal: inline, at the offending line, with the rule name. A parse
       refusal does NOT lose the user's text — the editor keeps the last
       parseable `App` and shows the error; it never silently drops input.
-      Verify: `node tests/editor/diagnostics.test.ts` — feeds a mutation that
-      breaks the grammar; asserts the refusal surfaces at the right line and
-      the prior `App` is retained.
+      Verify: `node --experimental-strip-types --test
+      tests/editor/diagnostics.test.ts` — feeds a mutation that breaks the
+      grammar; asserts the refusal surfaces at the right line (1-based, matching
+      the mutated line by construction, not by hard-coded index) and the prior
+      `App` is retained; the user's text is never dropped; fixing the line
+      clears the diagnostic and parses a fresh App. The retention half is in
+      `editor.ts:applyText` (returns the retained prior `App` on refusal, gates
+      commit on `refusal === null`); the parser records `declLine` per header so
+      `TextRefusal.path` is the accurate offending line; `getDiagnostics()` derives
+      the structured `{line, rule, message}` a view renders inline.
+      GREEN (3/3). `pnpm check` clean. Red-first held: the test was red before
+      `getDiagnostics()` existed. NOT PROVEN: that a human perceives the inline
+      error placement — taste and face are the user's.
 
 - [ ] CE-5 The editor MUST support the verbs a code editor needs: caret +
       selection, undo/redo (shared doc undo, SR-1), multi-line edit, and

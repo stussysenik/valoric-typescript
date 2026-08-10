@@ -35,6 +35,15 @@ export interface ParseResult {
   readonly refusal: TextRefusal | null;
 }
 
+/** A diagnostic a view renders inline: the offending line (1-based), the rule
+ *  name, and the message. Derived from the last parse refusal; null when the
+ *  current text parses (CE-4). */
+export interface Diagnostic {
+  readonly line: number;
+  readonly rule: 'editor_parse';
+  readonly message: string;
+}
+
 export interface EditorSurface {
   /** The current text form — what the user edits. */
   readonly getText: () => string;
@@ -42,6 +51,9 @@ export interface EditorSurface {
   readonly getApp: () => App | null;
   /** The last parse refusal, or null when the current text parses. */
   readonly getRefusal: () => TextRefusal | null;
+  /** The diagnostic for the last refusal (offending line + rule + message),
+   *  or null when the current text parses (CE-4). */
+  readonly getDiagnostics: () => Diagnostic | null;
   /** Replace the text form; re-parses and, when valid, commits the `App`. */
   readonly setText: (text: string) => void;
   /** The verbs a code editor needs — all routed through the shared seam. */
@@ -90,6 +102,8 @@ export function createEditor(config: EditorConfig): EditorSurface {
     getText: () => text,
     getApp: () => app,
     getRefusal: () => refusal,
+    getDiagnostics: () =>
+      refusal === null ? null : { line: Number(refusal.path), rule: refusal.rule, message: refusal.message },
     setText,
     undo: () => config.dispatch('edit.undo'),
     redo: () => config.dispatch('edit.redo'),
