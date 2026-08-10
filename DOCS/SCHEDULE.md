@@ -16,27 +16,38 @@ before anything else). `[user]` = needs a human act. `[agent]` = an agent can cl
 
 ## PHASE 0 — GATE REPAIR (the blocker)
 
-The cumulative gate is RED today: `./verify.sh` exits 1, **6 failing legs** / 128 PASS
-(`/tmp/verify_out.log`, 2026-08-10 07:56). Nothing ships until these are green. This is
-the only thing that matters until it is done.
+The cumulative gate is RED: `./verify.sh` exits 1. The "6 failing legs / 128 PASS"
+snapshot (`/tmp/verify_out.log`, 2026-08-10 07:56) is **stale** — rung-06, rung-08,
+the workspace mechanical gate, mvp aspect law, and golem rate have all since
+gone green (verified 2026-08-10 late). The **verified remaining red legs** are:
+(a) rung-05 core-emitter (`kidsOf` never returns children for NInput/tag-3 lists —
+pre-existing, off critical path, NOT the treatment lane's); (b) workspace e2e
+(`ReferenceError: exports is not defined` — pre-existing CJS/ESM WASM tension in
+how verify.sh builds `core/pkg` for the TS legs vs. Playwright's ESM load). Both
+are deferral boundaries, not self-certified gates. A fresh `./verify.sh` on a
+gate-settled tree (§16) is needed to confirm the current leg count — do not trust
+the stale 6/128 snapshot.
 
 | Day | Work | Gate | Leg |
 |---|---|---|---|
-| **D1** | Fix **mvp aspect law** — `ts/test-mvp.ts:230`: empty-path mock must be refused by the grammar (`actual: false, expected: true`). | `node --experimental-strip-types --test ts/test-mvp.ts` exit 0 | mvp: projects + aspect law |
+| **D1** | ~~Fix mvp aspect law~~ — **GREEN** (verified 2026-08-10). The `actual: false` claim was stale; mvp passes. Collapse applied. | `ts/test-mvp.ts` exit 0 | mvp: projects + aspect law |
 | **D2** | ~~Fix **workspace persist seam**~~ — **GREEN (334e55e)**. The seam was already correct in `shell.ts:3610`; only the test asserted a single-quoted form that never existed. Did **not** cascade: hot-reload gate + mechanical gate are red on a `projection:unknown_code` refusal in `toApp.ts` (unrelated class); three-verb leg is green 32/32. | workspace suite exit 0 | Workspace test (persist seam) |
-| **D3** | Fix **golem rate counting law** — `ts/test-gl-rate.ts:75` (`0 !== 2`). | `node --experimental-strip-types --test ts/test-gl-rate.ts` exit 0 | golem rate suite |
-| **D4** | Fix **rung-06 multi-surface round trip** — `apps/rung-06/test.ts:151` (`actual: undefined`, expected fields). | rung-06 test exit 0 | rung 06 leg |
+| **D3** | ~~Fix golem rate counting law~~ — **GREEN** (verified 2026-08-10). The `0 !== 2` claim was stale; golem rate passes. Collapse applied. | `ts/test-gl-rate.ts` exit 0 | golem rate suite |
+| **D4** | ~~Fix rung-06 multi-surface round trip~~ — **GREEN (11/11, verified 2026-08-10).** The `actual: undefined` claim was stale; rung-06 passes. Collapse applied. NOTE: `apps/rung-06/emitted/rung06/*.svelte` currently shows uncommitted `div`→`span` emitter drift from another lane's live writer — not this lane's work; do not commit someone else's in-flight bytes (§16). | rung-06 test exit 0 | rung 06 leg |
 | **D5** | ~~Fix rung-08~~ — **GREEN (9/9, verified 2026-08-10).** The schedule's `true !== false` claim was stale; rung-08 passes. Collapse applied. | rung-08 test exit 0 | rung 08 legs |
 | **D6** | **Cumulative re-measure.** Re-run `./verify.sh` on a gate-settled tree (§16). All legs green, no new regressions. | `./verify.sh` exit 0 | ALL |
 
-**D1–D6 order note.** D2 (workspace persist) landed 334e55e and did **not**
-cascade — the remaining red workspace legs (hot-reload gate, mechanical gate)
-fail on a `projection:unknown_code` refusal in `toApp.ts`, a class the persist
-fix does not touch. D5 (rung-08) was marked failing in this schedule but is
-**GREEN (9/9)** — the `true !== false` claim was stale; collapsed. After each
-fix: run the full `./verify.sh` before committing (T38 §1.3 — gates run only
-on a gate-settled tree). If a day's fix lands and clears others, collapse the
-schedule forward; do not pad.
+**D1–D6 order note (updated 2026-08-10).** D1 (mvp), D2 (workspace persist),
+D3 (golem rate), D4 (rung-06), D5 (rung-08) all verified **GREEN** this
+session — every "Fix X" claim in the table was stale; all collapsed. The
+workspace **mechanical** gate is also green (2f79e30: frame-label regex +
+rail Publish button + quote-delimiter fix). The remaining red legs are
+pre-existing deferral boundaries: rung-05 core-emitter `kidsOf` (off critical
+path) and workspace e2e WASM CJS/ESM tension (NOT PROVEN Face Law). **D6 is now
+the active work:** run a fresh `./verify.sh` on a gate-settled tree (§16) to
+confirm the current leg count — do not trust the stale 6/128 snapshot. Gates
+run only on a gate-settled tree; the rung-06 emitted svelte files are another
+lane's live writer, so probe before the cumulative run.
 
 **NOT user-gated.** All of Phase 0 is mechanical. An agent closes each day.
 
@@ -54,7 +65,7 @@ is unchecked boxes in `openspec/changes/<name>/tasks.md` (verified 2026-08-10).
 | **D9** | `haxe-unification` | 4/5 mechanical (1.1–1.4 verified: inventory, ownership map, native slice probe, command/locator contract). 1.5 benchmark exists (`apps/direct-create/review-packet/`); its "record the user review packet" is a USER gate (Face Law §9). | `bash verify_command_contract.sh` + grep |
 | **D10** | `jax-engine` | **5/5 — ALL GREEN** (verified 2026-08-10: backend 4/4, render 9/9, motion 6/6, layout 5/5; shell wires layout cmd + proposeLayout + springDamper + jitRenderScene). The "0 ticked" claim was stale; boxes ticked. Settle-feel REVIEW remains (Phase 3). | jax tests 24/24 + pnpm check |
 | **D11–12** | `single-surface` | 2/9 | change's Verify cmd |
-| **D13–14** | `treatment-workbench` | 1/5 | change's Verify cmd |
+| **D13–14** | ~~`treatment-workbench`~~ — **MECHANICALLY COMPLETE [DONE: de3c286 + 2f79e30]** (1.1–1.5a green+committed this session: phase model, red-first gate, handoff packet, representation seam, responsive layout seam). 1.5b served review packet is a USER gate (Face Law §9) — deferred to Phase 3. | all task Verify cmds exit 0 |
 | **D15–16** | `breakterapy-store` | 1/8 | change's Verify cmd |
 | **D17** | `text` | 0/0 — **write tasks.md** from the agreed spec (T39, text grammar refusals landed) before scheduling implementation days | spec contract PASS |
 
