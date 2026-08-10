@@ -52,14 +52,42 @@ claims. Mechanics and file lists are not content; the diff is the diff.
 ```sh
 git fetch origin
 git checkout main && git pull --ff-only
-test -z "$(git status --porcelain)"   # clean, or STOP: the prior phase is uncommitted
 pnpm install                            # if node_modules stale
-pnpm check
 ```
 
-If step `test -z` fails, the prior phase was never committed. Stop, do not
-build on the dirt: commit the phase per §1 (gates green) or park it in a branch
-and report. Untracked evidence never blocks a start — see §4.
+### 3.5. The session guard — mechanical boundary enforcement
+
+`tasks/session-guard.sh` replaces hand-rolled settle/commit/report logic. It
+is the single source of truth for tree state at session boundaries. Every
+session calls it — never bypass it with raw `git commit` or ad-hoc
+`git status` interpretation.
+
+**At session start** — run `bash tasks/session-guard.sh entry`:
+
+- Probes the tree with `settle-probe.sh` (8s window).
+- `CLEAN` (exit 3) → go. The prior session closed clean.
+- `SETTLED` + stale dirt → the prior session left uncommitted bytes. The guard
+  runs a fast coherence check (`pnpm check`): green → auto-commits them so this
+  session starts clean; red → parks them to a `park/<timestamp>` branch and
+  reports. The restore command is printed.
+- `LIVE_WRITER` (exit 2) → yield. The tree is racing. Do not start.
+
+**At session close** — run
+`bash tasks/session-guard.sh commit --scope <scope> --what "<subject>"`:
+
+- Probes the tree (20s window). LIVE_WRITER → refuses.
+- Stages only tracked modifications (`git add -u`). Untracked evidence is never
+  auto-staged.
+- Commits via `git commit` (commitlint enforced by husky). On failure → park.
+- Run `bash tasks/session-guard.sh report` for the provenance block (sha, files,
+  unpushed count, probe line) to include in the handoff.
+
+**Parking** — when gates are red or a session cannot finish:
+`bash tasks/session-guard.sh park --reason "<why>"`. The dirty bytes move to a
+`park/<timestamp>` branch and the working tree resets to the committed HEAD.
+Restore with the printed `git checkout` command.
+
+Untracked evidence never blocks a start or commit — see §4.
 
 ## 4. What never gets committed
 

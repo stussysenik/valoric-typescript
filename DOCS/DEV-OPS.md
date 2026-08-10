@@ -34,16 +34,20 @@ default 240m). The night run's own `opencode run` children are excluded by
 the ancestor walk. **A manual sweep is always safe**: the report lists exact
 PIDs and elapsed before anything is terminated.
 
-## 2. The policy — sessions exit when done
+## 2. The policy — sessions exit clean
 
-- A session that closes its slice exits (one phase, one commit, stop —
+- A session that closes its slice exits committed (one phase, one commit, stop —
   `DOCS/EXECUTION-STYLE.md` move 6, T45). It does not park itself in a TUI.
+- The **session guard** (`tasks/session-guard.sh`) is the mechanical boundary
+  enforcer: it guarantees every session starts on a probed, settled tree and
+  ends with its bytes committed or parked to a branch. Agents call it — they
+  do not hand-roll `git status` interpretation. §3.5 of `GIT-PROTOCOL.md`.
+- The **stale-session guard** (`tasks/stale-sessions.sh`) is the lifetime
+  enforcer: sessions that outlive their slice by hours are swept. The two
+  guards compose — the session guard handles bytes, the stale guard handles
+  processes.
 - Headless runs (`night.sh`, dispatches) are the launcher's children: the
   launcher owns their lifetime (wall caps already exist in `night.sh`).
-- The guard is the enforcement the instructions alone cannot provide: an
-  agent cannot count its own hanging. A stale session is removed by the
-  next unattended runner or by `pnpm devops:stale:kill` after a human sees
-  the report.
 - Interactive sessions (a terminal or VS Code) are never swept by default:
   the 180m default threshold and report-only default put the human between
   the report and the kill. Sweeping an interactive session is a decision
@@ -51,12 +55,12 @@ PIDs and elapsed before anything is terminated.
 
 ## 3. What this file does not claim
 
-- The guard cannot distinguish a session that is working slowly from one
-  that is hung — CPU state is printed, not judged. The threshold is time,
-  not progress.
 - Killing a session mid-slice does not roll it back: the slice's uncommitted
-  bytes stay in the tree, and the next phase's settle probe (`night.sh`,
-  `DOCS/NIGHT.md`) decides whether they ride a commit or a park. Nothing is
-  silently absorbed.
-- The guard is local discipline. The remote, the user's verdicts, and the
+  bytes stay in the tree. The **session guard** handles this — at the next
+  session's entry it auto-commits green leftovers or parks red ones. Nothing
+  is silently absorbed.
+- The stale guard cannot distinguish a session that is working slowly from one
+  that is hung — CPU state is printed, not judged. The threshold is time,
+  not progress. When it kills a session, the session guard resolves the bytes.
+- Both guards are local discipline. The remote, the user's verdicts, and the
   face remain the user's acts (`CLAUDE.md` §7, §9).

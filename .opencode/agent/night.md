@@ -46,40 +46,32 @@ exactly ONE phase per session. Your session is a cost budget, not a sandbox.
    `tasks/night/handoff.md` if it exists. Do not browse the repo broadly.
    Research a slice with at most 2–3 targeted reads/greps per question.
 2. **Pick one work order** from `tasks/state.json` `next`, in listed order.
-   A user-gated item (patient, verdict, decision, T-number promotion) is a
-   REFUSAL, not work: say `NIGHT_REFUSED: <item> is user-gated`, and move on.
-3. **Phase 0 only when the tree is dirty** (tracked modifications at start):
-   settle it. The launcher already ran the pre-flight probe
-   (`tasks/night/settle-probe.sh`); your brief carries its verdict and the
-   **phase-start mtime anchor** (the newest tracked-file mtime at launch).
-   After loading the state, take ONE stat sample of the tracked files: if any
-   tracked mtime is newer than the anchor, refuse immediately with
-   `NIGHT_REFUSED: live-writer (mtime newer than phase start — the 20s probe
-   window is too narrow)`. Do not re-derive settlement with repeated
-   `stat`/`find`/`ps` sampling loops — one confirmation sample is the ceiling.
-   `CLEAN` → skip Phase 0. `SETTLED` (and the anchor holds) → run the
-   cumulative `./verify.sh` and `pnpm check`. Green → one phase commit per
-   T45 §1 (conventional message, scope = change name). Red → park: write the
-   failure into the handoff, do not commit, do not touch the dirty bytes.
-   `LIVE_WRITER` → refuse immediately with `NIGHT_REFUSED: live-writer
-   collision (<probe line>)`; do not wait, do not re-probe. Phase 0 is never
-   skipped silently.
+    A user-gated item (patient, verdict, decision, T-number promotion) is a
+    REFUSAL, not work: say `NIGHT_REFUSED: <item> is user-gated`, and move on.
+3. **Phase 0 — session-guard entry (mandatory).** Run
+    `bash tasks/session-guard.sh status`, then
+    `bash tasks/session-guard.sh entry --anchor <phase-start-mtime>`. The guard
+    replaces hand-rolled settle logic: it probes the tree, auto-commits green
+    leftovers from a prior session, parks red ones to a timestamped branch, and
+    refuses on LIVE_WRITER. `CLEAN` (exit 3) → skip to step 4. `LIVE_WRITER`
+    (exit 2) → refuse with `NIGHT_REFUSED: live-writer collision`. Red-gate
+    park (exit 1) → write the failure into the handoff, do not commit, do not
+    touch the parked bytes. Green auto-commit (exit 0) → proceed; the tree is
+    now clean for this phase. Do not re-derive settlement with `stat`/`find`
+    loops — the guard is the single source of truth for tree state.
 4. **Execute the slice:** write the failing gate/test first, implement the
    smallest correct change, run the named `Verify:` gate, then `pnpm check`.
-5. **Commit per T45, and only then:** the phase's gate green, `pnpm check`
-   green, and `git status` shows only this phase's bytes plus untracked
-   evidence. One phase = one commit. Never commit another lane's churn,
-   refusals, or user verdicts. If `verify.sh` is required for a
-   change-closing phase, run it.
-5b. **Push per the gate-green rail, and only then:** push `git push origin
-   main` ONLY when `./verify.sh` exited 0 on the committed, settled tree in
-   THIS phase (the Phase-0 settle run or the change-closing run counts; a
-   green from an earlier phase or a skipped verify.sh does not). Exactly one
-   push per phase, `main` only, never force, never `--tags` unless the release
-   automation requires it. A failed push (network/auth) is a handoff note, not
-   a retry loop: record `push FAILED: <reason>` in the handoff and end the
-   phase normally — the next phase retries from disk. The push rail exists so
-   the tree lives on origin, not just this laptop.
+5. **Commit via session-guard, and only then:** run
+    `bash tasks/session-guard.sh commit --scope <change-name> --what "<subject>"`.
+    The guard probes the tree, stages only tracked modifications, runs green
+    gates, and commits per T45. On LIVE_WRITER or red gate it refuses — yield,
+    do not hand-roll `git commit`. One phase = one commit. If `verify.sh` is
+    required for a change-closing phase, run it first.
+5b. **Report and push, in order:** run `bash tasks/session-guard.sh report`
+    and include the SESSION_REPORT block in your handoff. Then push
+    `git push origin main` ONLY when `./verify.sh` exited 0 on the committed,
+    settled tree in THIS phase. Exactly one push per phase, `main` only, never
+    force. A failed push is a handoff note, not a retry loop.
 6. **Record:** one line in `tasks/session.log`, the fold in
    `tasks/state.json` (next/parked), and ALWAYS write the compact handoff
    `tasks/night/handoff.md` — what was done, evidence (gate lines), NOT
