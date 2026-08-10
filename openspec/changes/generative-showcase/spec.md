@@ -36,14 +36,18 @@
 
 ## Requirements
 
-- [ ] GS-1 A showcase brief MUST exist as a typed `GenerativeBrief`
+- [x] GS-1 A showcase brief MUST exist as a typed `GenerativeBrief`
       (`ts/golem/brief.ts`) specifying archetype, ≥3 section constraints, the
       IR features exercised (list, form, router, edge), and the refusal set
       applied. The brief is a value a test can assert on — not prose in a
       prompt.
-      Verify: `node tests/golem/brief.test.ts` — `validateBrief` accepts the
-      showcase brief; rejects an empty or over-long one (`brief_empty`,
-      `brief_too_long`).
+      Verify: `node --experimental-strip-types --test tests/golem/brief.test.ts`
+      — `validateBrief` accepts the showcase brief (a task-board exercising
+      NStack/NEach/NInput/NButton/NScreen + a typed edge); rejects an empty
+      (`brief_empty`), too-few-section (`brief_too_few_sections`), over-long
+      (`brief_too_long`), and unknown-refusal (`brief_unknown_refusal`) brief.
+      GREEN (6/6). Canonical refusal rules centralized in
+      `ts/ir/refusal-rules.ts`.
       NOT PROVEN: that the brief is the *right* showcase — the user chooses the
       domain.
 
