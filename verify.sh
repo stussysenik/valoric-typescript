@@ -309,6 +309,25 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # CE-1 leg (code-editor): text form of App round-trips; malformed lines refuse
+  # at their line, never crash.
+  if run 'CE-1 leg (text form parse/print round-trips, refusals name the line)' node --experimental-strip-types --test tests/editor/round-trip.test.ts; then
+    printf '  PROVED: CE-1 — text form of App round-trips; malformed node kind / non-integer init / missing root refuse at their line (code-editor)\n'
+  else
+    ts_ok=0
+  fi
+  # GS-1 leg (generative-showcase): typed showcase brief + validator.
+  if run 'GS-1 leg (typed showcase brief + validateBrief)' node --experimental-strip-types --test tests/golem/brief.test.ts; then
+    printf '  PROVED: GS-1 — showcase brief is a typed value; validateBrief accepts task-board, rejects empty/too-few/over-long/unknown-refusal (generative-showcase)\n'
+  else
+    ts_ok=0
+  fi
+  # GS-3 leg (generative-showcase offline core): canonical App emits React.
+  if run 'GS-3 leg (offline emit: canonical App -> React source)' node --experimental-strip-types --test tests/showcase/emit.test.ts; then
+    printf '  PROVED: GS-3 — canonical App (all node kinds) flows toApp -> emitReactFiles to non-empty React source (generative-showcase)\n'
+  else
+    ts_ok=0
+  fi
   # venue 15 (build lane, the wave): the commerce storefront. apps/rung-15/
   # leg.sh — the storefront document folds grammar-valid, the emitted site is
   # deterministic and renders the folded state (no shadow catalog, motion is

@@ -35,14 +35,19 @@
 
 ## Requirements
 
-- [ ] CE-1 A typed text form of `App` MUST exist, with a pure
-      `parse(text: string): App | Refusal` and `print(app: App): string`.
+- [x] CE-1 A typed text form of `App` MUST exist (`ts/ir/text-form.ts`), with a
+      pure `parse(text: string): App | TextRefusal` and `print(app: App): string`.
       `print`→`parse` is identity (round-trip). The grammar is a closed,
       documented syntax — not the flat `State` path grammar, the canonical
-      `App` grammar (`NodeKind`, `Cell`, `EdgeData`, `ActionData`, `Expr`).
-      Verify: `node tests/editor/round-trip.test.ts` — every fixture `App`
-      prints and re-parses to an equal `App`; a malformed line returns a
-      refusal `{rule:'editor_parse', path:<line>}`, not a crash.
+      `App` grammar (`NStack/NText/NButton/NInput/NEach/NImg/NGrid/NScreen`,
+      `Cell`, `EdgeData`, `ActionData`). A malformed line returns a refusal
+      `{rule:'editor_parse', path:<1-based line>}`, never a crash.
+      Verify: `node --experimental-strip-types --test
+      tests/editor/round-trip.test.ts` — every fixture `App` (exercising all
+      node kinds + set/toggle/incr acts) prints and re-parses to an equal
+      `App`; a malformed node kind refuses at its line; a non-integer cell
+      init refuses at the `@cell` line; a missing root refuses; a nested
+      `set(cell, n)` act round-trips. GREEN (7/7). `pnpm check` clean.
       NOT PROVEN: that the text form is pleasant to read — taste is the user's.
 
 - [ ] CE-2 The editor MUST live in the Haxe workbench (`ui/`), as a new rail
