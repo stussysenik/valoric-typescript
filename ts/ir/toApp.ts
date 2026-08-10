@@ -27,6 +27,19 @@
 //!     total over the model loop's output (IR-6).
 
 import { RefusalError, type State } from '../index.ts';
+import type {
+  ActionData, App, Cell, ChildEntry, Cols, Dir, EdgeData, FnName, Node,
+  NodeKind, Role, SlotName, SpaceRank, Style, Ty,
+} from './primitives.ts';
+
+// The primitive vocabulary (Ty/Dir/SpaceRank/Cols/Role/FnName/SlotName and
+// the Cell/Node/NodeKind/ChildEntry/EdgeData/Style/App shapes) is defined in
+// `primitives.ts` — the single source of truth. Re-exported here so existing
+// consumers keep resolving; new code imports from `primitives.ts` directly.
+export type {
+  ActionData, App, Cell, ChildEntry, Cols, Dir, EdgeData, FnName, Node,
+  NodeKind, Role, SlotName, SpaceRank, Style, Ty,
+} from './primitives.ts';
 
 const KIND_CODES = ['NStack', 'NText', 'NButton', 'NInput', 'NEach', 'NImg', 'NGrid', 'NScreen'] as const;
 const TY_CODES: Readonly<Record<number, Ty>> = { 1: 'int', 2: 'str', 3: 'bool' };
@@ -46,76 +59,6 @@ const STYLE_KEYS = ['x', 'y', 'w', 'h', 'left', 'top', 'width', 'height'] as con
 const POS_DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 type KindName = (typeof KIND_CODES)[number];
-
-export type Ty = 'int' | 'str' | 'bool';
-export type Dir = 'h' | 'v';
-export type SpaceRank = 'micro' | 'inline' | 'within' | 'groupPad' | 'between' | 'sections' | 'page';
-export type Cols = 2 | 3 | 4 | 6;
-export type Role = 'head' | 'sub' | 'body' | 'note' | 'nav' | 'item' | 'media' | 'val' | 'none';
-export type FnName = 'id' | 'upper' | 'showInt' | 'showBool' | 'readInt' | 'count';
-export type SlotName = 'text' | 'label';
-
-export interface Cell {
-  readonly id: string;
-  readonly ty: Ty;
-  readonly init: number;
-}
-
-export type ActionData =
-  | { readonly tag: 'set'; readonly cell: string; readonly to: number }
-  | { readonly tag: 'toggle'; readonly cell: string }
-  | { readonly tag: 'incr'; readonly cell: string };
-
-export interface ChildEntry {
-  readonly id: string;
-  readonly pos: string;
-  readonly k: NodeKind;
-  readonly style: Style;
-  readonly role: Role;
-}
-
-export type NodeKind =
-  | { readonly tag: 'NStack'; readonly dir: Dir; readonly gap: SpaceRank; readonly kids: readonly ChildEntry[] }
-  | { readonly tag: 'NText'; readonly content: string }
-  | { readonly tag: 'NButton'; readonly label: string; readonly act: ActionData }
-  | { readonly tag: 'NInput'; readonly cell: string; readonly placeholder: string }
-  | { readonly tag: 'NEach'; readonly src: string; readonly kids: readonly ChildEntry[] }
-  | { readonly tag: 'NImg'; readonly src: string; readonly alt: string }
-  | { readonly tag: 'NGrid'; readonly cols: Cols; readonly gap: SpaceRank; readonly kids: readonly ChildEntry[] }
-  | { readonly tag: 'NScreen'; readonly at: string; readonly kids: readonly ChildEntry[] };
-
-export interface Node {
-  readonly id: string;
-  readonly k: NodeKind;
-  readonly style: Style;
-  readonly role: Role;
-}
-
-export interface EdgeData {
-  readonly src: string;
-  readonly fn: FnName;
-  readonly dst: string;
-  readonly slot: SlotName;
-}
-
-export interface Style {
-  readonly x?: number;
-  readonly y?: number;
-  readonly w?: number;
-  readonly h?: number;
-  readonly left?: number;
-  readonly top?: number;
-  readonly width?: number;
-  readonly height?: number;
-}
-
-export interface App {
-  readonly v: number;
-  readonly cells: readonly Cell[];
-  readonly edges: readonly EdgeData[];
-  readonly root: Node;
-  readonly clock: string | null;
-}
 
 function refusal(rule: string, path: string): RefusalError {
   return new RefusalError({ rule, path });
