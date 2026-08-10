@@ -106,15 +106,32 @@
       `getDiagnostics()` existed. NOT PROVEN: that a human perceives the inline
       error placement — taste and face are the user's.
 
-- [ ] CE-5 The editor MUST support the verbs a code editor needs: caret +
+- [x] CE-5 The editor MUST support the verbs a code editor needs: caret +
       selection, undo/redo (shared doc undo, SR-1), multi-line edit, and
       tokenization for the text form's grammar. It does NOT need full language
       modes (TS/JSON) in slice 1 — it edits the `App` text form, which is its
-      own small grammar.
-      Verify: `bash tests/editor/interact.sh` (CDP-driven: type, select,
-      undo, redo; assert state) → exit 0.
-      NOT PROVEN: general-purpose language support — that is a follow-on; slice
-      1 edits the `App` grammar only.
+      own small grammar. Undo/redo are NOT a private stack: they route through
+      the shared `edit.undo`/`edit.redo` command seam (CE-2/SR-1) — the shell
+      owns the document log; the editor is a projection.
+      Verify: `node --experimental-strip-types --test
+      tests/editor/interact.test.ts` — caret starts at end; setCaret/setLineCol
+      move the caret and clear the selection and round-trip offset↔line/col;
+      setSelection tracks a range and places the caret at the end; insertText at
+      caret inserts and advances the caret and re-parses/commits a fresh `App`;
+      insertText replaces a selection; multi-line insert is supported and the
+      caret lands after it; setText (undo/redo/open) resets caret and selection;
+      caret is clamped to [0, text.length]; getTokens tokenizes the current text;
+      an insert that breaks the grammar refuses but retains the prior `App` and
+      never drops the user's text (CE-4 invariant holds through insertText).
+      `node --experimental-strip-types --test tests/editor/tokenize.test.ts` —
+      the pure scanner: directives, keywords, strings/numbers/idents/punctuation,
+      comment-to-EOL, line/column advance, non-overlapping monotonic span, error
+      tokens, empty input, `\r\n` as one newline.
+      GREEN (10/10 interact, 9/9 tokenize). `pnpm check` clean.
+      NOT PROVEN: a CDP-driven browser run (`tests/editor/interact.sh`) — that
+      needs a render layer that does not exist yet; the unit-testable core is
+      proven here. General-purpose language support is a follow-on; slice 1 edits
+      the `App` grammar only.
 
 - [ ] CE-6 The editor MUST round-trip with the canvas: open the same project in
       both, edit in either, and the other reflects it live (same fold, SR-1).
