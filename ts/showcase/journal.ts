@@ -137,7 +137,7 @@ function writeReviewPacket(dir: string, record: ShowcaseGenerationRecord): strin
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <style>
-:root{--bg:#0e0e10;--surface:#17171c;--border:#2c2c35;--text:#ededf0;--textDim:#9a9aa6;--textFaint:#63636e;--accent:#5c7cff;--danger:#ff5c5c;--ok:#46c98a;--type-body:13px;--sp-8:8px;--sp-12:12px;--sp-16:16px;--radius:4px;--hair:1px}
+:root{--bg:#0e0e10;--surface:#17171c;--border:#2c2c35;--text:#ededf0;--textDim:#9a9aa6;--textFaint:#7e7e7e;--accent:#5c7cff;--danger:#ff5c5c;--ok:#46c98a;--type-body:13px;--sp-8:8px;--sp-12:12px;--sp-16:16px;--radius:4px;--hair:1px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:var(--type-body) ui-monospace,SFMono-Regular,Menlo,monospace}
 main{padding:var(--sp-16)}

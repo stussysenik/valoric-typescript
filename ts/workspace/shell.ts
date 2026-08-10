@@ -1729,6 +1729,10 @@ function startPlayback(): void {
       CLOCK_PATH,
       clockFields(latestState, newClock),
     );
+    // Settle the tick into the history DAG before rendering: the playhead and
+    // clock read from hist.state(), which only settle advances. Appending to the
+    // log alone leaves hist — and the rendered clock — frozen at 0.
+    settleLastOperation(log!, hist!);
     renderCanvas(ws.page);
     renderTimeline(hist!.state());
 
@@ -3394,6 +3398,22 @@ function render(): void {
       golemToggle.setAttribute("aria-pressed", String(ws.aspect));
     if (historyToggle)
       historyToggle.setAttribute("aria-pressed", String(ws.history));
+
+    // Monochrome + Theme: these buttons are built once per page with aria-pressed
+    // set at build time, but render() is the single projection of state -> DOM, so
+    // it must restate them — otherwise the accessible state goes stale after toggle
+    // (WCAG 4.1.2). The body class is toggled inline by their click handlers; this
+    // keeps the button's a11y state in lockstep with ws.monochrome / ws.theme.
+    const monoToggle = pageEntry.toolbar.querySelector<HTMLButtonElement>(
+      '[aria-label="Monochrome"]',
+    );
+    const themeToggle = pageEntry.toolbar.querySelector<HTMLButtonElement>(
+      '[aria-label="Theme"]',
+    );
+    if (monoToggle)
+      monoToggle.setAttribute("aria-pressed", String(ws.monochrome));
+    if (themeToggle)
+      themeToggle.setAttribute("aria-pressed", String(ws.theme === "light"));
 
     // Project name — the toolbar is rebuilt per page, so render must restate it
     const nameEl = pageEntry.toolbar.querySelector<HTMLElement>(".name");

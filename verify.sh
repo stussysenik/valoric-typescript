@@ -333,6 +333,15 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # CE-3 leg (code-editor shared seam): the editor commit is a DOCUMENT EVENT on
+  # the shared journalOp path — insert/remove/prop-set in the editor and the
+  # equivalent canvas gesture fold to one state; only the three gesture kinds
+  # reach the log; a refused parse never commits.
+  if run 'CE-3 leg (editor commit lands through the shared journalOp seam as document events)' node --experimental-strip-types --test tests/editor/same-event.test.ts; then
+    printf '  PROVED: CE-3 — editor commit is a document event on the shared seam; editor/canvas logs fold to one state; refused parse never commits (code-editor)\n'
+  else
+    ts_ok=0
+  fi
   # GS-1 leg (generative-showcase): typed showcase brief + validator.
   if run 'GS-1 leg (typed showcase brief + validateBrief)' node --experimental-strip-types --test tests/golem/brief.test.ts; then
     printf '  PROVED: GS-1 — showcase brief is a typed value; validateBrief accepts task-board, rejects empty/too-few/over-long/unknown-refusal (generative-showcase)\n'
@@ -534,6 +543,22 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
     fi
   else
     notproven+=('Workspace shell: the TS leg FAILED — the shell gate is NOT proven')
+  fi
+  # Workspace shell e2e (Playwright: state-level projection + animation-level
+  # completion + mobile viewport + WCAG A/AA). The webServer in
+  # playwright.workspace.config.ts serves the shell on :5175 (reuses a running
+  # `pnpm dev` when present, boots one otherwise). Asserts on state changes and
+  # animation completion, never on elapsed time — the contract is UI = f(state).
+  # The visual face is the user's verdict (Face Law §9); the gate proves the
+  # mechanical projection only. Runs on a gate-settled tree (the settle-probe is
+  # the invoker's, per T38/T47 — verify.sh legs don't self-probe).
+  if command -v npx > /dev/null && [ -f playwright.workspace.config.ts ]; then
+    if run 'Workspace shell e2e (Playwright: state + animation + mobile + a11y)' \
+      npx playwright test --config playwright.workspace.config.ts; then
+      printf '  PROVED: workspace shell e2e — the three-page rail, page projection, panel toggles, device/zoom selects, theme+monochrome body classes, playhead advance+pause, mobile viewport, and WCAG A/AA all hold against the running surface (playwright.workspace.config.ts)\n'
+    fi
+  else
+    notproven+=('Workspace shell e2e: npx or playwright config absent — the browser leg did NOT run')
   fi
   if [ "$ts_ok" -eq 1 ]; then
     printf '  PROVED: an edit made in any of the three verbs is the same event on the same document, and the other two see it immediately (one edit, one document, three readers, no bridge)\n'

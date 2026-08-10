@@ -12,7 +12,10 @@ export const DARK_COLOR = {
   borderStrong: 0x3a3a45,
   text: 0xededf0,
   textDim: 0x9a9aa6,
-  textFaint: 0x63636e,
+  // Faint hint text on the `bg` canvas (#0e0e10). Must clear 4.5:1 for WCAG AA
+  // (the old #63636e was 3.26:1 — a real defect the a11y gate caught). #7e7e7e
+  // gives ~4.76:1 on #0e0e10 while staying clearly dimmer than textDim (#9a9aa6).
+  textFaint: 0x7e7e7e,
   accent: 0x5c7cff,
   accentHover: 0x7192ff,
   accentPressed: 0x4665e0,
