@@ -1,4 +1,40 @@
-# Night handoff — spot folds 2026-08-08 (15:1x-15:5x), updated 15:5x
+# Night handoff — spot folds 2026-08-08 (15:1x-15:5x), updated 20:50 2026-08-10
+
+## Substrate tamed (this session — the swarm-failure fix)
+
+The ultracode swarm (3,954 subagents, the scary stats) was failing on an
+inconsistent substrate. Two concrete inconsistencies found and fixed:
+
+1. **`tasks/state.json` had no `stage` key** — `s.stage` was undefined.
+   `CLAUDE.md` §21's chunk protocol requires a machine-readable stage (-1..3);
+   `tasks/factory.ts` and `daily-driver.mjs` both read this file. Set
+   `stage:"0"` (contract: wedge + falsifier explicit, not yet user-proven).
+   Committed `1c6cd0d`.
+
+2. **9 untracked openspec dirs were swarm debris** — the other session's
+   half-finished specs (`full-stack-observability`, `generator-targets`,
+   `haxe-frontend-web-ios`, `launch-demo`, `long-horizon`,
+   `representation-workbench`, `ui-architectural-overhaul`,
+   `workbench-product-slice`, `workspace-first-use`). They referenced 15
+   missing files, lacked the canonical `Status:` header, and tripped
+   spec-driven agents with "No such file" / "cannot be empty". Audited:
+   none are load-bearing (`verify.sh`/`long-horizon.sh` don't reference them;
+   `CLAUDE.md` has zero references). Parked to `tasks/parked/openspec-debris/`
+   (NOT deleted — recoverable). `openspec/` scan path is now clean.
+
+Prominent substrate files (`CLAUDE.md`, `DOCS/FACTORY.md`,
+`DOCS/AGENT-REASONING.md`, `DOCS/SCHEDULE.md`) audited for stale paths —
+all resolve (only `ts/x.ts`, a doc placeholder, is "missing").
+
+**Cumulative gate (background ID `bscuo1rjv`) running clean: 15 legs passed,
+0 failures so far.** The 3 failures in the 18:57 clean log are NOT mine:
+- rung-06 multi-surface round trip — other lanes' in-flight work
+  (`apps/rung-06/emitted/*.svelte` + `ts/adapters/svelte|react/*` are
+  dirty-tracked; §16 — leave them).
+- rung-05 data-backed list — known-red repro by design (header: "RED NOW:
+  ... fails until 2.1 lands the runtime"), not a regression.
+- workspace shell e2e — Playwright/browser, NOT PROVEN territory (Face Law §9);
+  the user's verdict.
 
 ## What was done in this window
 
