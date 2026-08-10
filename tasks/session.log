@@ -532,3 +532,7 @@ after the writer settles (probe SETTLED) to confirm terminal PASS.
   reflect that rung-06/rung-08 are green and the remaining cumulative
   red legs (rung-05 core-emitter kidsOf, workspace e2e WASM CJS/ESM) are
   pre-existing + off-critical-path.
+- treatment-workbench 1.5a responsive seam green + committed (de3c286):
+  ts/treatments/responsive.ts (pure responsiveLayout(width)) + test,
+  5/5 green. 1.5b served review packet deferred — Face Law NOT PROVEN.
+  treatment-workbench now mechanically complete: 1.1-1.5a all green.
