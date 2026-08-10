@@ -32,11 +32,12 @@ export async function measureRate(
   proposeFn: ProposeFn = propose,
   validateFn: ValidateFn = validateOpAgainstState,
   currentState: State = {},
+  prompts: readonly string[] = FROZEN_PROMPTS,
 ): Promise<GolemRate> {
   const refusals: GolemRefusal[] = [];
   /* eslint-disable no-await-in-loop — sequential by design: the measurement
      order is the frozen prompt order, and determinism is the point. */
-  for (const prompt of FROZEN_PROMPTS) {
+  for (const prompt of prompts) {
     try {
       const op = await proposeFn(prompt, currentState);
       const refusal = validateFn(currentState, op);
@@ -48,7 +49,7 @@ export async function measureRate(
       refusals.push({ prompt, kind: 'error', rule: 'error', path: message });
     }
   }
-  const total = FROZEN_PROMPTS.length;
+  const total = prompts.length;
   const refused = refusals.length;
   const ratePct = total === 0 ? 0 : (refused / total) * 100;
   return { total, refused, ratePct, refusals };

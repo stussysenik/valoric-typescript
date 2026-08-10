@@ -1,0 +1,6 @@
+{
+  "maxRejectionRate": 10.0,
+  "minDepth": 3,
+  "minComponents": 4,
+  "maxComponents": 24
+}

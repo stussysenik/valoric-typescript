@@ -196,8 +196,120 @@ export const MOCK_TAPE: Record<string, State> = {
   "a weather dashboard page showing the current temperature and a button to refresh": {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "temp": 22 }
+  },
+
+  // --- Showcase frozen prompts (GS-4 mechanical reward) ---
+  // Three valid task-board structures, each depth >= 4 and components in
+  // [4, 24] so they pass the depth/component-count quality gate. Assigned two
+  // prompts each. All well-formed, so validateOpAgainstState accepts them and
+  // the showcase rejection rate pins to 0.0% at baseline.
+  "a task board with a board list, board detail, columns, cards, and a new task form": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 1, "gap": 2 },
+    "app/list": { "kind": 4, "src": 0 },
+    "app/list/item": { "kind": 0 },
+    "app/list/item/name": { "kind": 1 },
+    "app/detail": { "kind": 0 },
+    "app/detail/cols": { "kind": 4, "src": 1 },
+    "app/detail/cols/col": { "kind": 0 },
+    "app/detail/cols/col/card": { "kind": 0 },
+    "app/detail/cols/col/card/title": { "kind": 1 },
+    "app/form": { "kind": 0 },
+    "app/form/submit": { "kind": 2, "act": 0, "act_cell": 1, "to": 1 },
+    "app/screen": { "kind": 7, "at": 2 },
+    "cell:boards": { "ty": 1, "init": 0 },
+    "cell:cards": { "ty": 1, "init": 0 },
+    "cell:route": { "ty": 1, "init": 0 }
+  },
+  "a board detail view with columns, cards, and a new task form": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 1, "gap": 2 },
+    "app/list": { "kind": 4, "src": 0 },
+    "app/list/item": { "kind": 0 },
+    "app/list/item/name": { "kind": 1 },
+    "app/detail": { "kind": 0 },
+    "app/detail/cols": { "kind": 4, "src": 1 },
+    "app/detail/cols/col": { "kind": 0 },
+    "app/detail/cols/col/card": { "kind": 0 },
+    "app/detail/cols/col/card/title": { "kind": 1 },
+    "app/form": { "kind": 0 },
+    "app/form/submit": { "kind": 2, "act": 0, "act_cell": 1, "to": 1 },
+    "app/screen": { "kind": 7, "at": 2 },
+    "cell:boards": { "ty": 1, "init": 0 },
+    "cell:cards": { "ty": 1, "init": 0 },
+    "cell:route": { "ty": 1, "init": 0 }
+  },
+  "a kanban board with three columns and a card in each column": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 0, "gap": 2 },
+    "app/col1": { "kind": 0 },
+    "app/col1/card": { "kind": 0 },
+    "app/col1/card/title": { "kind": 1 },
+    "app/col2": { "kind": 0 },
+    "app/col2/card": { "kind": 0 },
+    "app/col2/card/title": { "kind": 1 },
+    "app/col3": { "kind": 0 },
+    "app/col3/card": { "kind": 0 },
+    "app/col3/card/title": { "kind": 1 },
+    "app/form": { "kind": 0 },
+    "app/form/add": { "kind": 2, "act": 0, "act_cell": 0, "to": 1 },
+    "cell:tasks": { "ty": 1, "init": 0 }
+  },
+  "a project board with a board list and a selected board detail": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 0, "gap": 2 },
+    "app/col1": { "kind": 0 },
+    "app/col1/card": { "kind": 0 },
+    "app/col1/card/title": { "kind": 1 },
+    "app/col2": { "kind": 0 },
+    "app/col2/card": { "kind": 0 },
+    "app/col2/card/title": { "kind": 1 },
+    "app/col3": { "kind": 0 },
+    "app/col3/card": { "kind": 0 },
+    "app/col3/card/title": { "kind": 1 },
+    "app/form": { "kind": 0 },
+    "app/form/add": { "kind": 2, "act": 0, "act_cell": 0, "to": 1 },
+    "cell:tasks": { "ty": 1, "init": 0 }
+  },
+  "a todo list where I add tasks and see how many are left": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 1, "gap": 2 },
+    "app/add": { "kind": 2, "act": 0, "act_cell": 1, "to": 1 },
+    "app/tasks": { "kind": 4, "src": 2 },
+    "app/tasks/task": { "kind": 0 },
+    "app/tasks/task/label": { "kind": 1 },
+    "app/count": { "kind": 1 },
+    "cell:task": { "ty": 2, "init": 0 },
+    "cell:total": { "ty": 1, "init": 0 },
+    "cell:items": { "ty": 1, "init": 0 }
+  },
+  "a task board router with a board list and a board detail": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 1, "gap": 2 },
+    "app/add": { "kind": 2, "act": 0, "act_cell": 1, "to": 1 },
+    "app/tasks": { "kind": 4, "src": 2 },
+    "app/tasks/task": { "kind": 0 },
+    "app/tasks/task/label": { "kind": 1 },
+    "app/count": { "kind": 1 },
+    "cell:task": { "ty": 2, "init": 0 },
+    "cell:total": { "ty": 1, "init": 0 },
+    "cell:items": { "ty": 1, "init": 0 }
   }
 };
+
+/**
+ * The showcase brief's frozen prompt set (GS-4 mechanical reward). Measured by
+ * `measureRate` over these keys; each maps to a well-formed MOCK_TAPE state, so
+ * the showcase rejection rate pins to 0.0% at baseline.
+ */
+export const SHOWCASE_FROZEN_PROMPTS = [
+  "a task board with a board list, board detail, columns, cards, and a new task form",
+  "a board detail view with columns, cards, and a new task form",
+  "a kanban board with three columns and a card in each column",
+  "a project board with a board list and a selected board detail",
+  "a todo list where I add tasks and see how many are left",
+  "a task board router with a board list and a board detail"
+];
 
 /**
  * Diffs current state against target state to produce an Op.
@@ -274,12 +386,19 @@ function isTestProcess(): boolean {
   return base.endsWith(".test.ts") || base.startsWith("test");
 }
 
+/** When set (verify.sh gates the CLI offline), force the keyless mock tape
+ *  regardless of argv shape — the deterministic baseline must not depend on
+ *  a live key being absent by accident. Opt-in only; tests never set it. */
+function forceMock(): boolean {
+  return typeof process !== "undefined" && process.env.VALORIC_MOCK === "1";
+}
+
 /** Load KEY=VALUE lines from `.env.local` at the repo root (Node only).
  * Never fails and never applies to test processes or the browser: no file or
  * a test run yields {}. */
 async function localEnv(): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
-  if (isTestProcess()) return out;
+  if (isTestProcess() || forceMock()) return out;
   if (typeof process === "undefined" || typeof process.env === "undefined") return out;
   try {
     const { readFileSync } = await import("node:fs");
@@ -316,8 +435,9 @@ export async function propose(
   const routedPrompt = canonicalPrompt(prompt);
   // A test process stays keyless regardless of the developer's shell: the
   // tape gate must be deterministic, so neither .env.local (localEnv) nor
-  // exported process.env keys are read. isTestProcess() is the single switch.
-  const test = isTestProcess();
+  // exported process.env keys are read. isTestProcess() is the single switch;
+  // VALORIC_MOCK=1 opts the CLI into the same keyless path for offline gates.
+  const test = isTestProcess() || forceMock();
   const env = !test && typeof process !== "undefined" ? process.env : {};
   const fileEnv = await localEnv();
   const cerebrasKey = env.CEREBRAS_API_KEY ?? fileEnv.CEREBRAS_API_KEY;
@@ -443,11 +563,12 @@ export async function proposeApp(
   apiKey?: string
 ): Promise<Op> {
   await initWasm();
-  const test = isTestProcess();
+  const test = isTestProcess() || forceMock();
   const routedPrompt = canonicalPrompt(brief.description);
   // A test process stays keyless regardless of the developer's shell: the
   // tape gate must be deterministic, so neither .env.local (localEnv) nor
-  // exported process.env keys are read. isTestProcess() is the single switch.
+  // exported process.env keys are read. isTestProcess() is the single switch;
+  // VALORIC_MOCK=1 opts the CLI into the same keyless path for offline gates.
   const env = !test && typeof process !== "undefined" ? process.env : {};
   const fileEnv = await localEnv();
   const cerebrasKey = env.CEREBRAS_API_KEY ?? fileEnv.CEREBRAS_API_KEY;

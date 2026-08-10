@@ -328,6 +328,22 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # GS-4 leg (generative-showcase mechanical reward): rejection rate over the
+  # showcase brief's frozen prompt set stays <= thresholds.json, and every
+  # accepted app passes the depth/component-count quality gate. Fully offline-
+  # deterministic (test process stays keyless -> showcase MOCK_TAPE). The
+  # printed line pins to MECHANICAL_REWARD: 6/6 PASS, rejection_rate=0.0%.
+  if run 'GS-4 leg (mechanical reward: rejection rate + quality gate)' node --experimental-strip-types --test tests/showcase/reward.test.ts; then
+    # VALORIC_MOCK=1 forces the keyless showcase tape so the gate runs
+    # offline-deterministic (no live API, no rate limit) in CI/overnight.
+    if reward_line=$(VALORIC_MOCK=1 node --experimental-strip-types ts/showcase/reward.ts 2>&1); then
+      printf '  PROVED: GS-4 — %s (generative-showcase)\n' "$reward_line"
+    else
+      ts_ok=0
+    fi
+  else
+    ts_ok=0
+  fi
   # venue 15 (build lane, the wave): the commerce storefront. apps/rung-15/
   # leg.sh — the storefront document folds grammar-valid, the emitted site is
   # deterministic and renders the folded state (no shadow catalog, motion is

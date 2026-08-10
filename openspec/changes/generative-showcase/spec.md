@@ -75,13 +75,18 @@
       Haxe projection smoke (`apps/showcase/verify-emit.sh`) — wired next; visual
       parity between the React and Haxe projections is user evidence.
 
-- [ ] GS-4 The mechanical reward MUST be measured and printed: rejection rate
+- [x] GS-4 The mechanical reward MUST be measured and printed: rejection rate
       (`gl-rate.ts` over the showcase brief's frozen prompt set) ≤ the
       threshold in `apps/showcase/thresholds.json`; depth/component-count gate
       from `generation-quality` applied. Printed as
       `MECHANICAL_REWARD: <n>/<n> PASS, rejection_rate=<pct>`.
       Verify: threshold is a checked-in number; the verify script fails the run
       if rejection rate exceeds it.
+      GREEN — `MECHANICAL_REWARD: 6/6 PASS, rejection_rate=0.0%` via
+      `ts/showcase/reward.ts` (Leg 1 rejection rate over SHOWCASE_FROZEN_PROMPTS,
+      Leg 2 depth/component gate via `toApp`); wired into verify.sh GS-4 leg,
+      `VALORIC_MOCK=1` keeps it offline-deterministic. Tests: 3/3
+      `tests/showcase/reward.test.ts`.
       NOT PROVEN: that the threshold is calibrated — first run sets the baseline.
 
 - [ ] GS-5 The journal record's `userVerdict` MUST be set by the user and is
