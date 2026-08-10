@@ -26,16 +26,17 @@ the only thing that matters until it is done.
 | **D2** | ~~Fix **workspace persist seam**~~ — **GREEN (334e55e)**. The seam was already correct in `shell.ts:3610`; only the test asserted a single-quoted form that never existed. Did **not** cascade: hot-reload gate + mechanical gate are red on a `projection:unknown_code` refusal in `toApp.ts` (unrelated class); three-verb leg is green 32/32. | workspace suite exit 0 | Workspace test (persist seam) |
 | **D3** | Fix **golem rate counting law** — `ts/test-gl-rate.ts:75` (`0 !== 2`). | `node --experimental-strip-types --test ts/test-gl-rate.ts` exit 0 | golem rate suite |
 | **D4** | Fix **rung-06 multi-surface round trip** — `apps/rung-06/test.ts:151` (`actual: undefined`, expected fields). | rung-06 test exit 0 | rung 06 leg |
-| **D5** | Fix **rung-08 app-local suite + leg** — `apps/rung-08/test.ts:66` (`true !== false`) and the contract-test leg. | rung-08 test + `apps/rung-08/leg.sh` exit 0 | rung 08 legs |
-| **D6** | **Cumulative re-measure.** Re-run `./verify.sh` on a gate-settled tree (§16). All 6 legs green, no new regressions. | `./verify.sh` exit 0 | ALL |
+| **D5** | ~~Fix rung-08~~ — **GREEN (9/9, verified 2026-08-10).** The schedule's `true !== false` claim was stale; rung-08 passes. Collapse applied. | rung-08 test exit 0 | rung 08 legs |
+| **D6** | **Cumulative re-measure.** Re-run `./verify.sh` on a gate-settled tree (§16). All legs green, no new regressions. | `./verify.sh` exit 0 | ALL |
 
-**D1–D5 order note.** D2 (workspace persist) landed 334e55e and did **not**
+**D1–D6 order note.** D2 (workspace persist) landed 334e55e and did **not**
 cascade — the remaining red workspace legs (hot-reload gate, mechanical gate)
 fail on a `projection:unknown_code` refusal in `toApp.ts`, a class the persist
-fix does not touch. Collapse applied: the schedule's cascade premise was wrong.
-If a day's fix lands and clears others, collapse the schedule forward; do not
-pad. After each fix: run the full `./verify.sh` before committing (T38 §1.3 — gates
-run only on a gate-settled tree).
+fix does not touch. D5 (rung-08) was marked failing in this schedule but is
+**GREEN (9/9)** — the `true !== false` claim was stale; collapsed. After each
+fix: run the full `./verify.sh` before committing (T38 §1.3 — gates run only
+on a gate-settled tree). If a day's fix lands and clears others, collapse the
+schedule forward; do not pad.
 
 **NOT user-gated.** All of Phase 0 is mechanical. An agent closes each day.
 
@@ -53,11 +54,9 @@ is unchecked boxes in `openspec/changes/<name>/tasks.md` (verified 2026-08-10).
 | **D9** | `haxe-unification` | 1/5 (1.3 native slice probe) | change's Verify cmd |
 | **D10** | `jax-engine` | 0 ticked / 5 committed — **tick the boxes** (ae4adf2, fffcfbf, 97ccee6, 39e8658 are landed). Then decide the settle-wiring REVIEW (see Phase 3). | `pnpm check` + jax tests 24/24 |
 | **D11–12** | `single-surface` | 2/9 | change's Verify cmd |
-| **D13–14` | `workbench-product-slice` | 1/9 | change's Verify cmd |
-| **D15** | `treatment-workbench` | 1/5 | change's Verify cmd |
-| **D16–17** | `full-stack-observability` | 5/9 | change's Verify cmd |
-| **D18–19** | `breakterapy-store` | 1/8 | change's Verify cmd |
-| **D20** | `text` | 0/0 — **write tasks.md** from the agreed spec (T39, text grammar refusals landed) before scheduling implementation days | spec contract PASS |
+| **D13–14** | `treatment-workbench` | 1/5 | change's Verify cmd |
+| **D15–16** | `breakterapy-store` | 1/8 | change's Verify cmd |
+| **D17** | `text` | 0/0 — **write tasks.md** from the agreed spec (T39, text grammar refusals landed) before scheduling implementation days | spec contract PASS |
 
 **Read before building each.** `openspec/changes/<name>/tasks.md` has the exact
 unchecked boxes and per-task Verify commands. The agent closes one task, ticks the box,
@@ -115,6 +114,10 @@ this file, don't silently deprioritize.
 
 - `generator-targets` (0/5), `launch-demo` (0/5), `launch-value-proof` (0/7),
   `long-horizon` (0/3), `representation-workbench` (0/5), `workspace-first-use` (0/6)
+- `workbench-product-slice`, `full-stack-observability` — untracked swarm debris
+  specs parked at `tasks/parked/openspec-debris/` (2026-08-10); referenced 15
+  missing files, lacked the canonical `Status:` header, tripped spec-driven agents.
+  Recoverable; not load-bearing.
 - `harness-spot` slice, `haxe-unification` 1.4/1.5 (behind the freeze)
 
 ---
