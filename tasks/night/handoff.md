@@ -72,13 +72,48 @@ verified passing the quality gate). `tests/showcase/compare-runs.test.ts`
 (2/2 green). verify.sh GS-6 leg wired; spec GS-6 [x]. Both runs ACCEPTED
 6/6 PASS, rejection_rate=0.0%.
 
-**T55 code-editor — CE-2 DONE (this session).** `ts/editor/editor.ts` (editor
-surface: a TS seam wired to the shared `CommandId` seam + canonical `App`
-projection, NOT a standalone document — holds only text, re-parses on change,
-commits parsed `App` through injected callback, shell owns the log). Placement
-is TS (not Haxe): command seam + text form are both TS. `tests/editor/where.sh`
-proves routing + App projection + no document engine (4/4 green, exit 0). verify.sh
-CE-2 leg wired; spec CE-2 [x]. `pnpm check` green.
-Pending: CE-3 (shared command seam — same-event test), CE-4 (parse diagnostics),
-CE-5 (caret/selection/undo/redo/tokenization), CE-6 (editor↔canvas parity).
+**T55 code-editor — CE-3 DONE (e7d56e0, this session).** The editor's committed
+App is now a DOCUMENT EVENT on the shared `journalOp` seam (mark_open/set/
+mark_close — the same path a canvas gesture takes), not a private `App`
+mutation (`edit_not_document_event`, CLAUDE.md §1). `ts/editor/app-to-ops.ts`
+is the bridge: `diffApps(prev,next)` diffs `renderState(prev)` vs
+`renderState(next)` into an Op journaled through `journalOp`; `prev===null`
+rebuilds the whole doc. `ts/editor/editor.ts` commit gated on parse success
+(`refusal === null && app !== null`) — a refused parse never re-journals the
+retained prior app. `ts/ir/text-form.ts` parser now emits HIERARCHICAL path ids
+(`root`, `root/0`, `root/0/0`) instead of flat `node:N` — the id scheme is the
+parent/child discovery convention `toApp`, `renderState`, and the bridge all
+share (`${path}/` prefix), and flat ids broke it. `tests/editor/same-event.test.ts`
+(7/7 green, red-first held). verify.sh CE-1/CE-2/CE-3 legs PROVED; spec CE-3 [x].
+`pnpm check` green. Coupled in the same commit: `ts/ir/toApp.ts` now decodes the
+runtime fold's `tag` alias (WASM fold + importer both emit `tag`) with strict
+precedence (kind → content-inference → act → tag → NStack) and defaults a missing
+button `act` to 0; `ts/test.ts` emitter fixtures + regenerated rung-02/rung-06
+emitted outputs follow from that decode. NOT PROVEN: that a human perceives the
+editor and canvas as one surface — taste/face are the user's (Face Law §9).
+CE-4 DONE (7523a79, this session). Parse diagnostics: a grammar-breaking
+mutation surfaces the refusal INLINE at the offending line (1-based) with the
+rule name; the last parseable App is retained; the user's text is never
+dropped. The retention half was pre-wired in editor.ts:applyText (returns the
+retained prior App on refusal, gates commit on refusal === null); the parser
+records declLine per header so TextRefusal.path is the accurate line. This
+commit added the diagnostics seam — a Diagnostic type {line, rule, message} and
+getDiagnostics() deriving it from the last refusal (null when text parses).
+tests/editor/diagnostics.test.ts (3/3, red-first held). verify.sh CE-4 leg
+PROVED; spec CE-4 [x]. pnpm check green. NOT PROVEN: that a human perceives the
+inline error placement — taste/face are the user's (Face Law §9).
+CE-5 DONE (c312566, this session). The editor verbs a code editor needs:
+caret + selection (offset↔line/col round-trip, clamped to [0,len], reset on
+document swap), insert-at-caret (replaces any selection, re-parses, commits a
+fresh App; multi-line supported), and tokenization. Undo/redo are NOT a private
+stack — they route through the shared edit.undo/edit.redo command seam
+(CE-2/SR-1); the shell owns the document log. New: ts/editor/tokenize.ts (pure
+scanner for the App text-form grammar), tests/editor/tokenize.test.ts (9/9),
+tests/editor/interact.test.ts (10/10). A refused insert retains the prior App
+and never drops text (CE-4 invariant holds through insertText). verify.sh CE-5
+leg PROVED; spec CE-5 [x]. pnpm check green. NOT PROVEN: a CDP-driven browser
+run (tests/editor/interact.sh) — needs a render layer that does not exist yet;
+the unit-testable core is proven here. Face/taste are the user's (Face Law §9).
+Pending: CE-6 (editor↔canvas parity — open the same project in both, edit in
+either, the other reflects live; same fold, SR-1; verify tests/editor/parity.sh).
 GS-2 (live Cerebras) rate-limited/poor overnight gate — parked.
