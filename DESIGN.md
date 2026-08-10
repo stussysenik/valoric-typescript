@@ -18,6 +18,27 @@ A surface is `PRODUCTHUNT READY` only when **all** of these are true. Any one is
 
 `NOT PROVEN: visual quality` stays on every surface until a human signs off on the face. An agent that guesses "looks good" has falsified the gate. Build, serve, capture, report the mechanical facts — the user judges the rest.
 
+### Outcome-based generation (the Ivan Zhao bar)
+
+The AI is judged on the **outcome**, not the artifact. The interaction-design north star
+is Ivan Zhao / Notion: a generated surface ships only when a product-literate stranger
+would sign off on the *experience* — direct manipulation, clear text, visible
+relationships, reversible actions, zero "it's early" excuses. Outcome-based generation
+means the gate is "can a real person complete the value event through this surface?"
+not "does it compile?" Compilation is necessary; the outcome is the product.
+
+- **Greenfield and brownfield, same bar.** Whether the app is created from a blank page
+  or imported from an existing codebase, the entry is one spec, the face is held to the
+  same standard, and the proofs are the same gates. A brownfield import that reads as a
+  generic web page has failed exactly as a greenfield one does.
+- **Native fluency is the product.** Meta's iOS apps are good because they are built in
+  the platform's native language — the native feel *is* the quality. A cross-platform
+  output that feels like a wrapped web view has failed the face regardless of green
+  gates. The projection boundary carries platform-native fidelity; the spec stays clean.
+- **Professional tool, never a hobbyist toy.** Held beside Linear, Vercel, Figma, or
+  Notion, a screenshot that reads as a generic web page has failed. "It's early" is not
+  a defense — the bar applies to what exists today.
+
 This section is law for every product surface. The token scales and system layouts below are how it gets executed.
 
 This document defines the comprehensive style, component architecture, and design specifications required to build the Valoric ecosystem. It adheres to the Addy Osmani agent-skills ecosystem for design operations (Figma Variables, Token Studio, and Storybook) and Matt Pocock's TypeScript paradigms for strict, type-safe implementations. 

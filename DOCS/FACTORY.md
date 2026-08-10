@@ -77,6 +77,30 @@ implementations acquire scope.
 - **User** — product shape, the face, pricing, brand, every one-way door. Promotes
   decisions to `agreed`. Runs the live visual review. Merges.
 
+## The generation model: spec → synthesize → prove → maintain
+
+Mirrors the Lean model (de Moura, Peterman Pod 2026-08-10). The factory does not
+generate code from a prompt alone — it generates an *implementation that meets a
+specification*, with the gate as the proof:
+
+1. **Spec.** The IR / grammar / event-log is the specification. A naive implementation
+   is itself a valid spec ("write the slow correct version; the factory optimizes +
+   proves equivalence").
+2. **Synthesize.** The generation pipeline (brief → IR → Haxe projection → target)
+   emits an implementation. The Haxe IR is always emitted first — it is the readable,
+   auditable artifact a builder can read before any target runtime is chosen.
+3. **Prove.** The gate scripts check the implementation against the spec. A proof
+   covers all cases; tests cover the unformalizable residual (latency, feel, gaps).
+   Proof checking is type checking — the Rust fold + gate scripts are the small,
+   deterministic, trustable kernel. Everything above them is regenerable.
+4. **Maintain.** When the spec changes, the AI regenerates the implementation *and*
+   the proof together. Proof maintenance is the factory's job, automated, not a manual
+   tax on the builder. This is what makes formal-quality output affordable at generation
+   speed.
+
+The kernel that checks proofs is small and trustable. Everything above it — targets,
+projections, surfaces — is a regenerable output. A target change never rewrites the spec.
+
 ## Gates
 
 A gate is a script that exits non-zero, not a sentence that says "done".

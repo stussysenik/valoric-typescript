@@ -97,6 +97,39 @@ see `DOCS/CONSTRUCTIVE_MODELING.md`.
 Strict TypeScript always; `any` is a defect, `as` is a defect outside a parser
 boundary.
 
+**Specification-first generation (the Lean model):** Valoric is to application
+generation what Lean is to mathematics — a system where you write the specification
+and the factory synthesizes code *and* the proof that the code meets it. The IR is the
+specification language; the factory's gates are the proof checker; the generation
+pipeline (brief → IR → Haxe projection → target) is the synthesizer. Operationalized
+from the Lean model (de Moura, Peterman Pod 2026-08-10):
+
+- **Inefficient program as specification.** A naive implementation *is* a correct
+  specification. The AI generates the efficient version and proves equivalence to the
+  naive one. When you know what you want but not how to optimize it, write the slow
+  correct version and let the factory optimize + prove.
+- **Proofs over tests.** "Testing shows the presence of bugs, never their absence." A
+  proof covers *all* cases; a test covers the cases you thought of. Where a behavior can
+  be specified, the gate is a proof, not a test suite. For the specified property, prove
+  it once and hold it forever; tests remain for the unformalizable (latency, feel, gaps).
+- **AI as proof maintainer.** The real cost of formal verification was never writing the
+  proof — it was *maintaining* proofs as code changes (changing code breaks proofs the
+  way it breaks tests). The factory eliminates this: when the spec changes, the AI
+  regenerates the implementation *and* the proof together. Proof maintenance is the
+  factory's job, not the human's.
+- **Proof checking = type checking.** The kernel that checks proofs is small and
+  trustable (~5,000 lines in Lean). Valoric's equivalent is the Rust fold + the gate
+  scripts: small, deterministic, the only thing that must be trusted. Everything else
+  can be regenerated.
+- **Human-in-the-loop as spec author.** People define *what* they want (the spec); the
+  factory implements and proves it. "People love to write prototypes. Transforming it
+  into a product is never fun." The factory owns the transformation; the human owns the
+  intent.
+- **Dependent types as invariants.** A type may depend on a *value* (e.g. a field whose
+  type is a proof that `index < len`). Illegal states become unrepresentable by
+  construction, not by runtime check. This is constructive data modeling, made
+  machine-checkable.
+
 ## 5. Gates, not sentences
 
 A gate is a script that exits non-zero. `verify.sh` runs the cumulative suite.
@@ -104,6 +137,11 @@ A gate is a script that exits non-zero. `verify.sh` runs the cumulative suite.
 - `pnpm check` — `oxlint` + `tsc --noEmit` at zero.
 - `cargo test` + `cargo clippy -D warnings` at zero.
 - Property tests for every convergence and replay claim.
+- **Proofs over tests, where a spec exists.** A proof covers all cases a test cannot.
+  Where a behavior is specifyable, the gate is a proof (property test, replay
+  invariant, byte-identical artifact), not a sampled test suite. Tests guard the
+  unformalizable residual — latency, visual feel, target-specific gaps — never the
+  specified core.
 - **A gate that only passes because a sentence exists is a defective gate.**
 - **Gates print what they did not prove.** A green gate beside an honest `NOT PROVEN`
   line is worth more than a green gate that implies more than it tested.

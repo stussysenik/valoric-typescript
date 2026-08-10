@@ -26,6 +26,35 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **Revisit if:** the Haxe workbench cannot meet the native/web benchmark against the
   Rust kernel, or a measured requirement proves a different production boundary.
 
+### T13b — Spec-first generation model + one-language thesis (the Lean-level standard)
+- **Date:** 2026-08-10
+- **Status:** `agreed` — user-promoted in session
+- **Decision:** Adopt the Lean model (de Moura, Peterman Pod 2026-08-10) as Valoric's
+  generation paradigm: **spec → synthesize → prove → maintain**. The IR is the
+  specification language; the gate is the proof checker; the pipeline is the
+  synthesizer; AI is the proof maintainer. Default generation strategy: the
+  inefficient/naive program *is* the spec — AI optimizes and proves equivalence.
+  Proofs over tests where a spec exists; tests guard the unformalizable residual.
+  Separately, adopt the **one-language thesis**: a builder's project is created in
+  one manageable language (Haxe) and that is enough — one spec, every target,
+  native-quality projections. Haxe is Valoric's Lean: GUI + workbench + IR output +
+  projection target. The quality bar is Ivan Zhao / Notion (outcome-based: the AI is
+  judged on the outcome, not the artifact) and Meta's native-mastery bar (native
+  fluency is the product, not web-wrapped quality). Greenfield and brownfield held
+  to the same bar.
+- **Why:** Lean proved one language can be spec language + proof assistant + real
+  language (500k lines at AWS). Valoric's IR→generate→gate pipeline is the same shape.
+  The podcast's mechanism-level takeaways (spec-first, AI proof maintenance,
+  dependent-type invariants, human-as-spec-author) map onto existing architecture
+  and sharpen it. The one-language thesis is the sell: "describe once, get a
+  provably-correct Haxe projection today, ship native everywhere tomorrow."
+- **Evidence:** `DOCS/READINGS.md` — peterman-pod entry (distilled 2026-08-10).
+- **Spec-impact:** `CLAUDE.md` §4, §5; `FACTORY.md` generation model; `VISION-LOCK.md`
+  one-language thesis; `DESIGN.md` outcome-based generation.
+- **Revisit if:** spec-first generation proves slower than prompt-to-code for the
+  target classes that matter, or the one-language thesis fails to produce native-
+  quality output on a required platform.
+
 ### T14 — Haxe-first cross-platform projection and layered learning
 - **Date:** 2026-08-09
 - **Status:** `agreed` — user-promoted in session

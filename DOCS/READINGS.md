@@ -787,3 +787,71 @@ reason so the founder's queue is re-readable, not re-derived.
   restarts ("let it crash"), and one lightweight process per game session.
   Queued, not yet built. The fault-tolerance lesson is the one the tree
   already answers with the log, not a supervisor (T1 note, T27 L5).
+
+---
+
+## The generation model: spec → synthesize → prove (feeds: golem, factory, emit)
+
+- **peterman-pod — "Creator of Lean" with Leonardo de Moura (Lean + Z3 creator)** —
+  `distilled 2026-08-10` — Ryan Peterman's pod (developing.dev, ex-Staff engineer
+  Instagram) interviewing Leonardo de Moura on how Lean + AI change software and
+  math. The load-bearing takeaway for Valoric: **Lean is "a programming language
+  where you can write code and also write proofs"** — and the model that makes it
+  industrial is specification-first generation with AI as proof maintainer.
+
+  Takeaways, each a mechanism, not a metaphor:
+
+  1. **Spec-first, then synthesize + prove.** You write what you want
+     mathematically (the spec); the AI synthesizes code *and* a proof that the
+     code meets the spec. "If you can express in math what you care about in your
+     program, you can verify using Lean." The IR is Valoric's spec language; the
+     gate is the proof checker; the pipeline is the synthesizer.
+  2. **Inefficient program as specification.** A naive implementation is itself a
+     correct spec. "Write a very 'this is what I want' in a very naive way. Ask
+     AI: generate the efficient version and prove equivalence to my inefficient
+     one." Kim Morrison translated zlib to Lean and proved compress→decompress
+     correctness in one week — "science fiction" six months prior.
+  3. **Proofs over tests.** Dijkstra: testing shows presence of bugs, never their
+     absence. A proof covers all cases. "With a well-written specification,
+     there's no point testing anymore." Tests remain for the unformalizable
+     (latency, feel, target gaps). AlphaProof's IMO silver and OpenAI's frontier
+     math both rely on Lean's machine-checkable proofs, not sampled tests.
+  4. **AI as proof maintainer.** The real cost of formal verification was never
+     writing the proof — it was *maintaining* proofs as code changes ("you don't
+     remember why anymore"). AI eliminates this: "I asked AI to rewrite these
+     proofs... it came up with the new proofs for me." Previously formal
+     verification took 10× the time of writing the program; "AI eliminates this
+     pain." Proof maintenance is the factory's job, automated.
+  5. **Proof checking = type checking.** The kernel that checks proofs is small
+     and trustable (~5,000 lines). Valoric's equivalent: the Rust fold + gate
+     scripts are the small deterministic trust base; everything above is
+     regenerable.
+  6. **Human = spec author.** "People love to write prototypes. Transforming it
+     into a product is never fun." The factory owns the transformation; the human
+     owns the intent. People define *what*; AI implements + proves. Formalizing
+     also forces understanding: "Anybody that formalizes something understands the
+     subject way better after."
+  7. **Dependent types as invariants.** A type may depend on a *value* (a field
+     whose type is a proof that `index < len`). Illegal states unrepresentable by
+     construction. With AI, "the AI can synthesize the proofs for you." This is
+     constructive data modeling made machine-checkable — the reason de Moura chose
+     dependent type theory over higher-order logic ("I would never attract serious
+     mathematicians with HOL").
+  8. **Lean as a real programming language.** Half a million lines of Lean power
+     an AWS AI compiler; proofs are "a bonus." So Haxe is Valoric's Lean: a real
+     language that is simultaneously the GUI, the workbench, the IR output, and a
+     projection target — not a toy that only proves things.
+  9. **Extensibility without asking.** Users build extensions (Lean Verbose, Veil,
+     visualizations) without consulting the core team. Generated applications
+     must be similarly extensible at the projection boundary.
+  10. **People skills are load-bearing.** De Moura's advice to his younger self:
+      "work on your people skills because it helps a lot" — even for the most
+      technical work. The factory's scholar/teacher/student roles exist to
+      prevent exactly the isolation that technical depth encourages.
+
+  Spec-impact: `CLAUDE.md` §4 (spec-first generation, the Lean model) and §5
+  (proofs over tests); `FACTORY.md` (the generation model: spec → synthesize →
+  prove → maintain); `VISION-LOCK.md` (the one-language thesis, Haxe-as-Lean);
+  `DESIGN.md` (outcome-based generation, the Ivan Zhao bar). The inefficient-
+  program-as-spec pattern is the default generation strategy: naive spec → AI
+  optimizes + proves equivalence.

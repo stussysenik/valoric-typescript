@@ -23,6 +23,9 @@ acceptance gate.
   typography, accessibility, cross-platform wireframe, and native/web surface composition
   are one Haxe surface. Haxe is also the first projection emitted for every generated
   application, so the workbench can explain a style before a target runtime is selected.
+  **Haxe is also an IR output** — every generated application carries a Haxe-readable
+  projection (the "Haxe IR"), so a project can be authored, read, and reasoned about
+  entirely in Haxe before any target runtime is chosen.
 - **Rust owns the durable kernel.** Canonical bytes, fold, validation, replay, merge,
   persistence, and WASM/native performance boundaries live here.
 - **TypeScript owns replaceable adapters.** Browser integration, generated-runtime
@@ -33,6 +36,35 @@ acceptance gate.
   wireframe. Each application carries a Haxe-readable projection or a named refusal.
 - **The append-only document is the source of truth.** GUI, CLI, agent, native host,
   browser host, and generated output consume projections of the same folded state.
+
+### The one-language thesis (the Lean-level standard)
+
+The sell, stated so it can be falsified: **a builder's project is created in one
+manageable language, and that is enough.** One spec, one set of proofs, native-quality
+projections to every target — and the builder never rewrites the document to change
+platforms. This is the "Lean-level standard" for cross-platform: Lean proved that a
+single language can be a specification language, a proof assistant, *and* a real
+programming language (half a million lines of Lean power an AWS AI compiler; de Moura,
+Peterman Pod 2026-08-10). Haxe is Valoric's Lean for application generation — one
+language that is the GUI, the workbench, the IR output, *and* a projection target.
+
+- **One spec, every target.** The IR is target-agnostic by law. React, Flutter, Svelte,
+  Vue, Swift, Kotlin, C/C++, and future targets are replaceable output variables after
+  the cross-platform wireframe. Switching one never rewrites the document or discards
+  the Haxe understanding of it.
+- **Native quality, not web-wrapped quality.** Meta's iOS apps are good because they are
+  built with the platform's native language (Objective-C/Swift) — native fluency is the
+  product. Valoric matches that bar by compiling Haxe to native-quality output per
+  platform, not by wrapping a web view and calling it cross-platform. The projection
+  boundary is where platform-native fidelity lives; the spec stays clean.
+- **The pitch to a builder:** "Describe your app once. Get a Haxe-readable, provably
+  correct projection you can read and audit today, and ship native builds for every
+  platform tomorrow — without rewriting the spec." Greenfield or brownfield, the entry
+  is the same spec, the proofs are the same gates, the face is held to the same bar.
+- **Compliance and systems targets.** Because the IR is a real language projection,
+  emitting to C/C++, Swift, or Kotlin is a projection decision, not a rewrite. Safety-
+  critical and systems targets (the Lean use case — "prove the array access is always
+  in bounds") are first-class, not afterthoughts.
 
 ### Learning placement
 
