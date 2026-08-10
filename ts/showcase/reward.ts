@@ -95,11 +95,12 @@ function passesQualityGate(state: State, t: Thresholds): boolean {
 export async function measureShowcaseReward(
   proposeFn: ProposeFn = propose,
   thresholds: Thresholds = loadThresholds(),
+  prompts: readonly string[] = SHOWCASE_FROZEN_PROMPTS,
 ): Promise<ShowcaseReward> {
   await initWasm();
 
   // Leg 1 — rejection rate over the showcase frozen prompt set.
-  const rate = await measureRate(proposeFn, validateOpAgainstState, {}, SHOWCASE_FROZEN_PROMPTS);
+  const rate = await measureRate(proposeFn, validateOpAgainstState, {}, prompts);
 
   // Leg 2 — depth/component-count gate over the *accepted* proposals.
   // Re-propose the non-refused prompts (deterministic: same keyless tape) and
@@ -108,7 +109,7 @@ export async function measureShowcaseReward(
   let qualityFailed = 0;
   /* eslint-disable no-await-in-loop — sequential by design: the measurement
      order is the frozen prompt order, and determinism is the point. */
-  for (const prompt of SHOWCASE_FROZEN_PROMPTS) {
+  for (const prompt of prompts) {
     if (refusedPrompts.has(prompt)) continue;
     const op = await proposeFn(prompt, {});
     const state = applyFwd({}, op.fwd);

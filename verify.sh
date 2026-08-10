@@ -358,6 +358,22 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # GS-6 leg (generative-showcase two-run comparison, the dogfood rollout /
+  # SR-7.3): two showcase runs against *different* briefs, both journaled; the
+  # two records' acceptance printed as a per-model acceptance signal. The
+  # smallest measurement of "does the generation compound". Fully offline-
+  # deterministic (VALORIC_MOCK=1 -> keyless showcase tape). Exits 0: the gate
+  # is the mechanical comparison; the verdict is user-owned (Face Law §9).
+  if run 'GS-6 leg (two-run comparison: acceptance per model)' node --experimental-strip-types --test tests/showcase/compare-runs.test.ts; then
+    if compare_out=$(bash apps/showcase/compare-runs.sh 2>/dev/null | grep -E '^\s+model='); then
+      printf '  PROVED: GS-6 — two-run acceptance baseline (generative-showcase):\n'
+      printf '%s\n' "$compare_out"
+    else
+      ts_ok=0
+    fi
+  else
+    ts_ok=0
+  fi
   # venue 15 (build lane, the wave): the commerce storefront. apps/rung-15/
   # leg.sh — the storefront document folds grammar-valid, the emitted site is
   # deterministic and renders the folded state (no shadow catalog, motion is

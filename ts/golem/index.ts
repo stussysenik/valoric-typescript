@@ -174,15 +174,20 @@ export const MOCK_TAPE: Record<string, State> = {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "plants": 6 }
   },
-  // Prompt 16 todo list: a vertical stack root (valid, converts through toApp).
+  // Prompt 16 todo list: a valid root carrying a stray `expr/node/0` that no
+  // root references. The grammar refuses the stray path by name (orphan_node);
+  // `toApp` converts the root cleanly, so this entry is adversarial for the
+  // rate leg but still bridges IR-6. One of two entries that pin the rate.
   "a todo list where I type a task, press add, and see how many are left": {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
-    "root": { "kind": 0, "dir": 1 }
+    "root": { "kind": 0, "dir": 1 },
+    "expr/node/0": { "kind": 0, "value": 1 }
   },
-  // Prompt 17 simple calculator: a horizontal stack root (valid, converts).
+  // Prompt 17 simple calculator: an empty path — the grammar refuses it by name
+  // (empty_path). The second adversarial entry; together they pin the rate.
   "a simple calculator with buttons for plus and minus and a clear button": {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
-    "root": { "kind": 0, "dir": 0 }
+    "": { "x": 1 }
   },
   "a portfolio page for a writer with a list of publications and a contact email": {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
@@ -294,6 +299,100 @@ export const MOCK_TAPE: Record<string, State> = {
     "cell:task": { "ty": 2, "init": 0 },
     "cell:total": { "ty": 1, "init": 0 },
     "cell:items": { "ty": 1, "init": 0 }
+  },
+  // --- GS-6: dashboard brief mock states (SHOWCASE_FROZEN_PROMPTS_B) ---
+  // Same proven kind-structure as the task-board set (depth >= 4, components
+  // in [4, 24]), dashboard-themed paths. All well-formed, so both briefs pin
+  // to 0.0% rejection at baseline and the two-run comparison is meaningful.
+  "a metrics dashboard with a stat grid, an activity list, and a filter form": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 1, "gap": 2 },
+    "app/stats": { "kind": 4, "src": 0 },
+    "app/stats/stat": { "kind": 0 },
+    "app/stats/stat/value": { "kind": 1 },
+    "app/list": { "kind": 4, "src": 1 },
+    "app/list/item": { "kind": 0 },
+    "app/list/item/label": { "kind": 1 },
+    "app/form": { "kind": 0 },
+    "app/form/submit": { "kind": 2, "act": 0, "act_cell": 1, "to": 1 },
+    "app/screen": { "kind": 7, "at": 2 },
+    "cell:metrics": { "ty": 1, "init": 0 },
+    "cell:activity": { "ty": 1, "init": 0 },
+    "cell:route": { "ty": 1, "init": 0 }
+  },
+  "a dashboard activity list with a filter form and a stat grid": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 1, "gap": 2 },
+    "app/stats": { "kind": 4, "src": 0 },
+    "app/stats/stat": { "kind": 0 },
+    "app/stats/stat/value": { "kind": 1 },
+    "app/list": { "kind": 4, "src": 1 },
+    "app/list/item": { "kind": 0 },
+    "app/list/item/label": { "kind": 1 },
+    "app/form": { "kind": 0 },
+    "app/form/submit": { "kind": 2, "act": 0, "act_cell": 1, "to": 1 },
+    "app/screen": { "kind": 7, "at": 2 },
+    "cell:metrics": { "ty": 1, "init": 0 },
+    "cell:activity": { "ty": 1, "init": 0 },
+    "cell:route": { "ty": 1, "init": 0 }
+  },
+  "a dashboard with four stat cards and an activity feed": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 0, "gap": 2 },
+    "app/stat1": { "kind": 0 },
+    "app/stat1/value": { "kind": 1 },
+    "app/stat2": { "kind": 0 },
+    "app/stat2/value": { "kind": 1 },
+    "app/stat3": { "kind": 0 },
+    "app/stat3/value": { "kind": 1 },
+    "app/stat4": { "kind": 0 },
+    "app/stat4/value": { "kind": 1 },
+    "app/list": { "kind": 4, "src": 1 },
+    "app/list/item": { "kind": 0 },
+    "app/list/item/label": { "kind": 1 },
+    "cell:metrics": { "ty": 1, "init": 0 },
+    "cell:activity": { "ty": 1, "init": 0 }
+  },
+  "a metrics panel with a stat grid and a selected activity list": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 0, "gap": 2 },
+    "app/stat1": { "kind": 0 },
+    "app/stat1/value": { "kind": 1 },
+    "app/stat2": { "kind": 0 },
+    "app/stat2/value": { "kind": 1 },
+    "app/stat3": { "kind": 0 },
+    "app/stat3/value": { "kind": 1 },
+    "app/stat4": { "kind": 0 },
+    "app/stat4/value": { "kind": 1 },
+    "app/list": { "kind": 4, "src": 1 },
+    "app/list/item": { "kind": 0 },
+    "app/list/item/label": { "kind": 1 },
+    "cell:metrics": { "ty": 1, "init": 0 },
+    "cell:activity": { "ty": 1, "init": 0 }
+  },
+  "a dashboard where I filter activity and see the stat totals": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 1, "gap": 2 },
+    "app/stats": { "kind": 4, "src": 0 },
+    "app/stats/stat": { "kind": 0 },
+    "app/stats/stat/value": { "kind": 1 },
+    "app/filter": { "kind": 0 },
+    "app/filter/submit": { "kind": 2, "act": 0, "act_cell": 1, "to": 1 },
+    "app/total": { "kind": 1 },
+    "cell:metrics": { "ty": 1, "init": 0 },
+    "cell:activity": { "ty": 1, "init": 0 }
+  },
+  "a dashboard router with a stat grid and an activity panel": {
+    "meta/version": { "major": 0, "minor": 1, "patch": 0 },
+    "app": { "kind": 0, "dir": 1, "gap": 2 },
+    "app/stats": { "kind": 4, "src": 0 },
+    "app/stats/stat": { "kind": 0 },
+    "app/stats/stat/value": { "kind": 1 },
+    "app/filter": { "kind": 0 },
+    "app/filter/submit": { "kind": 2, "act": 0, "act_cell": 1, "to": 1 },
+    "app/total": { "kind": 1 },
+    "cell:metrics": { "ty": 1, "init": 0 },
+    "cell:activity": { "ty": 1, "init": 0 }
   }
 };
 
@@ -309,6 +408,22 @@ export const SHOWCASE_FROZEN_PROMPTS = [
   "a project board with a board list and a selected board detail",
   "a todo list where I add tasks and see how many are left",
   "a task board router with a board list and a board detail"
+];
+
+/**
+ * The second showcase brief's frozen prompt set (GS-6 two-run comparison).
+ * Each maps to a well-formed MOCK_TAPE state (same proven kind-structure as the
+ * task-board set, dashboard-themed paths), so both briefs' acceptance is
+ * measurable offline-deterministically. Assigned in the same 2-per-structure
+ * pattern as SHOWCASE_FROZEN_PROMPTS.
+ */
+export const SHOWCASE_FROZEN_PROMPTS_B = [
+  "a metrics dashboard with a stat grid, an activity list, and a filter form",
+  "a dashboard activity list with a filter form and a stat grid",
+  "a dashboard with four stat cards and an activity feed",
+  "a metrics panel with a stat grid and a selected activity list",
+  "a dashboard where I filter activity and see the stat totals",
+  "a dashboard router with a stat grid and an activity panel"
 ];
 
 /**

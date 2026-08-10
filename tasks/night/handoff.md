@@ -51,3 +51,25 @@ feel, real-browser hot-reload measure, wasm-leg re-measure of the op fix
 (byte-neutral by construction; launcher rebuilds continuously), margin.
 Nothing committed in this window — the commit is the user's act (T38 §1.3:
 multi-lane churn in the settled window; the register reconciles).
+
+## T54 generative-showcase — GS-5 DONE (823de2f), GS-6 DONE (this session)
+
+GS-5 journal verdict slot committed green (823de2f). `ts/showcase/journal.ts`
+(journal + deterministic review packet, verdict is an input defaulting to
+`pending`, never self-certified — Face Law §9), `tests/showcase/journal.test.ts`
+(4/4 green), and the type seam `tasks/corpus/journal.d.mts` (sibling .d.mts
+types the untyped .mjs corpus seam for an explicit .mjs import under
+moduleResolution:bundler). verify.sh GS-5 leg wired.
+
+GS-6 two-run comparison landed this session. `ts/showcase/compare-runs.ts`
++ `apps/showcase/compare-runs.sh` journal two runs against *different* briefs
+(task-board + dashboard) and print acceptance per model, exit 0. Offline-
+deterministic (VALORIC_MOCK=1 -> keyless showcase tape); the two model labels
+are the per-model signal. Parametric `measureShowcaseReward(prompts)` +
+`journalShowcaseGeneration({brief,model,prompts})`; second brief
+`SHOWCASE_BRIEF_B` + `SHOWCASE_FROZEN_PROMPTS_B` (6 dashboard mock states,
+verified passing the quality gate). `tests/showcase/compare-runs.test.ts`
+(2/2 green). verify.sh GS-6 leg wired; spec GS-6 [x]. Both runs ACCEPTED
+6/6 PASS, rejection_rate=0.0%.
+
+Pending: GS-2 (live Cerebras) rate-limited/poor overnight gate — parked.

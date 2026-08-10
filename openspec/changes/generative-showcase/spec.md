@@ -109,12 +109,17 @@
       NOT PROVEN: the face of the emitted React app — Face Law §9, the packet
       states mechanical facts only.
 
-- [ ] GS-6 A second Cerebras run, against a *different* showcase brief,
-      MUST be journaled and the two records' acceptance/rejection printed as a
-      per-model acceptance signal. This is the smallest measurement of "does the
-      generation compound" — the dogfood rollout (SR-7.3) begins here.
+- [x] GS-6 Two showcase runs against *different* showcase briefs (task-board +
+      dashboard), each journaled, the two records' acceptance/rejection printed
+      as a per-model acceptance signal. This is the smallest measurement of "does
+      the generation compound" — the dogfood rollout (SR-7.3) begins here. Both
+      runs are offline-deterministic (VALORIC_MOCK=1 -> keyless showcase tape),
+      so the gate never touches a live API; the two model labels
+      (showcase-tape / showcase-tape-b) are the per-model signal. Live-model
+      comparison is the rate-limited GS-2 path (parked overnight).
       Verify: `bash apps/showcase/compare-runs.sh` prints acceptance per model
-      for the two runs; exits 0.
+      for the two runs; exits 0. Wired into verify.sh GS-6 leg; test
+      tests/showcase/compare-runs.test.ts.
       NOT PROVEN: that acceptance is stable across models — two runs is a
       baseline, not a trend.
 

@@ -46,6 +46,26 @@ export const SHOWCASE_BRIEF: ShowcaseBrief = {
   budget: { maxEvents: 64, maxComponents: 24 },
 };
 
+/** The second showcase brief (GS-6): a metrics dashboard. A different archetype
+ * to the task-board baseline so the two-run comparison measures acceptance
+ * across briefs. Exercises a stat grid (NEach), a list (NEach), a filter
+ * form (NInput+NButton), and a router (NScreen). */
+export const SHOWCASE_BRIEF_B: ShowcaseBrief = {
+  archetype: 'dashboard',
+  derivation: { kind: 'blank', source: 'generative-showcase GS-6' },
+  description:
+    'a metrics dashboard with a stat grid, a selected panel’s activity list, and a filter form; dark theme, responsive at 320/768/1440',
+  design: { theme: 'dark', responsive: [320, 768, 1440] },
+  sections: [
+    { name: 'stat-grid', features: ['NStack', 'NEach', 'NText'] },
+    { name: 'activity-list', features: ['NStack', 'NEach', 'NText'] },
+    { name: 'filter-form', features: ['NInput', 'NButton', 'NStack'] },
+    { name: 'router', features: ['NScreen'] },
+  ],
+  refusals: ['projection_unsupported', 'projection_unknown_kind'],
+  budget: { maxEvents: 64, maxComponents: 24 },
+};
+
 /** Returns a BriefRefusal on rejection, or null when the brief is valid.
  * Pure: callers get a value they can assert against, never a thrown error. */
 export function validateBrief(brief: ShowcaseBrief): BriefRefusal | null {

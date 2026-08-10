@@ -13,6 +13,8 @@
 import { journalGeneration } from '../../tasks/corpus/journal.mjs';
 import { measureShowcaseReward, formatReward } from './reward.ts';
 import { SHOWCASE_BRIEF } from '../golem/brief.ts';
+import type { ShowcaseBrief } from '../golem/brief.ts';
+import { SHOWCASE_FROZEN_PROMPTS } from '../golem/index.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ShowcaseReward } from './reward.ts';
@@ -46,6 +48,13 @@ export interface JournalInputs {
   /** Journal to the corpus (durable memory). Defaults to false so the verify
    *  gate runs repeatably without churning the corpus. */
   readonly journalToCorpus?: boolean | undefined;
+  /** Showcase brief to generate. Defaults to the task-board baseline. */
+  readonly brief?: ShowcaseBrief | undefined;
+  /** Model label recorded on the corpus record. Defaults to the showcase tape. */
+  readonly model?: string | undefined;
+  /** Frozen prompt set for the GS-4 mechanical reward. Defaults to the
+   *  task-board set; a second brief passes its own for the GS-6 comparison. */
+  readonly prompts?: readonly string[] | undefined;
 }
 
 export interface JournalResult {
@@ -57,8 +66,8 @@ export interface JournalResult {
 
 /** The refusal set actually applied — drawn from the brief, named for the
  *  corpus so the lessons delta can rank them. */
-function briefRefusals(): readonly { rule: string; path: string }[] {
-  return SHOWCASE_BRIEF.refusals.map((rule) => ({ rule, path: 'brief' }));
+function briefRefusals(brief: ShowcaseBrief): readonly { rule: string; path: string }[] {
+  return brief.refusals.map((rule) => ({ rule, path: 'brief' }));
 }
 
 /**
@@ -76,18 +85,21 @@ export async function journalShowcaseGeneration(
     corpusDir = join(process.cwd(), 'tasks', 'corpus'),
     packetDir = join(process.cwd(), 'apps', 'showcase', 'review-packet'),
     journalToCorpus = false,
+    brief = SHOWCASE_BRIEF,
+    model = 'showcase-tape',
+    prompts = SHOWCASE_FROZEN_PROMPTS,
   } = inputs ?? {};
 
-  const reward: ShowcaseReward = await measureShowcaseReward();
+  const reward: ShowcaseReward = await measureShowcaseReward(undefined, undefined, prompts);
   const gateResult: 'pass' | 'fail' = reward.ratePct <= 10.0 && reward.qualityFailed === 0 ? 'pass' : 'fail';
 
   const record: ShowcaseGenerationRecord = {
     kind: 'generation',
-    briefId: SHOWCASE_BRIEF.archetype,
-    archetype: SHOWCASE_BRIEF.archetype,
-    model: 'showcase-tape',
+    briefId: brief.archetype,
+    archetype: brief.archetype,
+    model,
     gateResult,
-    refusals: briefRefusals(),
+    refusals: briefRefusals(brief),
     mechanical: {
       rewardLine: formatReward(reward),
       total: reward.total,
