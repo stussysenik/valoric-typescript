@@ -536,3 +536,9 @@ after the writer settles (probe SETTLED) to confirm terminal PASS.
   ts/treatments/responsive.ts (pure responsiveLayout(width)) + test,
   5/5 green. 1.5b served review packet deferred — Face Law NOT PROVEN.
   treatment-workbench now mechanically complete: 1.1-1.5a all green.
+- DOCS/SCHEDULE.md de-staled and committed (e605cb1): D1 mvp, D2 persist,
+  D3 golem rate, D4 rung-06, D5 rung-08 verified GREEN this session; all
+  "Fix X" claims collapsed. Workspace mechanical gate green (2f79e30).
+  treatment-workbench mechanically complete (de3c286). D6 cumulative
+  re-measure on a gate-settled tree is now the active work. Disk was full
+  (ENOSPC) - freed 2.7GiB by cleaning ~/.npm/_cacache.
