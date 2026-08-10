@@ -720,8 +720,8 @@ test('React emitter: deterministic source files and no interpreter terms', () =>
 test('React emitter: nested children import from the correct relative file path', () => {
   const state = foldEvents([
     JSON.stringify({ seq: 0, t: 1000, w: 'import', kind: 'mark_open', payload: { path: 'react/root', fields: {} } }),
-    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'react/root', fields: { tag: 3, x: 0, y: 0 } } }),
-    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'react/root/0', fields: { tag: 1, x: 1, y: 1 } } }),
+    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'react/root', fields: { tag: 0, x: 0, y: 0 } } }),
+    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'react/root/0', fields: { tag: 0, x: 1, y: 1 } } }),
     JSON.stringify({ seq: 3, t: 1003, w: 'import', kind: 'set', payload: { path: 'react/root/0/0', fields: { tag: 2, x: 2, y: 2 } } }),
     JSON.stringify({ seq: 4, t: 1004, w: 'import', kind: 'mark_close', payload: { path: 'react/root', fields: {} } }),
   ].join('\n') + '\n');
@@ -802,8 +802,8 @@ test('Flutter emitter: deterministic source files and no interpreter terms', () 
 test('Flutter emitter: nested children import from the correct relative file path', () => {
   const state = foldEvents([
     JSON.stringify({ seq: 0, t: 1000, w: 'import', kind: 'mark_open', payload: { path: 'flutter/root', fields: {} } }),
-    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'flutter/root', fields: { tag: 3, x: 0, y: 0 } } }),
-    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'flutter/root/0', fields: { tag: 1, x: 1, y: 1 } } }),
+    JSON.stringify({ seq: 1, t: 1001, w: 'import', kind: 'set', payload: { path: 'flutter/root', fields: { tag: 0, x: 0, y: 0 } } }),
+    JSON.stringify({ seq: 2, t: 1002, w: 'import', kind: 'set', payload: { path: 'flutter/root/0', fields: { tag: 0, x: 1, y: 1 } } }),
     JSON.stringify({ seq: 3, t: 1003, w: 'import', kind: 'set', payload: { path: 'flutter/root/0/0', fields: { tag: 2, x: 2, y: 2 } } }),
     JSON.stringify({ seq: 4, t: 1004, w: 'import', kind: 'mark_close', payload: { path: 'flutter/root', fields: {} } }),
   ].join('\n') + '\n');

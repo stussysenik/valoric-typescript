@@ -262,6 +262,15 @@ export function toApp(state: State): App | RefusalError {
     const text = contentAt(content, path);
 
     let kindName: KindName;
+    // `kind` is the canonical IR field; `tag` is the runtime fold's alias (the
+    // WASM fold and the importer both emit `tag`). Decode in strict precedence:
+    // `kind` first (authoritative when present), then content-inference, then the
+    // `act` button signal, then `tag` as a last resort, then NStack. Tag CANNOT
+    // precede content-inference: a text leaf imports as a div (tag 0) whose text
+    // rides a separate `content:` path, and the emitter only emits text inline
+    // from an NText — so `tag: 0` + content must still collapse to NText or the
+    // text is dropped (svelte/vue text-leaf regression). Tag only fires when no
+    // other signal does, which is exactly the rung-06 leaf (tag 1, no content).
     if (typeof fields['kind'] === 'number') {
       const name = KIND_CODES[fields['kind']];
       if (name === undefined) return refusal('projection_unknown_kind', path);
@@ -270,6 +279,10 @@ export function toApp(state: State): App | RefusalError {
       kindName = 'NText';
     } else if (fields['act'] !== undefined) {
       kindName = 'NButton';
+    } else if (typeof fields['tag'] === 'number') {
+      const name = KIND_CODES[fields['tag']];
+      if (name === undefined) return refusal('projection_unknown_kind', path);
+      kindName = name;
     } else {
       kindName = 'NStack';
     }
@@ -302,7 +315,11 @@ export function toApp(state: State): App | RefusalError {
         k = { tag: 'NText', content: text ?? '' };
         break;
       case 'NButton': {
-        const actCode = ACT_CODES[fields['act'] ?? -1];
+        // Default to 0 ('set') like every other code field (dir/gap/cols/cell all
+        // default to a valid value). The importer writes `tag: 2` for a button
+        // but no `act`, so an absent action must not refuse — it becomes a plain
+        // set-button. An explicit out-of-range act (e.g. 7) still refuses below.
+        const actCode = ACT_CODES[fields['act'] ?? 0];
         if (actCode === undefined) return refusal('projection:unknown_code', `${path} act:${fields['act']}`);
         const cellRef = cellId(fields['act_cell'] ?? 0);
         const act: ActionData =

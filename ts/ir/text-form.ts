@@ -98,14 +98,17 @@ function parseAct(p: Parser, s: string): ActionData {
 }
 
 /** Parse a node's declaration (its header line already consumed into p.declLine)
- * and all descendants; returns the Node. Does NOT advance p.i itself. */
-function parseNode(p: Parser, decl: string, parentIndent: number): Node {
+ * and all descendants; returns the Node. Does NOT advance p.i itself.
+ * `id` is minted by the caller from the parent's id + this child's position
+ * (root = `root`, kid n of parent P = `P/n`). Node ids ARE hierarchical paths:
+ * `toApp`, `renderState`, and the bridge discover children via the `${path}/`
+ * prefix, so ids must mirror the tree, not the source line. */
+function parseNode(p: Parser, decl: string, parentIndent: number, id: string): Node {
   const m = decl.match(/^(\w+)\((.*)\)$/s);
   if (!m) bail(p, `invalid node declaration "${decl}"`);
   const tag = m[1]!;
   const args = m[2]!;
-  const kids = collectKids(p, parentIndent);
-  const id = `node:${p.declLine + 1}`;
+  const kids = collectKids(p, parentIndent, id);
   let k: ChildEntry['k'];
   const a = splitArgs(args);
   switch (tag) {
@@ -148,8 +151,9 @@ function parseNode(p: Parser, decl: string, parentIndent: number): Node {
 }
 
 /** Consume every line indented under parentIndent as a child node. Each child
- * header is recorded into p.declLine before parseNode sees it. */
-function collectKids(p: Parser, parentIndent: number): ChildEntry[] {
+ * header is recorded into p.declLine before parseNode sees it. Child n of parent
+ * `parentId` gets id `${parentId}/n` so the id mirrors the tree. */
+function collectKids(p: Parser, parentIndent: number, parentId: string): ChildEntry[] {
   const kids: ChildEntry[] = [];
   let n = 0;
   while (p.i < p.lines.length) {
@@ -161,7 +165,7 @@ function collectKids(p: Parser, parentIndent: number): ChildEntry[] {
     const decl = t.replace(/^\s*[\w./-]+\s*=\s*/, '');
     p.declLine = p.i;
     p.i++;
-    const node = parseNode(p, decl, indent);
+    const node = parseNode(p, decl, indent, `${parentId}/${n}`);
     kids.push({ id: node.id, pos: `a${n}`, k: node.k, style: node.style, role: node.role });
     n++;
   }
@@ -205,7 +209,7 @@ function parseApp(p: Parser): App {
       if (eqIdx < 0) bail(p, `unknown declaration "${head}"`);
       const decl = t.slice(eqIdx + 1).trim();
       p.i++;
-      root = parseNode(p, decl, indent);
+      root = parseNode(p, decl, indent, 'root');
       continue; // parseNode already consumed the root and all descendants
     }
     p.i++;

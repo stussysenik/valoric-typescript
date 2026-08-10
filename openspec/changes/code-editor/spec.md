@@ -66,14 +66,27 @@
       rail — that is the `representation-workbench` projection, not the editor
       seam; the trace is satisfied either way.
 
-- [ ] CE-3 Every editor change MUST dispatch a typed command through the shared
+- [x] CE-3 Every editor change MUST dispatch a typed command through the shared
       command seam (`commands.ts`) and land as a document event — the same path
       a canvas gesture takes. The editor MUST NOT mutate an `App` in place and
       MUST NOT hold its own document copy (`edit_not_document_event`).
-      Verify: `node tests/editor/same-event.test.ts` — performs insert/remove/
-      prop-set in the editor and the equivalent gesture on the canvas; asserts
-      the resulting event logs fold to equal state. Red-first: the test is red
-      before the shared-seam wiring lands.
+      Verify: `node --experimental-strip-types --test
+      tests/editor/same-event.test.ts` — performs insert/remove/prop-set in the
+      editor and the equivalent gesture on the canvas; asserts the resulting
+      event logs fold to equal state. The editor's commit is a DOCUMENT EVENT on
+      the shared `journalOp` seam (mark_open/set/mark_close), not a private `App`
+      mutation: the inserted/removed/changed node path is present in the folded
+      log, the editor and canvas logs of the same `App` fold to one state, a
+      prop-set in the editor produces the same delta as the canvas gesture, an
+      add-then-remove reconstructs the original through the one shared fold, and
+      only the three canvas-gesture event kinds ever reach the log. A refused
+      parse never commits (invalid work is refused, never journaled).
+      GREEN (7/7). `pnpm check` clean. Red-first held: the test was red before
+      the App→ops bridge landed and before the parser emitted hierarchical path
+      ids (the id scheme is the parent/child discovery convention `toApp`,
+      `renderState`, and the bridge all share — flat `node:N` ids broke it).
+      NOT PROVEN: that a human perceives the editor and canvas as one surface —
+      taste and face are the user's.
 
 - [ ] CE-4 The editor MUST parse on every change and render diagnostics from the
       refusal: inline, at the offending line, with the rule name. A parse

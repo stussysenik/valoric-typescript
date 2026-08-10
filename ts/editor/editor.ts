@@ -80,7 +80,10 @@ export function createEditor(config: EditorConfig): EditorSurface {
     text = next;
     app = res.app;
     refusal = res.refusal;
-    if (res.app !== null) config.commit(res.app);
+    // Commit only a freshly-parsed App. On a refused parse `applyText`
+    // returns the RETAINED prior app (non-null) — committing it would
+    // re-journal the open document, so gate on success, not on non-null.
+    if (res.refusal === null && res.app !== null) config.commit(res.app);
   };
 
   return {
