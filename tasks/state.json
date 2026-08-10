@@ -10,10 +10,10 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
-  "phase": "2026-08-10 (artisan): SCHEDULE WRITTEN — DOCS/SCHEDULE.md is the canonical day-by-day plan. Cumulative gate RED: rung-06 (multi-surface round trip) + workspace persist seam still FAIL; mvp aspect law (D1) + golem rate (D3) confirmed GREEN this session (the golem adversarial entries already match committed HEAD 861aade — the working tree had been locally reverted to the valid-only form that made those legs fail; restoring HEAD's form cleared them). Phase 0 gate repair is the blocker — nothing ships until verify.sh is green.",
+  "phase": "2026-08-10 (artisan): SCHEDULE WRITTEN — DOCS/SCHEDULE.md is the canonical day-by-day plan. Cumulative gate RED: rung-06 (multi-surface round trip) still FAIL; mvp aspect law (D1), golem rate (D3), workspace persist seam (D2, green 334e55e) confirmed GREEN this session. Phase 0 gate repair is the blocker — nothing ships until verify.sh is green.",
   "schedule": "DOCS/SCHEDULE.md",
   "next": [
-    "PHASE 0 GATE REPAIR (blocker — nothing ships until verify.sh exits 0): D2 workspace persist seam (ts/workspace/test-persist-seam.ts — the shell's persist() seam + rule: 'persist_failed' not yet written in shell.ts), D4 rung-06 multi-surface round trip (apps/rung-06/test.ts — leaf re-import + refusal), D5 rung-08, D6 cumulative re-measure on a gate-settled tree. (D1 mvp + D3 golem rate already green — do not re-do.)",
+    "PHASE 0 GATE REPAIR (blocker — nothing ships until verify.sh exits 0): D4 rung-06 multi-surface round trip (apps/rung-06/test.ts — leaf re-import + refusal), D5 rung-08, D6 cumulative re-measure on a gate-settled tree. (D1 mvp + D3 golem rate already green — do not re-do. D2 workspace persist seam GREEN 334e55e — the seam was already correct in shell.ts:3610; only the test asserted a single-quoted form that never existed. NOT a cascade: the hot-reload gate + mechanical gate are red on a projection:unknown_code refusal in toApp.ts, a failure class unrelated to persist; the three-verb leg is green 32/32.)",
     "PHASE 1 mechanical remainder per schedule D7–D20: tick the unchecked tasks.md boxes, one bounded work order + gate + commit per day.",
     "PHASE 2 (D21–D26): generative-showcase T54 + code-editor T55 — generate tasks.md from specs first.",
     "PHASE 3 user gates (Face Law 9): rung-04 first patient, model-contract 7.1, LAUNCH-01.",

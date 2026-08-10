@@ -23,15 +23,17 @@ the only thing that matters until it is done.
 | Day | Work | Gate | Leg |
 |---|---|---|---|
 | **D1** | Fix **mvp aspect law** — `ts/test-mvp.ts:230`: empty-path mock must be refused by the grammar (`actual: false, expected: true`). | `node --experimental-strip-types --test ts/test-mvp.ts` exit 0 | mvp: projects + aspect law |
-| **D2** | Fix **workspace persist seam** — `ts/workspace/test-*.ts` persist leg (`actual: false`). Likely cascades into the workspace-shell and three-verb legs. | workspace suite exit 0 | Workspace test (persist seam) |
+| **D2** | ~~Fix **workspace persist seam**~~ — **GREEN (334e55e)**. The seam was already correct in `shell.ts:3610`; only the test asserted a single-quoted form that never existed. Did **not** cascade: hot-reload gate + mechanical gate are red on a `projection:unknown_code` refusal in `toApp.ts` (unrelated class); three-verb leg is green 32/32. | workspace suite exit 0 | Workspace test (persist seam) |
 | **D3** | Fix **golem rate counting law** — `ts/test-gl-rate.ts:75` (`0 !== 2`). | `node --experimental-strip-types --test ts/test-gl-rate.ts` exit 0 | golem rate suite |
 | **D4** | Fix **rung-06 multi-surface round trip** — `apps/rung-06/test.ts:151` (`actual: undefined`, expected fields). | rung-06 test exit 0 | rung 06 leg |
 | **D5** | Fix **rung-08 app-local suite + leg** — `apps/rung-08/test.ts:66` (`true !== false`) and the contract-test leg. | rung-08 test + `apps/rung-08/leg.sh` exit 0 | rung 08 legs |
 | **D6** | **Cumulative re-measure.** Re-run `./verify.sh` on a gate-settled tree (§16). All 6 legs green, no new regressions. | `./verify.sh` exit 0 | ALL |
 
-**D1–D5 order note.** The workspace-persist fix (D2) is sequenced early because the
-workspace-shell and three-verb legs cascade from it — fixing it may clear >1 leg at
-once. If a day's fix lands and clears others, collapse the schedule forward; do not
+**D1–D5 order note.** D2 (workspace persist) landed 334e55e and did **not**
+cascade — the remaining red workspace legs (hot-reload gate, mechanical gate)
+fail on a `projection:unknown_code` refusal in `toApp.ts`, a class the persist
+fix does not touch. Collapse applied: the schedule's cascade premise was wrong.
+If a day's fix lands and clears others, collapse the schedule forward; do not
 pad. After each fix: run the full `./verify.sh` before committing (T38 §1.3 — gates
 run only on a gate-settled tree).
 
