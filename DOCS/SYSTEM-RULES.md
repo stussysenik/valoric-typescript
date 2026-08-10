@@ -1,6 +1,6 @@
 # SYSTEM-RULES — The Governing Rules
 
-> Status: proposed. These are the invariants the product is built on. They are
+> Status: **agreed** (user-promoted 2026-08-10, T52). These are the invariants the product is built on. They are
 > requirements on every spec, implementation, and gate in this repository —
 > not aspirations. Each rule is numbered (`SR-<n>`) so specs can trace to it and
 > gates can enforce it. Where these rules and `VISION-LOCK.md` / `CLAUDE.md`

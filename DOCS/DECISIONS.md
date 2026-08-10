@@ -894,10 +894,10 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
   completeness (until the recipes registry exists); the visual face (the
   user's act, Face Law §9).
 
-### T51 — proposed: SPEC-STANDARD — the specification precision bar
+### T51 — agreed: SPEC-STANDARD — the specification precision bar
 
 - **Date:** 2026-08-10
-- **Status:** `proposed`.
+- **Status:** `agreed` — user-promoted in session.
 - **Decision:** Adopt a meta-specification (`DOCS/SPEC-STANDARD.md`) that holds
   every spec in this repository to a NIST/ISO/IETF-like precision bar: defined
   ubiquitous terms, RFC 2119 conformance language (MUST/SHOULD/MAY), numbered
@@ -917,10 +917,10 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
 - **NOT PROVEN:** that following this standard produces better specifications —
   measured by the generative loop's lesson delta over time.
 
-### T52 — proposed: SYSTEM-RULES — the governing invariants, codified
+### T52 — agreed: SYSTEM-RULES — the governing invariants, codified
 
 - **Date:** 2026-08-10
-- **Status:** `proposed`.
+- **Status:** `agreed` — user-promoted in session.
 - **Decision:** Codify the load-bearing invariants as numbered rules
   (`DOCS/SYSTEM-RULES.md`, `SR-<n>`) so specs trace to them and gates enforce
   them. Nine rule families: SR-1 one-document-many-projections; SR-2 the

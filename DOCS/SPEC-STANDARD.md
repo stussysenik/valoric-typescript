@@ -1,7 +1,8 @@
 # SPEC-STANDARD — How Specifications Are Written
 
-> Status: proposed. This is the meta-specification: the standard every other
-> specification in this repository is held to. It encodes the precision bar the
+> Status: **agreed** (user-promoted 2026-08-10, T51). This is the
+> meta-specification: the standard every other specification in this
+> repository is held to. It encodes the precision bar the
 > user asked for — the discipline a national standards body (NIST, ISO, IETF)
 > applies to its specifications: defined terms, numbered individually-falsifiable
 > requirements, conformance language, traceability, and honest `NOT PROVEN`
