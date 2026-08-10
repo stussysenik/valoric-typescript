@@ -13,7 +13,7 @@ import { propose, proposeApp, FROZEN_PROMPTS } from '../../../ts/golem/index.ts'
 function isStateShaped(value: unknown): value is Record<string, Record<string, number>> {
   if (typeof value !== 'object' || value === null) return false;
   for (const [path, fields] of Object.entries(value as Record<string, unknown>)) {
-    if (typeof path !== 'string' || typeof fields === 'object' || fields === null) return false;
+    if (typeof path !== 'string' || typeof fields !== 'object' || fields === null) return false;
     for (const v of Object.entries(fields as Record<string, unknown>)) {
       if (typeof v[1] !== 'number') return false; // field values are integers
     }

@@ -80,12 +80,14 @@
       `NStack`/`NText`/`NButton`).
       NOT PROVEN: the face verdict — the user judges the rendered Haxe surface.
 
-- [ ] IR-6 The model loop (`ts/golem/index.ts` `propose`) MUST continue to emit
+- [x] IR-6 The model loop (`ts/golem/index.ts` `propose`) MUST continue to emit
       flat `State` (its output contract is stable); the converter (IR-1) is
       applied to its output before it reaches the canonical emitter. No change
       to the model's prompt or provider contract.
-      Verify: `node tests/golem/output-shape.test.ts` — `propose` output is still
+      Verify: `node --experimental-strip-types --test
+      tests/ir/golem/output-shape.test.ts` — `propose` output is still
       `State`-shaped; `toApp(propose(...))` succeeds on the golden prompts.
+      GREEN (2/2 pass, deterministic tape — no live API).
 
 ## NOT PROVEN
 

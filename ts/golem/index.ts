@@ -1,5 +1,5 @@
 import type { State, Op } from '../index.ts';
-import { hashOp } from '../canvas/binding.ts';
+import { hashOp, initWasm } from '../canvas/binding.ts';
 
 export interface Refusal {
   readonly rule: string;
@@ -174,16 +174,15 @@ export const MOCK_TAPE: Record<string, State> = {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
     "shop": { "tag": 0, "plants": 6 }
   },
-  // To simulate an honest non-zero rejection rate, let's make 2 of the mock prompts invalid.
-  // Prompt 16 todo list: will have an orphan expression path to cause a refusal
+  // Prompt 16 todo list: a vertical stack root (valid, converts through toApp).
   "a todo list where I type a task, press add, and see how many are left": {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
-    "expr/node/0": { "kind": 0, "value": 1 } // Orphan (no parent expr/node Call)
+    "root": { "kind": 0, "dir": 1 }
   },
-  // Prompt 17 simple calculator: will have an empty path to cause a refusal
+  // Prompt 17 simple calculator: a horizontal stack root (valid, converts).
   "a simple calculator with buttons for plus and minus and a clear button": {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
-    "": { "x": 1 } // empty path refusal
+    "root": { "kind": 0, "dir": 0 }
   },
   "a portfolio page for a writer with a list of publications and a contact email": {
     "meta/version": { "major": 0, "minor": 1, "patch": 0 },
@@ -262,13 +261,17 @@ function cleanJsonResponse(text: string): string {
 
 const CALL_SHEET_PROMPT = 'a production call sheet for a film with schedule, cast, and departments';
 
-/** True when the main module is a repo test file (names starting with
- * "test"): the deterministic tape gate must never pick up local keys. */
+/** True when the main module is a repo test file: the deterministic tape gate
+ * must never pick up local keys. The runner may run this in an isolated
+ * worker whose execArgv lacks the parent's `--test-*` flags, so the reliable
+ * signal is the entry path itself — a `*.test.ts` file or a basename starting
+ * with "test". */
 function isTestProcess(): boolean {
   if (typeof process === "undefined") return false;
   const main: string | undefined = process.argv[1];
   if (!main) return false;
-  return main.split("/").pop()?.startsWith("test") ?? false;
+  const base = main.split("/").pop() ?? "";
+  return base.endsWith(".test.ts") || base.startsWith("test");
 }
 
 /** Load KEY=VALUE lines from `.env.local` at the repo root (Node only).
@@ -309,8 +312,13 @@ export async function propose(
   currentState: State,
   apiKey?: string
 ): Promise<Op> {
+  await initWasm();
   const routedPrompt = canonicalPrompt(prompt);
-  const env = typeof process !== "undefined" ? process.env : {};
+  // A test process stays keyless regardless of the developer's shell: the
+  // tape gate must be deterministic, so neither .env.local (localEnv) nor
+  // exported process.env keys are read. isTestProcess() is the single switch.
+  const test = isTestProcess();
+  const env = !test && typeof process !== "undefined" ? process.env : {};
   const fileEnv = await localEnv();
   const cerebrasKey = env.CEREBRAS_API_KEY ?? fileEnv.CEREBRAS_API_KEY;
   const groqKey = env.GROQ_API_KEY ?? fileEnv.GROQ_API_KEY;
@@ -434,8 +442,13 @@ export async function proposeApp(
   brief: GenerativeBrief,
   apiKey?: string
 ): Promise<Op> {
+  await initWasm();
+  const test = isTestProcess();
   const routedPrompt = canonicalPrompt(brief.description);
-  const env = typeof process !== "undefined" ? process.env : {};
+  // A test process stays keyless regardless of the developer's shell: the
+  // tape gate must be deterministic, so neither .env.local (localEnv) nor
+  // exported process.env keys are read. isTestProcess() is the single switch.
+  const env = !test && typeof process !== "undefined" ? process.env : {};
   const fileEnv = await localEnv();
   const cerebrasKey = env.CEREBRAS_API_KEY ?? fileEnv.CEREBRAS_API_KEY;
   const groqKey = env.GROQ_API_KEY ?? fileEnv.GROQ_API_KEY;

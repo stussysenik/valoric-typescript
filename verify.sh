@@ -301,6 +301,14 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # ir-optimization IR-6 (model loop output contract): propose/proposeApp still
+  # emit flat State; the converter (IR-1) bridges that output to App on every
+  # golden prompt. Deterministic tape fallback — no live API key in the gate.
+  if run 'IR-6 leg (model loop emits State; toApp bridges)' node --experimental-strip-types --test tests/ir/golem/output-shape.test.ts; then
+    printf '  PROVED: IR-6 — propose/proposeApp emit State-shaped diffs and toApp converts all golden prompts (ir-optimization)\n'
+  else
+    ts_ok=0
+  fi
   # venue 15 (build lane, the wave): the commerce storefront. apps/rung-15/
   # leg.sh — the storefront document folds grammar-valid, the emitted site is
   # deterministic and renders the folded state (no shadow catalog, motion is
