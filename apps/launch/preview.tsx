@@ -177,10 +177,16 @@ export function Preview({
     .filter((path) => !Object.keys(state).some((other) => other !== path && isNode(state[other] ?? {}) && path.startsWith(`${other}/`)));
   const exprRoot = maximalRoots.some((path) => path.startsWith('expr/')) ? ['expr'] : [];
   const roots = maximalRoots.filter((path) => !path.startsWith('expr/')).toSorted((a, b) => a.localeCompare(b));
+  const hasDoc = roots.length > 0 || exprRoot.length > 0;
   return (
     <div>
-      <div className="preview-frame">
-        {roots.length === 0 && exprRoot.length === 0 && <p style={{ margin: 0, fontSize: 12, color: '#8a8a84' }}>no document folded yet</p>}
+      <div className={hasDoc ? 'preview-frame has-doc' : 'preview-frame'}>
+        {!hasDoc && (
+          <div className="preview-empty">
+            <strong>Canvas ready</strong>
+            <span>Propose a brief above — the folded document renders here, live.</span>
+          </div>
+        )}
         {[...roots, ...exprRoot].map((root) => renderNode(state, root, projections))}
       </div>
       {files !== null && (

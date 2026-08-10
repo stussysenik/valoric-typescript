@@ -142,7 +142,10 @@ never re-derived.
 
 Held beside Figma, Resolve, or Linear, a screenshot that reads as a generic web page has
 failed regardless of green gates. Professional tool, never a hobbyist toy. "It's early"
-is not a defense — the bar applies to what exists today.
+is not a defense — the bar applies to what exists today. **The visual is the product.**
+For a generative product the surface is not packaging around the engine — it is the
+first and loudest signal a stranger reads. A working journey behind a generic face is
+an unshipped journey. See the measurable bar: `DESIGN.md` §0 (Visual Contract).
 
 ### 9.1. Verification without eyes — the agent's eyes are the gates
 

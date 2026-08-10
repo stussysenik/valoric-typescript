@@ -2,6 +2,24 @@
 
 The falsifiable claim: **every pixel the surface paints is `UI = f(theme, document)` — a token resolved from a named scale, never a literal invented at render time.** 
 
+## 0. Visual Contract — the bar (Face Law, made measurable)
+
+The reference product surface is the **launch app** (`apps/launch/`, "Media Factory"). It is the artifact that ships to a URL and meets a stranger. Held beside Linear, Vercel, or a real production tool, a screenshot that reads as a generic web page or a hacker-terminal demo **has failed regardless of green gates.** "It's early" is not a defense — the bar applies to what exists today.
+
+A surface is `PRODUCTHUNT READY` only when **all** of these are true. Any one is a defect that blocks the face:
+
+1. **No dead space.** Every region renders intentional content. An empty beige box, a "nothing here yet" placeholder, or a collapsed panel that reads as "not built" is a fail. Empty states are *designed* — a real canvas grid, a sample document, a rendered example — never a literal absence.
+2. **Accent restraint.** One signature accent, used for *active state* and *primary action* only. Never every border, every button, every highlight. If the accent appears on more than ~15% of visible edges, it's decoration, not signal.
+3. **Depth and layering.** Panels, surfaces, and docks separate through shadow, gradient, and z-layering — not flat fills. A flat single-plane layout reads as a prototype. The canvas sits *below* the chrome; floating docks sit *above* it.
+4. **Every CTA does something real.** A button that fails inline (`checkout_request_failed`, a 404, a no-op) is a visual defect and a trust defect. If a flow isn't wired, the button is honest about what it does (focuses the input, loads a sample) — it never lies and breaks.
+5. **Typographic hierarchy is legible at a glance.** Display, heading, body, label, caption are visually distinct in size *and* weight. Mono labels read as metadata; serif or clean-sans display reads as the product voice. Two adjacent sizes that differ by <2px are a defect.
+6. **State transitions move.** Hover, focus, active, and loading animate through the motion scale (§motion). Snapping states read as unstyled DOM.
+7. **The canvas is the hero.** In a generative product, the thing being generated is the visual center — not the chrome around it. The prompt is subordinate; the output owns the eye.
+
+`NOT PROVEN: visual quality` stays on every surface until a human signs off on the face. An agent that guesses "looks good" has falsified the gate. Build, serve, capture, report the mechanical facts — the user judges the rest.
+
+This section is law for every product surface. The token scales and system layouts below are how it gets executed.
+
 This document defines the comprehensive style, component architecture, and design specifications required to build the Valoric ecosystem. It adheres to the Addy Osmani agent-skills ecosystem for design operations (Figma Variables, Token Studio, and Storybook) and Matt Pocock's TypeScript paradigms for strict, type-safe implementations. 
 
 ## The "Two Doorways" Architecture (The Devtools Paradigm)
