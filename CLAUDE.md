@@ -577,3 +577,31 @@ landed, and every token spent recovering context is a token not spent on product
   generating prose where a one-line commit message would close the slice — these
   are defects, not thoroughness. Stop and commit before the cap forces an
   expensive compaction.
+
+### 23.1 Token discipline — the concrete rules (enforced 2026-08-10)
+
+The abstract rules above were not enough: a prior session burned context reading
+the full 600-line `ts/golem/index.ts` repeatedly and dumping entire `verify.sh`
+logs into context. These concrete rules close the gap. They are law, not advice.
+
+- **Read in slices, never whole files.** Use `Read` with `offset`/`limit`. A
+  600-line file is NEVER read in full unless the task is to edit every part of
+  it. Locate the region (grep), then read ~40 lines around it. If you need the
+  whole file's shape, delegate to an Explore sub-agent and take its summary.
+- **Grep first, read once.** After two greps for an identifier, read the top
+  result in a slice. Do not keep grepping, and never re-read the same file in
+  full. More reads do not produce better understanding — they burn the window.
+- **Filter every command output.** `verify.sh`, `grep`, `cat`, `git log`,
+  `find` — pipe through `tail`, `head`, or `grep -E` before it hits context. A
+  200-line log becomes 8 lines of pass/fail. Never let a raw full-suite dump
+  accumulate across turns.
+- **Verify cheap first, cumulative last.** Run the ONE unit test for the file
+  you touched (`node --experimental-strip-types --test ts/x.ts`) before the full
+  `./verify.sh`. The cumulative gate is the expensive last check, not the first.
+- **One intention, one file read per turn.** A turn that reads three full files
+  and runs two full suites is bloat. One targeted read, one small edit, one
+  cheap verification — then commit or stop.
+- **The 150k gut-check.** If you notice you've been reading full files or
+  accumulating logs, STOP. Commit the verified work in your context right now,
+  even if the slice feels small. A committed small slice beats a compacted
+  giant one.
