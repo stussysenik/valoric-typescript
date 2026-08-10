@@ -21,7 +21,7 @@ test('shell: the persist seam names a rejected save persist_failed', () => {
   const src = readFileSync('ts/workspace/shell.ts', 'utf8');
   const seam = src.indexOf('function persist(): void');
   assert.ok(seam >= 0, 'the persist seam exists');
-  assert.ok(src.indexOf("rule: 'persist_failed'") >= 0, 'the seam names persist_failed');
+  assert.ok(src.indexOf('rule: "persist_failed"') >= 0, 'the seam names persist_failed');
   const routed = src.indexOf('settlePersist(saveDocument(io, log.events()))');
   assert.ok(routed > seam, 'persist() settles the save through the named seam');
 });
