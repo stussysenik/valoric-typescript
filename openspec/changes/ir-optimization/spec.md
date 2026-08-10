@@ -31,7 +31,7 @@
 
 ## Requirements
 
-- [ ] IR-1 A `State → App` converter MUST exist as a pure function
+- [x] IR-1 A `State → App` converter MUST exist as a pure function
       `ts/ir/toApp(state: State): App | Refusal`. Every `State` path the running
       product produces (`wire:`, `expr/`, `content:`, node records) maps to an
       `App` construct or a named refusal (`projection_unsupported`) with the
@@ -42,13 +42,13 @@
       NOT PROVEN: that the converter is surjective onto every `App` the Haxe
       `Emit` accepts — round-trip parity is IR-4.
 
-- [ ] IR-2 The converter MUST NOT invent node kinds. If `State` encodes a kind
+- [x] IR-2 The converter MUST NOT invent node kinds. If `State` encodes a kind
       outside the 9 `N*` constructors, the converter refuses
       (`projection_unknown_kind`) — it does not coerce to `NStack`.
       Verify: `node tests/ir/to-app.test.ts` feeds a foreign kind; expects a
       refusal whose `rule === 'projection_unknown_kind'`.
 
-- [ ] IR-3 Every TS adapter emitter (`ts/adapters/{react,flutter,svelte,vue}/`)
+- [x] IR-3 Every TS adapter emitter (`ts/adapters/{react,flutter,svelte,vue}/`)
       MUST consume `App`, not `State`. Each adapter gains an `emitX(app: App)`
       entry; the old `emitX(state)` is removed or becomes a thin
       `toApp`→`emitX` wrapper used only by tests.
@@ -58,7 +58,7 @@
       NOT PROVEN: that emitted output is visually identical to today — the
       review packet is user evidence (Face Law).
 
-- [ ] IR-4 Round-trip parity MUST hold: for every `App` in
+- [x] IR-4 Round-trip parity MUST hold: for every `App` in
       `tests/ir/fixtures/*.json`, `toApp(renderState(app))` (where
       `renderState` is the runtime fold's projection to `State`) reconstructs an
       `App` equal to the input modulo version field. The converter is the bridge
@@ -66,7 +66,7 @@
       Verify: `node tests/ir/round-trip.test.ts` — all fixtures green.
       NOT PROVEN: performance of the converter at thousand-node scale.
 
-- [ ] IR-5 Per-application Haxe projection MUST be produced by the canonical
+- [x] IR-5 Per-application Haxe projection MUST be produced by the canonical
       `Emit` walk. `ts/adapters/haxe/project.ts` replaces the counter-only
       `projectCounter` with `projectApp(app: App)` that runs the canonical
       `Emit.hx` (via the Haxe→JS build `bin/canvas.js` or a WASM-hosed
@@ -75,7 +75,9 @@
       NOT BUILT".
       Verify: `bash tests/haxe/project-app.sh` (builds a fixture `App`, runs
       `projectApp`, confirms the Haxe face parses it and the canvas renders ≥1
-      box).
+      box) — GREEN (Haxe 4.3.7, `Emit.project` yields a complete `index.html`
+      with flex-column layout and CSS custom properties from the fixture's
+      `NStack`/`NText`/`NButton`).
       NOT PROVEN: the face verdict — the user judges the rendered Haxe surface.
 
 - [ ] IR-6 The model loop (`ts/golem/index.ts` `propose`) MUST continue to emit

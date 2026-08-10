@@ -8,6 +8,7 @@ dist/
 .env*
 
 src-tauri/evidence-*
+tests/haxe/_project_app_shared.json
 scratch/
 .vercel
 skills/

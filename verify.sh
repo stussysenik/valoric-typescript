@@ -292,6 +292,15 @@ if run 'TypeScript test (persist)' node --experimental-strip-types --test ts/tes
   else
     ts_ok=0
   fi
+  # ir-optimization IR-5 (per-application Haxe projection): project a fixture
+  # App through the canonical Haxe Emit walk (haxe --interp, frame Html / skin
+  # Inline / ship Static — no browser). The face parses the serialized App and
+  # the canvas renders >=1 box. The face verdict (taste) stays the user's.
+  if run 'IR-5 leg (per-application Haxe projection)' bash tests/haxe/project-app.sh; then
+    printf '  PROVED: IR-5 — the canonical Haxe Emit projects a fixture App (stack/text/button+counter) to a rendered document; the face parses it and the canvas renders >=1 box (ir-optimization)\n'
+  else
+    ts_ok=0
+  fi
   # venue 15 (build lane, the wave): the commerce storefront. apps/rung-15/
   # leg.sh — the storefront document folds grammar-valid, the emitted site is
   # deterministic and renders the folded state (no shadow catalog, motion is
