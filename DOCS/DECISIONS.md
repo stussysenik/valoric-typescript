@@ -893,3 +893,114 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
   natural-language parsing (the NL-boundary delta); design-tree
   completeness (until the recipes registry exists); the visual face (the
   user's act, Face Law §9).
+
+### T51 — proposed: SPEC-STANDARD — the specification precision bar
+
+- **Date:** 2026-08-10
+- **Status:** `proposed`.
+- **Decision:** Adopt a meta-specification (`DOCS/SPEC-STANDARD.md`) that holds
+  every spec in this repository to a NIST/ISO/IETF-like precision bar: defined
+  ubiquitous terms, RFC 2119 conformance language (MUST/SHOULD/MAY), numbered
+  individually-falsifiable requirements with a mandatory `Verify:` line and a
+  `NOT PROVEN` clause, a vision→rule→spec traceability block, and a precision
+  discipline (numbers over adjectives, named files over abstractions, complete
+  enumerations over "etc.").
+- **Why:** the user asked to "work on the precision and rules so that it has the
+  same standard like the national institute for standards." Without a shared
+  bar, every spec re-derives its own format and the generative loop cannot
+  compare requirements mechanically. This doc is the standing rule that stops
+  that drift.
+- **Specified in:** `DOCS/SPEC-STANDARD.md`.
+- **Refused:** a requirement without a `Verify:` line; a requirement with a
+  vague word ("reasonable", "intuitive") unbound to a named test; renumbering a
+  retired requirement instead of marking it `WITHDRAWN`.
+- **NOT PROVEN:** that following this standard produces better specifications —
+  measured by the generative loop's lesson delta over time.
+
+### T52 — proposed: SYSTEM-RULES — the governing invariants, codified
+
+- **Date:** 2026-08-10
+- **Status:** `proposed`.
+- **Decision:** Codify the load-bearing invariants as numbered rules
+  (`DOCS/SYSTEM-RULES.md`, `SR-<n>`) so specs trace to them and gates enforce
+  them. Nine rule families: SR-1 one-document-many-projections; SR-2 the
+  two-IR contract (canonical `Ir.App` vs running `State`, and the known
+  `State→App` gap the `ir-optimization` change closes); SR-3 the
+  generation-time vs per-project vs runtime contract; SR-4 projection rules
+  (Haxe-first, target-replaceable); SR-5 refusal rules (closed families, every
+  refusal a `{rule, path}`); SR-6 language ownership (closed production set);
+  SR-7 reward + learning loop; SR-8 constructive data modeling; SR-9 gates
+  print what they do not prove.
+- **Why:** the user asked to "infer and reason what's still missing from the
+  software agentic factory." The research surfaced the two-IR disconnect, the
+  orphaned Haxe `Emit` stack, the missing `userVerdict` sensory organ, and the
+  absent closed refusal taxonomy. Codifying these as rules makes every future
+  spec (ir-optimization, generative-showcase, code-editor, saas-reference) hold
+  to one shared, falsifiable contract instead of re-deriving invariants.
+- **Specified in:** `DOCS/SYSTEM-RULES.md`.
+- **Refused:** any projection becoming a second authority (SR-1.1); a refusal
+  without a name and path (SR-5.2); TS as a second workbench (SR-6.1).
+- **NOT PROVEN:** completeness — new invariants the lesson delta discovers land
+  as red-first diffs. The `State→App` converter (SR-2.3) is NOT BUILT until
+  `ir-optimization` lands. Per-application Haxe projection (SR-4.1) is NOT
+  BUILT until `ir-optimization` IR-5.
+
+### T53 — proposed: ir-optimization spec — close the two-IR defect
+
+- **Date:** 2026-08-10
+- **Status:** `proposed`.
+- **Decision:** Write the spec that closes the central structural defect: the
+  canonical `Ir.App` (Haxe) and the running flat `State` (TS) never meet, so
+  the Haxe `Emit` pipeline is orphaned. The spec (6 requirements, IR-1..IR-6)
+  adds a `State→App` converter, routes TS adapter emitters through the canonical
+  IR, and produces per-application Haxe projection via the canonical `Emit`
+  walk.
+- **Specified in:** `openspec/changes/ir-optimization/spec.md`.
+- **Depends on:** nothing (it IS the dependency the other three product specs
+  consume).
+- **NOT PROVEN:** visual parity of routed emitters (user verdict, Face Law);
+  converter performance at thousand-node scale.
+
+### T54 — proposed: generative-showcase spec — React-first, Cerebras-tested
+
+- **Date:** 2026-08-10
+- **Status:** `proposed`.
+- **Decision:** Write the spec that builds a real, non-toy React app *through*
+  the pipeline (brief → IR → Haxe projection → React emit), runs it on
+  Cerebras (`gpt-oss-120b`), and measures quality with a mechanical reward plus
+  a mandatory user-verdict slot. Six requirements (GS-1..GS-6); the lever that
+  closes the agentic loop's missing `userVerdict` sensory organ.
+- **Specified in:** `openspec/changes/generative-showcase/spec.md`.
+- **Depends on:** `ir-optimization` (IR-1 converter + IR-5 Haxe projection).
+- **NOT PROVEN:** Cerebras output quality vs other models (two runs is a
+  baseline, not a trend); the showcase domain choice (user's, REVIEW).
+
+### T55 — proposed: code-editor spec — textual projection of App
+
+- **Date:** 2026-08-10
+- **Status:** `proposed`.
+- **Decision:** Write the spec for the acknowledged missing code editor, as a
+  textual projection of the canonical `App` — not a second document model. Six
+  requirements (CE-1..CE-6): typed text form (parse/print round-trip), shared
+  command-seam dispatch (the editor and canvas produce the same events),
+  parse-on-change diagnostics, and editor↔canvas live parity.
+- **Specified in:** `openspec/changes/code-editor/spec.md`.
+- **Depends on:** `ir-optimization` (canonical `App`).
+- **NOT PROVEN:** Haxe-vs-TS placement (REVIEW); full LSP/language modes
+  (follow-on, not slice 1); the face (Face Law).
+
+### T56 — proposed: saas-reference spec — map large SaaS onto Valoric's seams
+
+- **Date:** 2026-08-10
+- **Status:** `proposed`.
+- **Decision:** Write the research spec that maps canonical SaaS patterns
+  (Linear/Notion/Figma/Vercel/GitHub) onto Valoric's IR — which seams express
+  them, which stress them, which are refused to an ephemeral projection.
+  Produces the evidence (`tasks/saas-reference/`) that scopes the showcase app,
+  names the IR gaps, and ranks them by impact on the VISION-LOCK value event.
+  Six requirements (SR-1..SR-6).
+- **Specified in:** `openspec/changes/saas-reference/spec.md`.
+- **Depends on:** nothing (read-only research); informs the others.
+- **NOT PROVEN:** that the recommended showcase scope is best (user's, REVIEW);
+  that the ephemeral projection seam is correctly bounded (proved by a
+  follow-on, not this research).

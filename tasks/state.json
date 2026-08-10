@@ -10,18 +10,18 @@
     "access": "read-only",
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
-  "phase": "2026-08-09 (artisan): HAXE-UNIFICATION 1.2 CLOSED \u2014 source-to-destination ownership map + preserved-history plan in specs/product/spec.md (openspec delta form, validate PASS); the Haxe authority pinned as git submodule sibling/valoric @ a9865f2 (valoric origin/main), so gates probe a versioned snapshot, not a moving sibling path. (Earlier, 1.1: feasibility inventory of ~/Desktop/valoric (shape read, not a parity claim): Haxe GUI entry (ui/Main.hx ledger vlr.doc, ui/Shell.hx command table), thin mac host (Host.m Cocoa+WebKit, unified-log subsystem com.valoric.app), run.sh bundle derivation (haxe --main ui.Main --js bin/canvas.js + 4 embedded resources, clang Host.m, plist build # = commit count), verify_mac.sh shipped-artifact gate, ds/tokens.json token seam, kernel seams (canonical/ir/events/ledger/eval/golem + corpus/emit/ops/scale), v verb set, cumulative verify.sh legs. NOT PROVEN: Haxe GUI opening the Rust core document (1.3 falsifier), native/web parity, Inertia emitter, six-year benchmark.",
+  "phase": "2026-08-09 (artisan): HAXE-UNIFICATION 1.2 CLOSED — source-to-destination ownership map + preserved-history plan in specs/product/spec.md (openspec delta form, validate PASS); the Haxe authority pinned as git submodule sibling/valoric @ a9865f2 (valoric origin/main), so gates probe a versioned snapshot, not a moving sibling path. (Earlier, 1.1: feasibility inventory of ~/Desktop/valoric (shape read, not a parity claim): Haxe GUI entry (ui/Main.hx ledger vlr.doc, ui/Shell.hx command table), thin mac host (Host.m Cocoa+WebKit, unified-log subsystem com.valoric.app), run.sh bundle derivation (haxe --main ui.Main --js bin/canvas.js + 4 embedded resources, clang Host.m, plist build # = commit count), verify_mac.sh shipped-artifact gate, ds/tokens.json token seam, kernel seams (canonical/ir/events/ledger/eval/golem + corpus/emit/ops/scale), v verb set, cumulative verify.sh legs. NOT PROVEN: Haxe GUI opening the Rust core document (1.3 falsifier), native/web parity, Inertia emitter, six-year benchmark.",
   "next": [
-    "haxe-unification 1.3: prove the first native vertical slice — Haxe surface opens the shared document, renders one component, accepts one typed edit, refuses an invalid edit before append (tasks.md 1.3; verify: sibling/valoric/mac/verify_mac.sh exists + core/src/lib.rs + pnpm check)",
-    "rung-04 FIRST PATIENT (user-gated, WEEK-01 Tue Aug 11): the named user who runs the LAUNCH-01 value event (import/describe \u2192 edit \u2192 publish) twice \u2014 the act that moves model-contract 7.1's economics from NOT PROVEN to measured; also the GitHub wedge's land point.",
-    "harness-spot slice 1 (lane 04, T50): the NLPCLI wedge over existing machinery \u2014 closed-vocabulary intent parser, append-only process log, mode contract, dispatch onto existing verbs, in ts/harness/** (tasks.md 1.1-1.5; five headless Verify gates + pnpm check; runs beside haxe-unification 1.3, touches no other lane's paths)",
-    "model-contract 7.1 economics (user-gated): price/provider cost/margin stay NOT PROVEN until the named patient completes and repeats the value event (tasks/model-contract-review.md ledger).",
-    "User verdicts on the served faces: :5175 (workspace face), :4184 (launch checkpoint demo), :4173 (launch app), rung apps \u2014 Face Law \u00a79, no visual gate self-certifies.",
-    "Real-browser hot-reload journey at 320/768/1440 with live event/op counts (VISION \u00a711, the measure-hot-reload falsifier shape \u2014 the user's act).",
-    "Day pass live on Vercel (LAUNCH-01, the user's act).",
-    "Lane 16 desktop E2E resume (open_slice true, 2-session collision recorded): run with NO parallel session active; dialog buttons + visual verdict stay NOT PROVEN.",
-    "Cumulative gate: CLOSED 2\u00d7 green (20:38 + 20:56, 112 PASS / 0 FAIL each) on the settled tree \u2014 a fresh single-runner re-run on any future settled tree re-closes.",
-    "Templates visual quality: the launch-ten emitted surfaces are unjudged \u2014 Face Law puts the verdict with the user."
+    "PRECISION + RULES SLICE (2026-08-10, user-promotable): six docs written this session — SPEC-STANDARD (T51), SYSTEM-RULES (T52), and four product specs ir-optimization (T53), generative-showcase (T54), code-editor (T55), saas-reference (T56) — all proposed, awaiting user promotion. Build order: saas-reference (research, no deps) + ir-optimization (foundation, no deps) first, then generative-showcase + code-editor (depend on ir-optimization).",
+    "saas-reference (T56): map Linear/Notion/Figma/Vercel/GitHub SaaS patterns onto Valoric IR — EXPRESSED/STRESSED/REFUSED per seam, closed-enum vs open-catalog stance, ephemeral-projection boundary, recommended showcase scope + ranked IR gaps. Read-only research; produces tasks/saas-reference/. Verify: tasks/saas-reference/check-mapping.mjs exits 0.",
+    "ir-optimization (T53): close the two-IR defect (canonical Ir.App vs running State). State->App converter, route TS emitters through canonical IR, per-application Haxe projection via canonical Emit walk. Verify: tests/ir/{to-app,round-trip}.test.ts + tests/adapters/consume-app.test.ts + tests/haxe/project-app.sh exit 0.",
+    "generative-showcase (T54): real React app built THROUGH the pipeline (brief->IR->Haxe->React), tested on Cerebras gpt-oss-120b, mechanical reward + mandatory userVerdict slot (closes the agentic loop sensory organ, SR-7.2). Verify: apps/showcase/verify-emit.sh + compare-runs.sh exit 0.",
+    "code-editor (T55): textual projection of canonical App — typed text form (parse/print round-trip), shared command-seam dispatch (same events as canvas), parse-on-change diagnostics, editor<->canvas live parity. NOT a second document model (SR-1.2). Verify: tests/editor/{round-trip,same-event,diagnostics,interact,parity} exit 0.",
+    "rung-04 FIRST PATIENT (user-gated, WEEK-01 Tue Aug 11): named user runs the LAUNCH-01 value event (import/describe -> edit -> publish) twice — moves model-contract 7.1 economics from NOT PROVEN to measured.",
+    "Harness-spot slice 1 (lane 04, T50) and haxe-unification 1.3: parked behind the precision+rules slice; the generative-interface build-out is the current direction.",
+    "model-contract 7.1 economics (user-gated): price/provider cost/margin stay NOT PROVEN until the named patient completes and repeats the value event.",
+    "User verdicts on the served faces (Face Law 9, no visual gate self-certifies).",
+    "Cumulative gate re-measure on a settled tree after the above slices land (verify.sh, the users or night rails act)."
   ],
   "parked": [
     {
@@ -34,23 +34,23 @@
     },
     {
       "sitting": "CLOSED",
-      "item": "Generation-quality 1.4 evidence fold (2026-08-09): the served-browser review packet code landed as f0c32a6; THIS fold captured the browser leg \u2014 real Chrome CDP screenshots at 320/768/1440 (zero page errors), packet deterministic (index.html sha256 fb076d7c\u2026 on rebuild; packet.json differs only in the screenshots array), REVIEW.md names every unjudged line (the packet never self-certifies). Evidence committed with this fold: apps/model-contract/review-packet/."
+      "item": "Generation-quality 1.4 evidence fold (2026-08-09): the served-browser review packet code landed as f0c32a6; THIS fold captured the browser leg — real Chrome CDP screenshots at 320/768/1440 (zero page errors), packet deterministic (index.html sha256 fb076d7c… on rebuild; packet.json differs only in the screenshots array), REVIEW.md names every unjudged line (the packet never self-certifies). Evidence committed with this fold: apps/model-contract/review-packet/."
     },
     {
       "sitting": "CLOSED",
-      "item": "wasm32 leg of the rules determinism clause (2026-08-09 re-measure): wasm-pack test --node core exit 0 \u2014 expr.rs 12/12 on wasm32 incl. both_legs_assert_the_same_fingerprint and motion_curves_pin_a_fingerprint (the same pinned literals the native cargo expr leg asserts). Determinism across native + wasm32 now measured on both legs, not inferred from matching contents."
+      "item": "wasm32 leg of the rules determinism clause (2026-08-09 re-measure): wasm-pack test --node core exit 0 — expr.rs 12/12 on wasm32 incl. both_legs_assert_the_same_fingerprint and motion_curves_pin_a_fingerprint (the same pinned literals the native cargo expr leg asserts). Determinism across native + wasm32 now measured on both legs, not inferred from matching contents."
     },
     {
       "sitting": "CLOSED",
-      "item": "Generation-quality plan slice (2026-08-09, tasks 1.2+1.3): the typed application plan threaded through the staged loop and quality gate \u2014 committed as 90fc961 (plan.ts new, packet/provider/boundary/live-loop/quality/test suites touched). boundary 8/8, live-loop 18/18, quality 8/8, pnpm check PASS, spec contract PASS. Lesson: shallow-spread fixtures share nested state \u2014 use structuredClone before mutating in tests."
+      "item": "Generation-quality plan slice (2026-08-09, tasks 1.2+1.3): the typed application plan threaded through the staged loop and quality gate — committed as 90fc961 (plan.ts new, packet/provider/boundary/live-loop/quality/test suites touched). boundary 8/8, live-loop 18/18, quality 8/8, pnpm check PASS, spec contract PASS. Lesson: shallow-spread fixtures share nested state — use structuredClone before mutating in tests."
     },
     {
       "sitting": "CLOSED",
-      "item": "Templates register act (2026-08-08 21:0x, agent A slice 7): the six launch templates (product/list/portfolio/marketing/import-demo/motion-showcase) + registry closed at 13 + LAUNCH-01 launch-ten pin committed as 3ed895d on the corroborated settled tree (cumulative gate 2\u00d7 green: 20:38 + 20:56, 112 PASS/0 FAIL each), per the templates-launch-six report's 'commit + state fold left to the settled-tree register' protocol. Templates suite 12/12 re-run at the fold; tree clean after the commit."
+      "item": "Templates register act (2026-08-08 21:0x, agent A slice 7): the six launch templates (product/list/portfolio/marketing/import-demo/motion-showcase) + registry closed at 13 + LAUNCH-01 launch-ten pin committed as 3ed895d on the corroborated settled tree (cumulative gate 2× green: 20:38 + 20:56, 112 PASS/0 FAIL each), per the templates-launch-six report's 'commit + state fold left to the settled-tree register' protocol. Templates suite 12/12 re-run at the fold; tree clean after the commit."
     },
     {
       "sitting": "CLOSED",
-      "item": "T46 agentic loop promotion (2026-08-09): user-promoted in session (\u201cLet's build this\u201d, the harness-spot fork) \u2014 DECISIONS entry flipped proposed -> agreed; a lessons delta is now a mandatory gate, and the harness product consumes the corpus reward."
+      "item": "T46 agentic loop promotion (2026-08-09): user-promoted in session (“Let's build this”, the harness-spot fork) — DECISIONS entry flipped proposed -> agreed; a lessons delta is now a mandatory gate, and the harness product consumes the corpus reward."
     },
     {
       "sitting": "CLOSED",
@@ -58,35 +58,35 @@
     },
     {
       "sitting": "ROUTED",
-      "item": "Theme node family reconciliation (2026-08-08 15:4x spot, PM-03/wiring decision): import-tokens writes theme/<kind>/<name> nodes {value: N} (tokens/import.ts THEME_ROOT) while the design-system seam (core/src/theme.rs ACTIVE_PATH 'theme:active', TOKENS names as FIELDS of one `theme` node; the golem tape spelling) is a different node family. Nothing reads the document theme node today (no red), but import-tokens spec's 'the design-system's own token reads SHALL resolve from it' cannot hold across both shapes until one family wins \u2014 the projections wiring lane or PM-03 decides."
+      "item": "Theme node family reconciliation (2026-08-08 15:4x spot, PM-03/wiring decision): import-tokens writes theme/<kind>/<name> nodes {value: N} (tokens/import.ts THEME_ROOT) while the design-system seam (core/src/theme.rs ACTIVE_PATH 'theme:active', TOKENS names as FIELDS of one `theme` node; the golem tape spelling) is a different node family. Nothing reads the document theme node today (no red), but import-tokens spec's 'the design-system's own token reads SHALL resolve from it' cannot hold across both shapes until one family wins — the projections wiring lane or PM-03 decides."
     },
     {
       "sitting": "ROUTED",
-      "item": "Sweep-13 FINDING 1 root fix (2026-08-08 03:5x): analyze_events PANICKED index-OOB on unordered/dup-seq logs (analysis.rs:35; op.rs:331 sets Op.from/to from SEQ values while Analysis indexes events[op.from] \u2014 coincident only on canonical dense logs). Seam sealed in wasm.rs: analysis_unordered_log, structured, zero bytes. Root fix for the op lane: from/to = slice POSITIONS (in-bounds by construction; positions == seqs on canonical logs, nothing observable changes). My patch attempt was overwritten 03:43:41 by the lane's live writer \u2014 the lane owns op.rs; until their fix lands, raw native Analysis on unordered events is NOT PROVEN. Related proposal: a depth-cap refusal in canonical::parse (JSON nesting >256 is the only unsealed hostile class; a SIGSEGV is not unwindable). Gate: core/tests/hostile.rs 14/14 (spot-hostile-boundary-gate-2026-08-08.md). CLOSED 03:5x fold 2: the depth-cap proposal LANDED (canonical.rs MAX_PARSE_DEPTH=128, red-first, hostile suite 14/14, workspace 186/186, clippy -D 0)."
+      "item": "Sweep-13 FINDING 1 root fix (2026-08-08 03:5x): analyze_events PANICKED index-OOB on unordered/dup-seq logs (analysis.rs:35; op.rs:331 sets Op.from/to from SEQ values while Analysis indexes events[op.from] — coincident only on canonical dense logs). Seam sealed in wasm.rs: analysis_unordered_log, structured, zero bytes. Root fix for the op lane: from/to = slice POSITIONS (in-bounds by construction; positions == seqs on canonical logs, nothing observable changes). My patch attempt was overwritten 03:43:41 by the lane's live writer — the lane owns op.rs; until their fix lands, raw native Analysis on unordered events is NOT PROVEN. Related proposal: a depth-cap refusal in canonical::parse (JSON nesting >256 is the only unsealed hostile class; a SIGSEGV is not unwindable). Gate: core/tests/hostile.rs 14/14 (spot-hostile-boundary-gate-2026-08-08.md). CLOSED 03:5x fold 2: the depth-cap proposal LANDED (canonical.rs MAX_PARSE_DEPTH=128, red-first, hostile suite 14/14, workspace 186/186, clippy -D 0)."
     },
     {
       "sitting": "REVIEW",
-      "item": "The venues ladder is FULLY GREEN (2026-08-08 01:2x, independent measurement): rungs 13-16 all gates green (13/13, 12/12, 15/15, 12/12), all 26 task Verify gates exit 0, all four legs PROVED \u2014 PM-01 wires the four legs into verify.sh and re-measures the cumulative gate on the settled tree. rung-13/14 tasks still unticked (the wave's lanes close them); rung-14 carries 5 lint errors (FINDING 3)."
+      "item": "The venues ladder is FULLY GREEN (2026-08-08 01:2x, independent measurement): rungs 13-16 all gates green (13/13, 12/12, 15/15, 12/12), all 26 task Verify gates exit 0, all four legs PROVED — PM-01 wires the four legs into verify.sh and re-measures the cumulative gate on the settled tree. rung-13/14 tasks still unticked (the wave's lanes close them); rung-14 carries 5 lint errors (FINDING 3)."
     },
     {
       "sitting": "ROUTED",
-      "item": "Sweep-9 FINDING 3 (2026-08-08 01:2x): the wave's rung-14 lane (pre-close, tasks unticked) carries 5 oxlint errors \u2014 runtime.ts:126/173 useless spread fallbacks, test.ts:26/27/30 unused imports. Its Verify gates never run lint (the rung-16 FINDING-2 precedent). The lane clears or the next sweep does; PM-01 holds pnpm check until lint is clean."
+      "item": "Sweep-9 FINDING 3 (2026-08-08 01:2x): the wave's rung-14 lane (pre-close, tasks unticked) carries 5 oxlint errors — runtime.ts:126/173 useless spread fallbacks, test.ts:26/27/30 unused imports. Its Verify gates never run lint (the rung-16 FINDING-2 precedent). The lane clears or the next sweep does; PM-01 holds pnpm check until lint is clean."
     },
     {
       "sitting": "CLOSED",
-      "item": "Text-in-document (openspec/changes/text/proposal.md): T39 AGREED (user-promoted 2026-08-08) \u2014 path-carried content nodes (percent-escaped), i64-only log preserved (FORMAT.md:59), edit = remove+add gesture, refusals text_unescaped/text_unanchored/text_too_long/text_rich. Spec + tasks + implementation now in flight (the 03:3x writer's lane); the DECIDE is closed by the promotion."
+      "item": "Text-in-document (openspec/changes/text/proposal.md): T39 AGREED (user-promoted 2026-08-08) — path-carried content nodes (percent-escaped), i64-only log preserved (FORMAT.md:59), edit = remove+add gesture, refusals text_unescaped/text_unanchored/text_too_long/text_rich. Spec + tasks + implementation now in flight (the 03:3x writer's lane); the DECIDE is closed by the promotion."
     },
     {
       "sitting": "ROUTED",
-      "item": "templates/leg.sh delivered (2026-08-08 01:3x) for PM-01 to wire into verify.sh \u2014 PROVED echo + NOT PROVEN lines, standalone exit 0. Same status: rung-15/16 legs (wave's PM-01 wired them), rung-13/14 legs after their lanes settle."
+      "item": "templates/leg.sh delivered (2026-08-08 01:3x) for PM-01 to wire into verify.sh — PROVED echo + NOT PROVEN lines, standalone exit 0. Same status: rung-15/16 legs (wave's PM-01 wired them), rung-13/14 legs after their lanes settle."
     },
     {
       "sitting": "ROUTED",
-      "item": "Templates ownership notes (spot session 01:1x): templates/** has no lane owner (LAUNCH-01 states it explicitly); openspec/changes/templates/** sits in lane 01's change-docs path (venues precedent \u2014 spec lanes filed there); tsconfig.json include extended with templates/** (unowned file, additive change). PM-03 allocates or ratifies; until then the registry is a spot-session deliverable."
+      "item": "Templates ownership notes (spot session 01:1x): templates/** has no lane owner (LAUNCH-01 states it explicitly); openspec/changes/templates/** sits in lane 01's change-docs path (venues precedent — spec lanes filed there); tsconfig.json include extended with templates/** (unowned file, additive change). PM-03 allocates or ratifies; until then the registry is a spot-session deliverable."
     },
     {
       "sitting": "ROUTED",
-      "item": "Template-lane collision record (2026-08-08 01:0x-01:1x): two spot sessions built openspec/changes/templates/ + templates/ in the same minutes (00:59-01:06). Survivors: THIS session's registry (model/gate/test/registry/landing/tool/hero, factory-closed 11/11, suite 10/10) + proposal.md + specs/templates/spec.md + tasks.md (11/11 ticked); the other session's templates/hero-01/document.ts + specs/template/spec.md. Neither session deleted the other's surviving bytes. The 01:1x fold's claim that 'their gate now tests my document' is FALSE \u2014 no gate imports hero-01. PM-03 reconciles to ONE design and ONE spec dir."
+      "item": "Template-lane collision record (2026-08-08 01:0x-01:1x): two spot sessions built openspec/changes/templates/ + templates/ in the same minutes (00:59-01:06). Survivors: THIS session's registry (model/gate/test/registry/landing/tool/hero, factory-closed 11/11, suite 10/10) + proposal.md + specs/templates/spec.md + tasks.md (11/11 ticked); the other session's templates/hero-01/document.ts + specs/template/spec.md. Neither session deleted the other's surviving bytes. The 01:1x fold's claim that 'their gate now tests my document' is FALSE — no gate imports hero-01. PM-03 reconciles to ONE design and ONE spec dir."
     },
     {
       "sitting": "REVIEW",
@@ -94,37 +94,37 @@
     },
     {
       "sitting": "ROUTED",
-      "item": "Sweep-9 ownership note (2026-08-08 01:1x): ts/projects.ts + ts/test-projects.ts touched under lane-04's owned path (ts/**) \u2014 the corrupt-list fix follows the sweep-8 routed-FINDING precedent. Lane 04 records or reverts; the fix is 8 added lines + a 5-test gate."
+      "item": "Sweep-9 ownership note (2026-08-08 01:1x): ts/projects.ts + ts/test-projects.ts touched under lane-04's owned path (ts/**) — the corrupt-list fix follows the sweep-8 routed-FINDING precedent. Lane 04 records or reverts; the fix is 8 added lines + a 5-test gate."
     },
     {
       "sitting": "ROUTED",
-      "item": "Night-loop phase 1 YIELD (2026-08-08 02:5x, deepseek-v4-flash): live-writer collision \u2014 177 porcelain entries at start, 15+ opencode procs alive (incl. PID 33019 from 02:35 with chrome-devtools/sequential-thinking MCP), tracked files written during the phase by another process (shell.css 02:54:33, adapters react/flutter emit.ts 02:58:44) + a full rung dist rebuild between 02:59 samples. Per T38 \u00a71.3 the cumulative gate was NOT run and nothing committed. The settle + re-measure order stays next[0]; a fresh night phase re-yields until the tree is genuinely settled."
+      "item": "Night-loop phase 1 YIELD (2026-08-08 02:5x, deepseek-v4-flash): live-writer collision — 177 porcelain entries at start, 15+ opencode procs alive (incl. PID 33019 from 02:35 with chrome-devtools/sequential-thinking MCP), tracked files written during the phase by another process (shell.css 02:54:33, adapters react/flutter emit.ts 02:58:44) + a full rung dist rebuild between 02:59 samples. Per T38 §1.3 the cumulative gate was NOT run and nothing committed. The settle + re-measure order stays next[0]; a fresh night phase re-yields until the tree is genuinely settled."
     },
     {
       "sitting": "ROUTED",
-      "item": "Night-loop phase 1 YIELD 2 (2026-08-08 03:1x, deepseek-v4-flash): live-writer collision again \u2014 probe said SETTLED (172 dirty, 20s window) but the single confirmation sample caught tracked writes DURING the phase: apps/rung-06/emitted/rung06.{vue,svelte} mtime 03:14:00 vs phase start 03:13:50 (launcher PID 83940); PID 33019 (02:35 writer) + 25 other opencode procs alive. Lesson: the 20s probe window is too narrow for a writer firing every few minutes \u2014 a night phase must also confirm no tracked mtime newer than phase start before settling. Per T38 \u00a71.3 yielded: no verify.sh, no pnpm check, no commit. next[0] unchanged."
+      "item": "Night-loop phase 1 YIELD 2 (2026-08-08 03:1x, deepseek-v4-flash): live-writer collision again — probe said SETTLED (172 dirty, 20s window) but the single confirmation sample caught tracked writes DURING the phase: apps/rung-06/emitted/rung06.{vue,svelte} mtime 03:14:00 vs phase start 03:13:50 (launcher PID 83940); PID 33019 (02:35 writer) + 25 other opencode procs alive. Lesson: the 20s probe window is too narrow for a writer firing every few minutes — a night phase must also confirm no tracked mtime newer than phase start before settling. Per T38 §1.3 yielded: no verify.sh, no pnpm check, no commit. next[0] unchanged."
     },
     {
       "sitting": "ROUTED",
-      "item": "Text spec validate claim FALSE at 03:5x (sweep-13 spot re-measure): the 03:5x fold's 'openspec validate text PASS' does not hold on the current file \u2014 two ADDED requirement lines in openspec/changes/text/specs/text/spec.md lack SHALL/MUST ('rich text is refused in v1', 'editing text is one remove + one add, and undo restores it'). Mechanical wording fix, the text lane's to land (or re-prove); openspec validate --all = 36/38 until then."
+      "item": "Text spec validate claim FALSE at 03:5x (sweep-13 spot re-measure): the 03:5x fold's 'openspec validate text PASS' does not hold on the current file — two ADDED requirement lines in openspec/changes/text/specs/text/spec.md lack SHALL/MUST ('rich text is refused in v1', 'editing text is one remove + one add, and undo restores it'). Mechanical wording fix, the text lane's to land (or re-prove); openspec validate --all = 36/38 until then."
     },
     {
       "sitting": "CLOSED",
-      "item": "Sweep-13 FINDING 1 (03:4x spot): ts/projects.ts WRITE path threw raw Storage errors into the UI (create/rename/remove/remember bare setItem \u2014 the sweep-9 read-side fix had no write-side mirror; the shell calls them unguarded). Fixed red-first: settled in-memory list authoritative, write-through with named refusal projects_write_failed + writeRefusal() getter (the rung-07 persistRefusal() shape), disk keeps the settled snapshot, next settled act retries the whole list. Gate 6/6, consumers 19/19; landed in commit 1036c54 (03:32) and re-verified on the committed tree."
+      "item": "Sweep-13 FINDING 1 (03:4x spot): ts/projects.ts WRITE path threw raw Storage errors into the UI (create/rename/remove/remember bare setItem — the sweep-9 read-side fix had no write-side mirror; the shell calls them unguarded). Fixed red-first: settled in-memory list authoritative, write-through with named refusal projects_write_failed + writeRefusal() getter (the rung-07 persistRefusal() shape), disk keeps the settled snapshot, next settled act retries the whole list. Gate 6/6, consumers 19/19; landed in commit 1036c54 (03:32) and re-verified on the committed tree."
     },
     {
       "sitting": "CLOSED",
-      "item": "Sweep-13 FINDING 2 (03:5x spot): ts/canvas/app.ts:301 renderTracks took tracks: readonly any[] while render.ts exports typed AnimTrack \u2014 a CLAUDE.md \u00a74 defect (the drift that hides shape errors). Fixed red-first (negative-grep gate in ts/workspace/test-sync-adopt.ts, the sweep-8 shell-gate precedent): type AnimTrack + import. The first application was SWEPT by the wave's 03:43-44 restore-to-HEAD (the 03:46 correction's class \u2014 my own git stash probe of the disappearance disturbed the writer's stash slot; lesson recorded in the report); re-applied and re-proven in the workspace suite 61/61 \u00d73."
+      "item": "Sweep-13 FINDING 2 (03:5x spot): ts/canvas/app.ts:301 renderTracks took tracks: readonly any[] while render.ts exports typed AnimTrack — a CLAUDE.md §4 defect (the drift that hides shape errors). Fixed red-first (negative-grep gate in ts/workspace/test-sync-adopt.ts, the sweep-8 shell-gate precedent): type AnimTrack + import. The first application was SWEPT by the wave's 03:43-44 restore-to-HEAD (the 03:46 correction's class — my own git stash probe of the disappearance disturbed the writer's stash slot; lesson recorded in the report); re-applied and re-proven in the workspace suite 61/61 ×3."
     },
     {
       "sitting": "ROUTED",
-      "item": "Spot verification sweep of the 15:0x army dispatch (2026-08-08, report: tasks/swarm/reports/spot-army-dispatch-verification-2026-08-08.md). FINDING 1 (P2): ts/layout/rules.ts layoutRules() enumerates tree INTERNAL nodes as rules (probe: one rule at expr/layout/0 enumerates 3 entries incl. the Ref and Lit children, which read back as standalone values 100/2). Spec says the rule is the TREE ROOT \u2014 one per expr/layout/* path with no further slash. My gate ts/layout/test-rules.ts proves this red (asserts exactly one rule root); fix is one line in the rules lane's module (roots only). FINDING 2 (P2): svelte/vue text-leaf round-trip tests assert a stale expected array (geometry only) \u2014 the modules correctly re-import geometry + the content node; the round trip holds byte-for-byte (probe-proven); their test expectation needs the content event added. FINDING 3 (P1, in-flight): core/src/grammar.rs validate_clock refuses kind:3 outside expr/clock (duplicate_clock), but the motion-curves spec mandates a Clock node inside expr/motion/* trees; the army's new rust test motion_curve_tree_evaluates_with_the_clock is RED (cargo expr 11/1) and the army was live-fixing grammar.rs at 15:28 \u2014 yield, their lane. Verified green independently: read-timing 6/6, read-golem 6/6, edit-direct/inspector/layers/undo/graph/motion/timeline all green (army fixed its own edit-motion speed-op red), import-svelte 7/9, import-vue 7/9, import-tokens 9/9, openspec validate --all 42/42."
+      "item": "Spot verification sweep of the 15:0x army dispatch (2026-08-08, report: tasks/swarm/reports/spot-army-dispatch-verification-2026-08-08.md). FINDING 1 (P2): ts/layout/rules.ts layoutRules() enumerates tree INTERNAL nodes as rules (probe: one rule at expr/layout/0 enumerates 3 entries incl. the Ref and Lit children, which read back as standalone values 100/2). Spec says the rule is the TREE ROOT — one per expr/layout/* path with no further slash. My gate ts/layout/test-rules.ts proves this red (asserts exactly one rule root); fix is one line in the rules lane's module (roots only). FINDING 2 (P2): svelte/vue text-leaf round-trip tests assert a stale expected array (geometry only) — the modules correctly re-import geometry + the content node; the round trip holds byte-for-byte (probe-proven); their test expectation needs the content event added. FINDING 3 (P1, in-flight): core/src/grammar.rs validate_clock refuses kind:3 outside expr/clock (duplicate_clock), but the motion-curves spec mandates a Clock node inside expr/motion/* trees; the army's new rust test motion_curve_tree_evaluates_with_the_clock is RED (cargo expr 11/1) and the army was live-fixing grammar.rs at 15:28 — yield, their lane. Verified green independently: read-timing 6/6, read-golem 6/6, edit-direct/inspector/layers/undo/graph/motion/timeline all green (army fixed its own edit-motion speed-op red), import-svelte 7/9, import-vue 7/9, import-tokens 9/9, openspec validate --all 42/42."
     }
   ],
   "gates": {
     "verify.sh": {
       "date": "2026-08-08",
-      "unit": "FOURTH FULL GREEN \u2014 cumulative single-runner re-measure after the 19:5x-20:4x fold (edit/read/projections/rules/agentic-loop/model-contract closes, PM-01 wiring, b3531ca checkpoint fix): ./verify.sh exit 0, 112 PASS legs, 0 FAIL, verify: PASS bounded by the NOT PROVEN list",
+      "unit": "FOURTH FULL GREEN — cumulative single-runner re-measure after the 19:5x-20:4x fold (edit/read/projections/rules/agentic-loop/model-contract closes, PM-01 wiring, b3531ca checkpoint fix): ./verify.sh exit 0, 112 PASS legs, 0 FAIL, verify: PASS bounded by the NOT PROVEN list",
       "exit": 0,
       "tests": [
         "112 PASS leg lines, 0 FAIL, final 'verify: PASS (bounded by the NOT PROVEN list above)'",
@@ -132,23 +132,23 @@
         "settle discipline: probed-settled before (1 dirty) and after (4 dirty, stable 20s); 3 docs-only commits mid-run (65f86c1/efa36ef/ed8a35e); ts/launch.ts + templates registry frozen pre-run; the one mid-run tracked write (session.log 20:35) is read by no gate leg (grep-verified)"
       ],
       "ran": [
-        "./verify.sh (20:28-20:38, detached PID 8863): exit 0, 112 PASS / 0 FAIL \u2014 log /tmp/valoric-verify-run.log; report tasks/swarm/reports/agent-a-cumulative-gate-closed-2026-08-08.md",
-        "./verify.sh (20:51-20:56, corroborating PID 39047, the army's watcher's single-runner): exit 0, 112 PASS / 0 FAIL / 72 PROVED \u2014 log /tmp/agent-a-verify-singlerunner.log; the second independent green on the same settled tree, measured BEFORE the 3ed895d templates commit (which registered already-measured bytes; templates suite re-run 12/12 at the fold)",
-        "NOT a CLEAN-tree run \u2014 bounded by the recorded collisions (docs commits mid-run, duplicate watcher runner live at fold)"
+        "./verify.sh (20:28-20:38, detached PID 8863): exit 0, 112 PASS / 0 FAIL — log /tmp/valoric-verify-run.log; report tasks/swarm/reports/agent-a-cumulative-gate-closed-2026-08-08.md",
+        "./verify.sh (20:51-20:56, corroborating PID 39047, the army's watcher's single-runner): exit 0, 112 PASS / 0 FAIL / 72 PROVED — log /tmp/agent-a-verify-singlerunner.log; the second independent green on the same settled tree, measured BEFORE the 3ed895d templates commit (which registered already-measured bytes; templates suite re-run 12/12 at the fold)",
+        "NOT a CLEAN-tree run — bounded by the recorded collisions (docs commits mid-run, duplicate watcher runner live at fold)"
       ],
       "skipped": [
         "a CLEAN-tree single-runner re-run (the swarm's drain convention; a green duplicate run corroborates, the user's or night rail's re-run re-closes)",
-        "visual verdicts, real-browser 320/768/1440, live model leg, rung-04 patient, 7.1 price/margin, desktop E2E \u2014 user gates"
+        "visual verdicts, real-browser 320/768/1440, live model leg, rung-04 patient, 7.1 price/margin, desktop E2E — user gates"
       ]
     },
     "factory": {
       "date": "2026-08-09",
-      "unit": "haxe-unification: 1.1 feasibility inventory of the Haxe tree \u2014 shape read of ui/Main.hx, ui/Shell.hx, mac/run.sh, mac/Host.m, ds/tokens.json, kernel seams, v verb set, verify.sh legs; deliverable feasibility.md; tasks.md 1.1 ticked",
+      "unit": "haxe-unification: 1.1 feasibility inventory of the Haxe tree — shape read of ui/Main.hx, ui/Shell.hx, mac/run.sh, mac/Host.m, ds/tokens.json, kernel seams, v verb set, verify.sh legs; deliverable feasibility.md; tasks.md 1.1 ticked",
       "exit": 0,
       "tests": [
         "pnpm check (oxlint + tsc)",
-        "node tasks/check-spec-contract.mjs haxe-unification \u2192 spec contract: PASS, 5 requirements, 5 tasks, headless gates",
-        "bash -lc 'test -f ../valoric/ui/Main.hx && test -f ../valoric/ui/Shell.hx && test -f ../valoric/mac/run.sh && test -f ../valoric/mac/Host.m' \u2192 PASS"
+        "node tasks/check-spec-contract.mjs haxe-unification → spec contract: PASS, 5 requirements, 5 tasks, headless gates",
+        "bash -lc 'test -f ../valoric/ui/Main.hx && test -f ../valoric/ui/Shell.hx && test -f ../valoric/mac/run.sh && test -f ../valoric/mac/Host.m' → PASS"
       ],
       "ran": [
         "pnpm check",
@@ -182,14 +182,14 @@
         "corpus 5/5, work-order 7/7, boundary 6/6, provider-report 7/7, live-loop 9/9, quality 5/5",
         "each tasks.md Verify command exits 0",
         "node tasks/check-spec-contract.mjs model-contract: PASS (9 requirements, 7 tasks, headless)",
-        "pnpm check reds at fold: rung-11 only (review.ts 1, test.ts 8) \u2014 the concurrent lane's WIP, untouched",
+        "pnpm check reds at fold: rung-11 only (review.ts 1, test.ts 8) — the concurrent lane's WIP, untouched",
         "re-verified under other writers' rewrites: media-factory 5/5+6/6, rung-07 14/14"
       ],
       "ran": [
         "node --experimental-strip-types --test apps/model-contract/test-{corpus,work-order,boundary,provider-report,live-loop,quality}.ts"
       ],
       "skipped": [
-        "7.1 commercial experiment \u2014 user gate (named user value event, price/margin or NOT PROVEN)"
+        "7.1 commercial experiment — user gate (named user value event, price/margin or NOT PROVEN)"
       ]
     },
     "templates": {
@@ -215,27 +215,27 @@
     },
     "hot-reload-falsifier": {
       "date": "2026-08-08",
-      "unit": "sweep-13b \u2014 the FIGMA-VS-VALORIC \u00a74 speed falsifier mechanically closed: every wave gate that was marked NOT PROVEN ran green, and the measurement leg prints the regex-shaped line",
+      "unit": "sweep-13b — the FIGMA-VS-VALORIC §4 speed falsifier mechanically closed: every wave gate that was marked NOT PROVEN ran green, and the measurement leg prints the regex-shaped line",
       "exit": 0,
       "tests": [
         "ts/test-responsive.ts 6/6 (incl. the orphan-constraint malformed case)",
-        "ts/test-frame.ts 8/8 \u2014 one log, the three falsifier widths (320/768/1440), live event/op counts",
+        "ts/test-frame.ts 8/8 — one log, the three falsifier widths (320/768/1440), live event/op counts",
         "ts/test-measure-hot-reload.ts 4/4 + ts/workspace/test-hot-reload-gate.ts 5/5",
-        "node ts/measure-hot-reload.ts -> 'MVP Hot Reload: 129 events / 44 ops, fold 0.7ms, render 1.4ms, solve 320px 0.5ms / 768px 0.9ms / 1440px 0.6ms, re-emit 0.7ms' \u2014 matches verify.sh's regex shape exactly",
+        "node ts/measure-hot-reload.ts -> 'MVP Hot Reload: 129 events / 44 ops, fold 0.7ms, render 1.4ms, solve 320px 0.5ms / 768px 0.9ms / 1440px 0.6ms, re-emit 0.7ms' — matches verify.sh's regex shape exactly",
         "workspace suite 50/50 at the current tree state (the 03:16 shell / 03:58 canvas wave edits introduced no regression)"
       ],
       "ran": [
         "independent read-only runs of the wave's gates, zero bytes touched in their lanes"
       ],
       "skipped": [
-        "the real-browser measure at 320/768/1440 with live event counts (VISION \u00a711 \u2014 the user's act)",
-        "cumulative ./verify.sh (live writers; T38 \u00a71.3)",
-        "the 04:3x spot's additions \u2014 the gate's 6th test (shell device-token inner widths) and the shell frameScene seam \u2014 static-reviewed only (tsc clean), NOT RUN (the user's act)"
+        "the real-browser measure at 320/768/1440 with live event counts (VISION §11 — the user's act)",
+        "cumulative ./verify.sh (live writers; T38 §1.3)",
+        "the 04:3x spot's additions — the gate's 6th test (shell device-token inner widths) and the shell frameScene seam — static-reviewed only (tsc clean), NOT RUN (the user's act)"
       ]
     },
     "text-spec": {
       "date": "2026-08-08",
-      "unit": "openspec/changes/text/specs/text/spec.md landed \u2014 check-spec-contract text PASS (was FAIL: missing specs/), openspec validate text PASS",
+      "unit": "openspec/changes/text/specs/text/spec.md landed — check-spec-contract text PASS (was FAIL: missing specs/), openspec validate text PASS",
       "exit": 0,
       "tests": [
         "8 requirements / 13 scenarios; every requirement has a scenario",
@@ -250,7 +250,7 @@
       ],
       "skipped": [
         "visual rendering of text (user)",
-        "svelte/vue text emission (unmeasured \u2014 named NOT PROVEN in the spec)"
+        "svelte/vue text emission (unmeasured — named NOT PROVEN in the spec)"
       ]
     },
     "sweep-13": {
@@ -262,21 +262,21 @@
         "consumers 19/19 (test-mvp/test-graph/test-motion), workspace suite 61/61 x3 incl. the face-any gate",
         "core TS battery 142/142 (19 suites), apps battery 183/183 (18 suites), projects/responsive/templates 23/23, templates leg PROVED",
         "tsc --noEmit exit 0; oxlint 0 on all touched files; tests/test-leg-coverage 5/5 (venue 13-16 + templates legs each once, dedupe holds)",
-        "openspec validate --all 36/38 \u2014 rung-04 (patient not named) + text (SHALL/MUST wording, routed to the text lane)"
+        "openspec validate --all 36/38 — rung-04 (patient not named) + text (SHALL/MUST wording, routed to the text lane)"
       ],
       "ran": [
         "the class greps: zero catch-any, zero as-any, zero : any outside the fixed sites, zero parseInt index parsing, zero bare void-persists outside closed seams",
         "read-only audits: server/lib.rs cors gate (sweep-12 holds), model-contract + launch + persist.ts + shell seams, responsive.ts, core unwraps"
       ],
       "skipped": [
-        "cumulative ./verify.sh \u2014 live writers all session (T38 \u00a71.3); the 03:30 night close (exit 0, 159 PASS/PROVED) stands",
-        "cargo test/clippy \u2014 writer's core builds live",
+        "cumulative ./verify.sh — live writers all session (T38 §1.3); the 03:30 night close (exit 0, 159 PASS/PROVED) stands",
+        "cargo test/clippy — writer's core builds live",
         "visual verdicts (user's act)"
       ]
     },
     "pm-01": {
       "date": "2026-08-08",
-      "unit": "cumulative-gate wiring closed (verify.sh is lane 09's file): three legs wired/ratified \u2014 hot-reload latency (measure-hot-reload.ts, exact gate line + budget envelope), golem rate suite (test-gl-rate.ts), frame gate re-wired (test-frame.ts, the recorded shape); text-materialize gate ratified in place; FINDING-4 confirmed (model-contract suites standalone-by-design, rung-08 app suite wired). Wiring only \u2014 NOT RUN: the user's ./verify.sh re-measures it.",
+      "unit": "cumulative-gate wiring closed (verify.sh is lane 09's file): three legs wired/ratified — hot-reload latency (measure-hot-reload.ts, exact gate line + budget envelope), golem rate suite (test-gl-rate.ts), frame gate re-wired (test-frame.ts, the recorded shape); text-materialize gate ratified in place; FINDING-4 confirmed (model-contract suites standalone-by-design, rung-08 app suite wired). Wiring only — NOT RUN: the user's ./verify.sh re-measures it.",
       "exit": null,
       "tests": [
         "verify.sh bash -n OK; refs resolve on disk (ts/test-frame.ts, ts/test-gl-rate.ts, ts/measure-hot-reload.ts); dedupe holds (each leg exactly one run ref)",
@@ -287,21 +287,21 @@
       ],
       "ran": [],
       "skipped": [
-        "every suite, pnpm check, ./verify.sh \u2014 the user's acts this session"
+        "every suite, pnpm check, ./verify.sh — the user's acts this session"
       ]
     }
   },
   "not_proven": [
-    "Power-loss atomicity NARROWED by lane 14's close: the fsync policy (sync_all in append, torn-tail cut, store tmp sync before rename) + real-process SIGKILL gates + torn-file-at-every-byte-offset property are green; the honest remainder is the OS page-cache boundary \u2014 flushed-but-not-synced bytes, which no gate can sell.",
+    "Power-loss atomicity NARROWED by lane 14's close: the fsync policy (sync_all in append, torn-tail cut, store tmp sync before rename) + real-process SIGKILL gates + torn-file-at-every-byte-offset property are green; the honest remainder is the OS page-cache boundary — flushed-but-not-synced bytes, which no gate can sell.",
     "Desktop persistence: one real desktop session has run end-to-end (lane 16: boot + journal + reload via the Tauri seam, evidence ndjson + screenshots); multi-session continuity and the user's verdict remain.",
-    "Relay: concurrent syncs closed (lane 17 \u2014 the concurrent-sync gate is green, per-project lock serialization); auto-sync is REFUSED by T20(3) (manual act only \u2014 lane 18 mission contradiction, PM-03 re-scopes); TLS/auth/public binding stays a user gate (bind law).",
-    "Rung browser verdicts: rung-05 (9/9) and rung-06 (8/8) closed with real-browser evidence (screenshots in tasks/); rung-07 (11/11) and rung-08 (9/9) closed on their own gates with mechanical serve (dist/) \u2014 the VISUAL verdicts stay the user's (law \u00a79).",
-    "The face: tokens active, served, REVIEW sitting \u2014 the verdict is the user's.",
-    "verify.sh cumulative: CLOSED 2026-08-07 \u2014 FIRST FULL GREEN on a settled tree (./verify.sh exit 0, 70 legs PASS); the earlier partial measurements (20:41/20:45/21:23) were each diagnosed as live-writer churn (rung-07/08 lint since landed, lane 24 test rewrites mid-run, core/pkg raced by four concurrent verify.sh runs) and the core/pkg pre-build ordering fix is landed. A fresh re-run on a settled tree re-closes the gate.",
-    "verify.sh cumulative single-runner green: CLOSED 2026-08-07 \u2014 the FIRST FULL GREEN run above was the single-runner green; the >5000ms stress tripwire flake stays a wall-clock bound, not a product defect.",
-    "Template depth: the gate proves component count + emitted bytes per template and records them (5 components / 1114-1266 bytes today); the 500-2000 LOC depth class is reached by GENERATION from templates \u2014 model-contract's wedge, NOT this change's gate. Text-in-document is T39 AGREED (2026-08-08) with the core grammar refusal names landed in the text lane (in-flight); until that lane's gates close, text rendering stays NOT PROVEN.",
-    "Template visual quality: every template's emitted surface is unjudged \u2014 Face Law puts the verdict with the user (NOT RUN: user review required).",
-    "verify.sh cumulative re-measure after PM-01's wiring (3 legs + frame re-wire): NOT RUN \u2014 the user's act; the wiring is static-only proven (bash -n, refs exist, dedupe holds)"
+    "Relay: concurrent syncs closed (lane 17 — the concurrent-sync gate is green, per-project lock serialization); auto-sync is REFUSED by T20(3) (manual act only — lane 18 mission contradiction, PM-03 re-scopes); TLS/auth/public binding stays a user gate (bind law).",
+    "Rung browser verdicts: rung-05 (9/9) and rung-06 (8/8) closed with real-browser evidence (screenshots in tasks/); rung-07 (11/11) and rung-08 (9/9) closed on their own gates with mechanical serve (dist/) — the VISUAL verdicts stay the user's (law §9).",
+    "The face: tokens active, served, REVIEW sitting — the verdict is the user's.",
+    "verify.sh cumulative: CLOSED 2026-08-07 — FIRST FULL GREEN on a settled tree (./verify.sh exit 0, 70 legs PASS); the earlier partial measurements (20:41/20:45/21:23) were each diagnosed as live-writer churn (rung-07/08 lint since landed, lane 24 test rewrites mid-run, core/pkg raced by four concurrent verify.sh runs) and the core/pkg pre-build ordering fix is landed. A fresh re-run on a settled tree re-closes the gate.",
+    "verify.sh cumulative single-runner green: CLOSED 2026-08-07 — the FIRST FULL GREEN run above was the single-runner green; the >5000ms stress tripwire flake stays a wall-clock bound, not a product defect.",
+    "Template depth: the gate proves component count + emitted bytes per template and records them (5 components / 1114-1266 bytes today); the 500-2000 LOC depth class is reached by GENERATION from templates — model-contract's wedge, NOT this change's gate. Text-in-document is T39 AGREED (2026-08-08) with the core grammar refusal names landed in the text lane (in-flight); until that lane's gates close, text rendering stays NOT PROVEN.",
+    "Template visual quality: every template's emitted surface is unjudged — Face Law puts the verdict with the user (NOT RUN: user review required).",
+    "verify.sh cumulative re-measure after PM-01's wiring (3 legs + frame re-wire): NOT RUN — the user's act; the wiring is static-only proven (bash -n, refs exist, dedupe holds)"
   ],
   "roadmap": "DOCS/ROADMAP.md"
 }
