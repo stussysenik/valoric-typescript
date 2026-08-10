@@ -8,5 +8,8 @@
     "style": "off",
     "pedantic": "off"
   },
-  "ignorePatterns": ["target", "node_modules", "pkg", "dist"]
+  "ignorePatterns": ["target", "node_modules", "pkg", "dist"],
+  "rules": {
+    "eslint/no-underscore-dangle": ["error", { "allow": ["__resetForTests"] }]
+  }
 }

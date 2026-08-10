@@ -1,5 +1,7 @@
 import type { State } from '../index.ts';
 export type { State };
+import { hasAccelerator } from '../jax/backend.ts';
+import { jitRenderScene } from '../jax/render.ts';
 
 export interface DrawableBox {
   readonly path: string;
@@ -289,6 +291,12 @@ export function buildScene(resolved: ResolvedState, ease: EasingFn): Scene {
  * Only the active screen and its descendants are rendered.
  */
 export function renderScene(state: State): Scene {
+  // Jax accelerator present (webgpu/webgl)? Delegate to the jitted path, which
+  // itself falls back to the scalar body below the box-count gate or when jax
+  // is off — so the scalar path is byte-for-byte unchanged whenever the
+  // accelerator is absent (task 5.1a). The two cannot diverge on scene
+  // structure: they share resolveState/buildScene and differ only on easing.
+  if (hasAccelerator()) return jitRenderScene(state);
   const clock = state['expr/clock']?.['value'] ?? 0;
   return buildScene(resolveState(state, clock), scalarEasing);
 }

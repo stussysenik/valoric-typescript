@@ -9,7 +9,7 @@ import { registryForPage, resolveCommand, panelIdsForPage, pageIdFor, COMMON, ty
 
 test('registry: every page carries the page rows, its own verbs, its panels, and the common rows', () => {
   const design = registryForPage('design').map((c) => c.id);
-  assert.deepEqual(design, ['insert', 'panel.layers', 'panel.inspector', ...COMMON], 'Design rows');
+  assert.deepEqual(design, ['insert', 'layout', 'panel.layers', 'panel.inspector', ...COMMON], 'Design rows');
   const logic = registryForPage('logic').map((c) => c.id);
   assert.deepEqual(logic, ['reset', 'preview', 'panel.palette', 'panel.inspector', ...COMMON], 'Logic rows');
   const motion = registryForPage('motion').map((c) => c.id);

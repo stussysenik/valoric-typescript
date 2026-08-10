@@ -13,6 +13,7 @@ export type CommandId =
   | 'panel.palette'
   | 'panel.inspector'
   | 'insert'
+  | 'layout'
   | 'reset'
   | 'preview'
   | 'play'
@@ -65,7 +66,7 @@ export function panelIdsForPage(page: CommandPage): { left: CommandId; right: Co
 export const COMMON: readonly CommandId[] = ['page.design', 'page.logic', 'page.motion', 'edit.undo', 'edit.redo', 'zoom.in', 'zoom.out', 'fit', 'rulers', 'publish'];
 
 const PAGE_VERBS: Record<CommandPage, CommandId[]> = {
-  design: ['insert'],
+  design: ['insert', 'layout'],
   logic: ['reset', 'preview'],
   motion: ['play'],
 };
@@ -81,6 +82,7 @@ export function registryForPage(page: CommandPage): readonly CommandRow[] {
 
 const VERB_LABELS: Record<string, string> = {
   insert: 'Insert',
+  layout: 'Auto Layout',
   reset: 'Reset',
   preview: 'Preview',
   play: 'Play',

@@ -35,6 +35,7 @@ import {
 } from "../canvas/render.ts";
 import { drawScene, drawRulers } from "../canvas/painter.ts";
 import { Gesture } from "../canvas/gesture.ts";
+import { proposeLayout } from "../jax/layout.ts";
 import { projectStore, type Project, type ProjectStore } from "../projects.ts";
 import { propose } from "../golem/index.ts";
 import {
@@ -2070,6 +2071,20 @@ function executeCommand(id: CommandId): void {
   }
   const actions: Record<string, () => void> = {
     insert: insertBox,
+    layout: () => {
+      if (!hist || !log) return;
+      // Gradient-based auto-layout (task 5.1c): proposeLayout minimizes
+      // pairwise box overlap with grad()+Adam and returns edit:field ops — the
+      // same shape a manual drag produces. Journal each through the one seam so
+      // the layout undoes as a single gesture. The ops are proposed, never
+      // self-applied: proposeLayout reads folded state and returns ops only.
+      for (const op of proposeLayout(hist.state())) {
+        journalOp(log, "human", op);
+      }
+      settleLastOperation(log, hist);
+      persist();
+      render();
+    },
     reset: () => {
       if (!hist || !log) return;
       log.free();

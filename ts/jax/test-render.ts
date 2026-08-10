@@ -9,6 +9,7 @@ import * as assert from 'node:assert/strict';
 import { renderScene } from '../canvas/render.ts';
 import { batchEasingJIT, jitRenderScene } from './render.ts';
 import { scalarEasing, type EasingSpec } from '../canvas/render.ts';
+import { hasAccelerator, __resetForTests } from './backend.ts';
 
 /** Build a document with `n` boxes, each with a moving x (animated field). */
 function makeBoxDoc(n: number): Record<string, Record<string, number>> {
@@ -46,6 +47,19 @@ test('batchEasingJIT matches scalarEasing for every curve', () => {
     const expected = scalarEasing(s);
     assert.equal(jit[i], expected, `mismatch at ${i}: curve=${s.curve} clock=${s.clock} at=${s.at} dur=${s.duration} (got ${jit[i]}, want ${expected})`);
   }
+});
+
+test('scalar fallback: jitRenderScene equals renderScene when no accelerator (task 5.2)', () => {
+  __resetForTests();
+  assert.equal(hasAccelerator(), false, 'fixture runs on the wasm/non-GPU backend');
+  // Below the box threshold OR without an accelerator, jitRenderScene takes the
+  // scalar branch and must return a Scene deepEqual to the canonical renderScene
+  // — the wiring's "scalar path is unchanged" contract. Probed at three sizes.
+  for (const n of [10, 100, 1000]) {
+    const state = makeBoxDoc(n);
+    assert.deepEqual(jitRenderScene(state), renderScene(state), `fallback parity at ${n} boxes`);
+  }
+  __resetForTests();
 });
 
 test('batchEasingJIT handles zero-duration (returns start)', () => {

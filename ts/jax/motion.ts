@@ -55,6 +55,11 @@ export function springStep(
   return { position, velocity };
 }
 
+/** The release-settle integrator (task 3.1 `springDamper`): the semi-implicit
+ * Euler spring-damper the gesture layer calls to animate a box from its release
+ * velocity to rest. Same math as `springStep`; the alias names the role. */
+export const springDamper = springStep;
+
 /** Integrate the spring from `start` (at rest) toward `target` for `frames`
  * steps. Returns the position trace the shell animates. */
 export function springTrace(
@@ -185,3 +190,68 @@ export function fitEasing(
 
 /** A jitted easing evaluator: compile once, call many. The accelerator. */
 export const jittedEasing = jit(easingForward);
+
+/** A rAF frame scheduler. Injected so tests can drive the settle loop with a
+ * manual tick instead of `requestAnimationFrame` (undefined under Node). */
+export type Frame = (cb: () => void) => void;
+
+/**
+ * Build a release-settle animator for the gesture layer (task 5.1). On release
+ * the box has a position (`from`) and a per-axis velocity (px/frame, from the
+ * last drag delta). This returns a `Settle` (see ts/canvas/gesture.ts) that
+ * integrates a damped spring from `from` to rest, scaled by the release
+ * velocity, emitting one `set` per frame and calling `done` when the box is at
+ * rest (or after a hard cap of frames). The throw distance is the release
+ * velocity times `velocityGain` px — flick harder, throw farther.
+ *
+ * Pure given `frame`: same inputs → same trace. `frame` is the only effect, so
+ * a synchronous test `frame` that runs to completion settles deterministically.
+ */
+export function releaseSettle(
+  velocityGain = 8,
+  maxFrames = 60,
+  frame: Frame = (cb) => requestAnimationFrame(cb),
+): ((
+  from: { x: number; y: number },
+  velocity: { x: number; y: number },
+  step: (x: number, y: number) => void,
+  done: () => void,
+) => void) {
+  return (from, velocity, step, done) => {
+    // A released box with no velocity is already at rest — close immediately.
+    if (velocity.x === 0 && velocity.y === 0) {
+      step(from.x, from.y);
+      done();
+      return;
+    }
+    const cfg = DEFAULT_SPRING;
+    const target = {
+      x: from.x + velocity.x * velocityGain,
+      y: from.y + velocity.y * velocityGain,
+    };
+    const tol = 0.5;
+    let sx = { position: from.x, velocity: velocity.x };
+    let sy = { position: from.y, velocity: velocity.y };
+    let frames = 0;
+
+    const atRest = (): boolean =>
+      Math.abs(sx.position - target.x) < tol &&
+      Math.abs(sy.position - target.y) < tol &&
+      Math.abs(sx.velocity) < tol &&
+      Math.abs(sy.velocity) < tol;
+
+    const tick = (): void => {
+      sx = springDamper(sx, target.x, cfg);
+      sy = springDamper(sy, target.y, cfg);
+      step(sx.position, sy.position);
+      frames++;
+      if (atRest() || frames >= maxFrames) {
+        step(Math.round(target.x), Math.round(target.y));
+        done();
+        return;
+      }
+      frame(tick);
+    };
+    frame(tick);
+  };
+}
