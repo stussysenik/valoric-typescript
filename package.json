@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@11.5.1",
   "scripts": {
-    "lint": "oxlint ts",
+    "lint": "oxlint tasks templates api",
     "typecheck": "tsc --noEmit",
     "check": "pnpm lint && pnpm typecheck",
     "devops:stale": "bash tasks/stale-sessions.sh --report",
