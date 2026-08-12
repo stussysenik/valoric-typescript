@@ -1,61 +1,27 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>valoric</title>
-    <link rel="icon" href="data:," />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="./ts/workspace/shell.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Valoric</title>
+    <style>
+      :root { color-scheme: light dark; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: #0e0f12; color: #e8e8ec;
+      }
+      #app { min-height: 100%; }
+      #boot {
+        position: fixed; inset: 0; display: grid; place-items: center;
+        font-size: 13px; letter-spacing: 0.04em; color: #8b8c94;
+      }
+    </style>
   </head>
   <body>
-    <div id="wb">
-      <!-- Workspace pages container -->
-      <div id="workspace"></div>
-
-      <!-- Bottom rail with page switchers -->
-      <footer id="rail">
-        <nav class="seg" aria-label="Design">
-          <button
-            class="ctl tab"
-            type="button"
-            aria-label="Design"
-            data-page="design"
-          >
-            <span class="ico" aria-hidden="true"></span>
-            <span class="word">Design</span>
-          </button>
-          <button
-            class="ctl tab"
-            type="button"
-            aria-label="Logic"
-            data-page="logic"
-          >
-            <span class="ico" aria-hidden="true"></span>
-            <span class="word">Logic</span>
-          </button>
-          <button
-            class="ctl tab"
-            type="button"
-            aria-label="Motion"
-            data-page="motion"
-          >
-            <span class="ico" aria-hidden="true"></span>
-            <span class="word">Motion</span>
-          </button>
-        </nav>
-        <button class="ctl cmd pub" type="button" aria-label="Publish">
-          <span class="ico" aria-hidden="true"></span>
-          <span class="word">Publish</span>
-        </button>
-      </footer>
-    </div>
-
-    <script type="module" src="./ts/workspace/shell.ts"></script>
+    <div id="app"></div>
+    <div id="boot">booting valoric…</div>
+    <!-- The Scala.js kernel surface, bound to the Rust/WASM core. -->
+    <script type="module" src="/app/main.js"></script>
   </body>
 </html>

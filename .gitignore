@@ -7,6 +7,12 @@ dist/
 .DS_Store
 .env*
 
+# Generated serve artifacts (Vite publicDir). Reproduced from source by
+# `pnpm build:web`: public/app from sbt fastLinkJS, public/wasm from wasm-pack.
+public/app/*.js
+public/app/*.map
+public/wasm/*
+
 src-tauri/evidence-*
 tests/haxe/_project_app_shared.json
 scratch/
