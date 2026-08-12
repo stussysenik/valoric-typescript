@@ -3,25 +3,118 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Valoric</title>
+    <title>Valoric — point · describe · rewind</title>
     <style>
-      :root { color-scheme: light dark; }
+      :root {
+        --bg: #0c0d10;
+        --panel: #14151a;
+        --panel-2: #1a1c22;
+        --line: #26282f;
+        --ink: #e8e8ec;
+        --muted: #8b8c94;
+        --accent: #6ea8fe;
+        --accent-ink: #0c0d10;
+        --head: #ffb4b4;
+        --ok: #7fd99a;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; }
       body {
         font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-        background: #0e0f12; color: #e8e8ec;
+        background: var(--bg); color: var(--ink);
+        font-size: 13px; line-height: 1.45;
       }
-      #app { min-height: 100%; }
-      #boot {
-        position: fixed; inset: 0; display: grid; place-items: center;
-        font-size: 13px; letter-spacing: 0.04em; color: #8b8c94;
+      .mono, .tree, .branch, .vid { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+
+      #app { max-width: 980px; margin: 0 auto; padding: 0 18px 60px; }
+
+      .bar {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 14px 0; margin-bottom: 16px;
+        border-bottom: 1px solid var(--line);
       }
+      .brand {
+        font-weight: 700; letter-spacing: 0.16em; font-size: 13px;
+      }
+      .status { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12px; }
+      .badge {
+        border: 1px solid var(--line); border-radius: 999px;
+        padding: 2px 9px; letter-spacing: 0.08em; text-transform: uppercase; font-size: 10px;
+      }
+
+      .panel {
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: 8px; padding: 14px 16px; margin-bottom: 14px;
+      }
+      .panel h2 {
+        margin: 0 0 10px; font-size: 11px; letter-spacing: 0.12em;
+        text-transform: uppercase; color: var(--muted); font-weight: 600;
+      }
+      .hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+      .muted { color: var(--muted); }
+
+      /* canvas */
+      .canvas { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
+      .grid { display: grid; grid-template-columns: repeat(15, 32px); grid-template-rows: repeat(10, 32px); }
+      .cell { border-right: 1px solid #1c1e24; border-bottom: 1px solid #1c1e24; cursor: crosshair; }
+      .cell:hover { background: #181a20; }
+      .dots { position: absolute; inset: 0; pointer-events: none; }
+      .dot {
+        position: absolute; width: 10px; height: 10px; border-radius: 50%;
+        background: var(--head); transform: translate(11px, 11px);
+        box-shadow: 0 0 0 2px rgba(255,180,180,0.18);
+      }
+
+      /* describe form */
+      .describe { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+      .describe label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 11px; }
+      .describe input {
+        background: var(--bg); border: 1px solid var(--line); color: var(--ink);
+        border-radius: 5px; padding: 6px 8px; width: 90px; font-size: 13px;
+      }
+      .describe input:focus { outline: none; border-color: var(--accent); }
+
+      button {
+        background: var(--accent); color: var(--accent-ink); border: none;
+        border-radius: 5px; padding: 7px 13px; font-size: 12px; font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover { filter: brightness(1.07); }
+      button:disabled { background: var(--panel-2); color: var(--muted); cursor: default; }
+
+      /* data tree */
+      .tree { display: flex; flex-direction: column; gap: 8px; }
+      .node { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+      .path { color: var(--accent); margin-bottom: 5px; }
+      .field { display: flex; gap: 8px; }
+      .field .k { color: var(--muted); }
+      .field .v { color: var(--ink); font-weight: 600; }
+
+      /* rewind */
+      .rewind-bar { display: flex; gap: 8px; align-items: center; }
+      .pos { color: var(--muted); margin-left: auto; }
+
+      /* history */
+      .branch { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+      .branch li { display: flex; align-items: center; gap: 9px; padding: 4px 7px; border-radius: 5px; cursor: pointer; }
+      .branch li:hover { background: var(--panel-2); }
+      .branch .mark { width: 12px; text-align: center; }
+      .branch .past .mark { color: var(--muted); }
+      .branch .head { background: rgba(110,168,254,0.12); }
+      .branch .head .mark { color: var(--accent); }
+      .branch .head .op { color: var(--ink); font-weight: 600; }
+      .branch .op { flex: 1; }
+      .branch .vid { color: var(--muted); font-size: 11px; }
+
+      .foot { margin-top: 18px; color: var(--muted); font-size: 11px; text-align: center; }
+      .loading, .err { padding: 40px; text-align: center; }
+      .err { color: var(--head); }
     </style>
   </head>
   <body>
-    <div id="app"></div>
-    <div id="boot">booting valoric…</div>
-    <!-- The Scala.js kernel surface, bound to the Rust/WASM core. -->
+    <div id="app"><div class="loading">booting kernel…</div></div>
+    <!-- The Scala.js surface, bound to the Rust/WASM core. -->
     <script type="module" src="/app/main.js"></script>
   </body>
 </html>
