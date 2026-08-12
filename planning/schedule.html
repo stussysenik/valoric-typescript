@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Valoric Pre-Seed Build · Day Board</title>
+<style>
+  /* ── Light theme (bare :root = complete light palette) ── */
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #eef0f3;
+    --surface-3: #e3e7ec;
+    --line: #d5dae0;
+    --line-strong: #c2c9d2;
+    --ink: #161a21;
+    --ink-2: #4a515c;
+    --muted: #777e89;
+    --critical: #1565a8;
+    --critical-soft: #d6e6f7;
+    --noncrit: #6b7480;
+    --noncrit-soft: #e4e7eb;
+    --done: #2f856a;
+    --done-soft: #d5ede4;
+    --doing: #c97a1a;
+    --today: #d97706;
+    --shadow: rgba(20,24,31,0.08);
+    --shadow-lg: rgba(20,24,31,0.14);
+    --font: "Avenir Next", Avenir, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  /* ── Dark theme via OS preference (guarded so explicit choice wins) ── */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1116;
+      --surface: #151921;
+      --surface-2: #1c212c;
+      --surface-3: #262d3a;
+      --line: #282f3b;
+      --line-strong: #36404e;
+      --ink: #e6e9ee;
+      --ink-2: #aab1bd;
+      --muted: #7d8491;
+      --critical: #4f9fe0;
+      --critical-soft: #16324a;
+      --noncrit: #8a93a1;
+      --noncrit-soft: #2a303a;
+      --done: #4cc09a;
+      --done-soft: #163a2e;
+      --doing: #e0a14a;
+      --today: #f0a830;
+      --shadow: rgba(0,0,0,0.4);
+      --shadow-lg: rgba(0,0,0,0.6);
+    }
+  }
+  /* ── Dark theme via explicit toggle ── */
+  :root[data-theme="dark"] {
+    --bg: #0e1116;
+    --surface: #151921;
+    --surface-2: #1c212c;
+    --surface-3: #262d3a;
+    --line: #282f3b;
+    --line-strong: #36404e;
+    --ink: #e6e9ee;
+    --ink-2: #aab1bd;
+    --muted: #7d8491;
+    --critical: #4f9fe0;
+    --critical-soft: #16324a;
+    --noncrit: #8a93a1;
+    --noncrit-soft: #2a303a;
+    --done: #4cc09a;
+    --done-soft: #163a2e;
+    --doing: #e0a14a;
+    --today: #f0a830;
+    --shadow: rgba(0,0,0,0.4);
+    --shadow-lg: rgba(0,0,0,0.6);
+  }
+  :root[data-theme="light"] {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #eef0f3;
+    --surface-3: #e3e7ec;
+    --line: #d5dae0;
+    --line-strong: #c2c9d2;
+    --ink: #161a21;
+    --ink-2: #4a515c;
+    --muted: #777e89;
+    --critical: #1565a8;
+    --critical-soft: #d6e6f7;
+    --noncrit: #6b7480;
+    --noncrit-soft: #e4e7eb;
+    --done: #2f856a;
+    --done-soft: #d5ede4;
+    --doing: #c97a1a;
+    --today: #d97706;
+    --shadow: rgba(20,24,31,0.08);
+    --shadow-lg: rgba(20,24,31,0.14);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 28px 24px 96px; }
+
+  /* ── Header ── */
+  header { margin-bottom: 6px; }
+  h1 {
+    font-size: 24px; font-weight: 700; margin: 0; letter-spacing: -0.02em;
+    font-family: var(--font);
+  }
+  h1 .tag { color: var(--critical); }
+  .sub { color: var(--muted); font-size: 13.5px; margin: 4px 0 0; max-width: 760px; }
+
+  /* ── Control bar ── */
+  .controls {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin: 18px 0; padding: 12px 14px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 1px 2px var(--shadow);
+  }
+  .controls label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+  .controls input, .controls select {
+    background: var(--surface-2); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 5px 9px; font-size: 13px; font-family: var(--mono);
+  }
+  .controls button {
+    background: var(--surface-2); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    font-family: var(--font); transition: background .12s, border-color .12s;
+  }
+  .controls button:hover { background: var(--surface-3); border-color: var(--line-strong); }
+  .controls button.primary { background: var(--critical); color: #fff; border-color: var(--critical); }
+  .controls button.primary:hover { filter: brightness(1.08); }
+  .controls .spacer { flex: 1 1 auto; }
+  .controls .summary { font-size: 12.5px; color: var(--muted); font-family: var(--mono); }
+
+  /* ── Day-order callout ── */
+  .dayorder {
+    margin: 4px 0 18px; padding: 14px 16px;
+    background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--today);
+    border-radius: 8px; box-shadow: 0 1px 2px var(--shadow);
+    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  }
+  .dayorder .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .dayorder .v { font-size: 16px; font-weight: 700; font-family: var(--mono); }
+  .dayorder .v .ids { color: var(--critical); }
+  .dayorder .hint { font-size: 12.5px; color: var(--muted); }
+
+  /* ── Stat strip ── */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0 0 22px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 11px 14px; }
+  .stat .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+  .stat .v { font-size: 21px; font-weight: 700; font-family: var(--mono); margin-top: 2px; letter-spacing: -0.02em; }
+  .stat .v small { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+  /* ── Phase block ── */
+  .phase { margin-top: 26px; }
+  .phase-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .phase-head h2 { font-size: 15px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+  .phase-head .badge { font-family: var(--mono); font-size: 11px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .phase-head .badge.active { color: var(--doing); border-color: var(--doing); }
+  .phase-head .badge.done { color: var(--done); border-color: var(--done); }
+  .phase-head .pdays { margin-left: auto; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .phase-goal { color: var(--ink-2); font-size: 13px; margin: 0 0 10px; padding-left: 1px; }
+
+  /* ── Gantt ── */
+  .gantt { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); position: relative; }
+  .gantt-inner { min-width: 980px; }
+  .gantt-row { display: grid; grid-template-columns: 270px 1fr; border-bottom: 1px solid var(--line); }
+  .gantt-row:last-child { border-bottom: none; }
+  .gantt-row.head { background: var(--surface-2); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .gantt-row.head .col { padding: 8px 12px; border-right: 1px solid var(--line); }
+  .gantt-row.head .track { padding: 0; height: 32px; position: relative; overflow: hidden; }
+  .gantt-row .col {
+    padding: 8px 12px; border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; justify-content: center; gap: 1px;
+    position: sticky; left: 0; background: var(--surface); z-index: 3;
+  }
+  .gantt-row.head .col { background: var(--surface-2); }
+  .gantt-row .track { position: relative; padding: 8px 0; display: flex; align-items: center; }
+  .task-name { font-size: 13px; font-weight: 500; }
+  .task-name .id { font-family: var(--mono); color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .task-name .id.crit { color: var(--critical); }
+  .task-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .task-meta .float { color: var(--noncrit); }
+
+  .bar {
+    position: absolute; height: 20px; border-radius: 4px;
+    display: flex; align-items: center; padding: 0 7px;
+    font-size: 11px; font-family: var(--mono); font-weight: 600;
+    color: #fff; white-space: nowrap; overflow: hidden; cursor: pointer;
+    transition: filter .12s, transform .12s;
+    border-left: 3px solid transparent;
+  }
+  .bar:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .bar:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .bar.critical { border-left-color: var(--critical); }
+  .bar.todo.critical { background: var(--critical); }
+  .bar.doing.critical { background: var(--critical); filter: brightness(1.12); }
+  .bar.done.critical { background: var(--done); }
+  .bar.todo.noncrit { background: var(--noncrit); }
+  .bar.doing.noncrit { background: var(--noncrit); filter: brightness(1.18); }
+  .bar.done.noncrit { background: var(--done); }
+  .bar .label { position: relative; z-index: 1; }
+  .bar.done .label::before { content: "✓ "; }
+
+  .today-line {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: var(--today); z-index: 4; pointer-events: none;
+  }
+  .today-line::after {
+    content: "TODAY"; position: absolute; top: -17px; left: -16px;
+    font-size: 9px; font-weight: 700; color: var(--today); font-family: var(--mono); letter-spacing: 0.05em;
+  }
+  .week-tick {
+    position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); pointer-events: none;
+  }
+  .week-label {
+    position: absolute; top: 9px; font-size: 10px; color: var(--muted); font-family: var(--mono);
+    transform: translateX(-50%); white-space: nowrap;
+  }
+
+  /* ── Legend ── */
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0 0; font-size: 12px; color: var(--muted); }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 12px; border-radius: 3px; display: inline-block; border-left: 3px solid transparent; }
+  .legend i.crit { border-left-color: var(--critical); }
+
+  /* ── Ledger ── */
+  .ledger-title { margin: 36px 0 10px; font-size: 15px; font-weight: 700; }
+  .ledger { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ledger th, .ledger td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .ledger th {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+    background: var(--surface); position: sticky; top: 0; z-index: 2;
+  }
+  .ledger tr:hover td { background: var(--surface-2); }
+  .ledger .id { font-family: var(--mono); font-weight: 600; }
+  .ledger .id.crit { color: var(--critical); }
+  .ledger .float { color: var(--muted); font-size: 11px; }
+  .ledger select {
+    background: var(--surface-2); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; font-size: 12px;
+  }
+  .pill { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 999px; font-family: var(--mono); }
+  .pill.todo { background: var(--surface-3); color: var(--ink-2); }
+  .pill.doing { background: var(--doing); color: #fff; }
+  .pill.done { background: var(--done); color: #fff; }
+
+  .crit-col-head { color: var(--critical); }
+
+  /* ── Footer ── */
+  .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.7; }
+  .footer code { font-family: var(--mono); background: var(--surface-2); padding: 1px 5px; border-radius: 3px; }
+
+  .print-only { display: none; }
+
+  /* ── Print ── */
+  @media print {
+    body { background: #fff; color: #111; font-size: 11px; }
+    .controls, .legend, .print-hide, .dayorder .hint { display: none !important; }
+    .print-only { display: block; }
+    .gantt { border-color: #ccc; box-shadow: none; }
+    .gantt-row { border-color: #e3e3e3; }
+    .gantt-row .col { background: #fff; }
+    .gantt-row.head .col { background: #f3f3f3; }
+    .bar { color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .today-line { display: none; }
+    .stat { border: 1px solid #ddd; box-shadow: none; }
+    h1 { color: #111; }
+    .phase { page-break-inside: avoid; }
+    .dayorder { border-left-color: #d97706; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar { transition: none; }
+    .bar:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>The Valoric Pre-Seed Build <span class="tag">· Day Board</span></h1>
+  <p class="sub">35 tasks, 43 working days, one critical path. Pick a start date and every bar recalculates on a working-day calendar (weekends skipped). Click any bar to cycle <strong>not started → in progress → done</strong>. Progress and theme persist locally. Print for a paper day-order.</p>
+</header>
+
+<div class="controls">
+  <label>Start date <input type="date" id="startDate" /></label>
+  <label>Today
+    <select id="todayMode">
+      <option value="real">real today</option>
+      <option value="start">= start date</option>
+    </select>
+  </label>
+  <label>Theme
+    <select id="themeMode">
+      <option value="system">system</option>
+      <option value="light">light</option>
+      <option value="dark">dark</option>
+    </select>
+  </label>
+  <button id="recalc" class="primary">Recalculate</button>
+  <button id="resetStatus" class="ghost">Reset progress</button>
+  <button id="printPlan" class="ghost">Print</button>
+  <span class="spacer"></span>
+  <span class="summary" id="summaryLine"></span>
+</div>
+
+<div class="dayorder" id="dayorder">
+  <span class="k">Today's day-order</span>
+  <span class="v" id="dayorderV">—</span>
+  <span class="hint" id="dayorderHint"></span>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div id="phases"></div>
+
+<div class="legend">
+  <span><i class="crit" style="background:var(--critical)"></i> Critical path (blueprint)</span>
+  <span><i style="background:var(--noncrit)"></i> Has float (slate)</span>
+  <span><i style="background:var(--done)"></i> Done (teal)</span>
+  <span><i style="background:var(--doing)"></i> In progress</span>
+  <span><i style="background:var(--today)"></i> Today marker</span>
+</div>
+
+<h2 class="ledger-title">Task Ledger</h2>
+<table class="ledger" id="ledger">
+  <thead>
+    <tr>
+      <th>ID</th><th>Task</th><th>Phase</th><th>Days</th><th>Depends on</th><th>Start</th><th>End</th><th>Float</th><th>Status</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<div class="footer">
+  <strong>Critical path:</strong> the load-bearing chain — miss a day here and the ship slips a day.
+  Tasks in slate have <em>float</em> (slack): they can slip without moving the end date.
+  Durations and dependencies are encoded in the plan data; change them in <code>PHASES</code> and recalculate.
+  Assumptions: one engineer, the Nim→JS output is the real foundation (not a rewrite), the wedge ships before the workbench, and the IR contract is frozen before anything else moves.
+</div>
+
+</div>
+
+<script>
+"use strict";
+
+/* ─────────────────────────────────────────────────────────────────────────
+   PLAN DATA — 35 tasks, 43 working days, one critical path.
+   Edit durations/dependencies here; the engine recalculates every date.
+   Critical path (verified): T01→T02→T04→T11→T12→T13→T15→T21→T23→T25→T31→T32→T34→T41→T45→T51→T53
+   ───────────────────────────────────────────────────────────────────────── */
+const PHASES = [
+  {
+    id: "P0", name: "Phase 0 · Foundation", pdays: 3.5,
+    goal: "One contract, one workspace, one source of truth. The IR schema binds all three repos.",
+    tasks: [
+      { id: "T01", name: "Audit Nim→JS export surface (what `nim js` actually exposes)", days: 2.0, deps: [] },
+      { id: "T02", name: "Freeze ir.schema.json as canonical contract (draft, dated, versioned)", days: 1.5, deps: ["T01"] },
+      { id: "T03", name: "Map the gap: Nim IR vs TS binding vs Haxe kernel (diff doc)", days: 1.5, deps: ["T01"] },
+      { id: "T04", name: "Unified dev env: one command builds Nim→JS, TS, runs contract tests", days: 2.0, deps: ["T02"] },
+    ],
+  },
+  {
+    id: "P1", name: "Phase 1 · Generation Core in Browser", pdays: 7.5,
+    goal: "Compile the Nim IR core to JS, serve it behind TS, and make prompt→app work in a browser.",
+    tasks: [
+      { id: "T11", name: "Build pipeline: Nim ir/ core → single JS bundle (parse, validate, state, actions, render)", days: 2.5, deps: ["T04"] },
+      { id: "T12", name: "TS binding layer: typed wrapper over Nim JS exports (IR, validate, mount, remount, setTheme, runIntent)", days: 2.0, deps: ["T11"] },
+      { id: "T13", name: "Generation proxy endpoint: TS server receives prompt, calls LLM, runs ≤2-attempt repair, returns IR", days: 4.0, deps: ["T12"] },
+      { id: "T14", name: "Web UI shell: prompt box, spinner, render target, mode toggle (New / Morph)", days: 2.0, deps: ["T12"] },
+      { id: "T15", name: "First render: prompt → proxy → IR → Nim renderer → DOM. Gate: a water tracker appears.", days: 2.0, deps: ["T13", "T14"] },
+      { id: "T16", name: "Repair-event schema: typed contract for attempt / pathed-error / repair stream", days: 1.5, deps: ["T12"] },
+      { id: "T17", name: "LLM provider abstraction + local mock for offline dev", days: 1.5, deps: ["T13"] },
+    ],
+  },
+  {
+    id: "P2", name: "Phase 2 · The Magic", pdays: 6,
+    goal: "The second prompt reshapes without losing data. Time-travel works. The demo lands.",
+    tasks: [
+      { id: "T21", name: "Morph: prompt 2 sends parent IR, Nim remountIR carries overlapping state", days: 2.0, deps: ["T15"] },
+      { id: "T22", name: "Activity panel: stream attempt/pathed-error/repair events into UI", days: 2.0, deps: ["T15"] },
+      { id: "T23", name: "Edit graph + time-timeline UI: version nodes, click to check out, branch from non-leaf", days: 2.5, deps: ["T21"] },
+      { id: "T24", name: "Theme swap: Nim setTheme, verify zero structural diff in DOM", days: 1.0, deps: ["T21"] },
+      { id: "T25", name: "Session persistence: reload remounts HEAD, history intact", days: 2.0, deps: ["T23"] },
+      { id: "T26", name: "Timeline playback controls: scrub, speed, branch-compare", days: 1.5, deps: ["T15"] },
+      { id: "T27", name: "Repair inspector: expand any node to see the raw LLM round-trip", days: 1.5, deps: ["T23"] },
+    ],
+  },
+  {
+    id: "P3", name: "Phase 3 · Ship the Wedge", pdays: 3.5,
+    goal: "A URL a stranger opens. Phone, tablet, desktop. The demo script runs end-to-end.",
+    tasks: [
+      { id: "T31", name: "Responsive contract: layout survives 320px → 1440px (the IR's typed layout constraints)", days: 2.0, deps: ["T25"] },
+      { id: "T32", name: "Deploy to Vercel: env vars for API keys, custom domain, smoke test", days: 1.0, deps: ["T31"] },
+      { id: "T33", name: "Demo script + 60s screen recording (the 4-beat run)", days: 1.5, deps: ["T32"] },
+      { id: "T34", name: "Share with 5 strangers, measure: time-to-first-app, morph success, NPS", days: 2.5, deps: ["T32"] },
+    ],
+  },
+  {
+    id: "P4", name: "Phase 4 · Workbench v1", pdays: 9.5,
+    goal: "Canvas + agent panel + history. The document survives every surface.",
+    tasks: [
+      { id: "T41", name: "Canvas surface: device frame, selection, direct manipulation, property inspector", days: 4.5, deps: ["T34"] },
+      { id: "T42", name: "Agent panel: prompt → typed diff preview → accept/refuse, refusal names path+reason", days: 3.0, deps: ["T34"] },
+      { id: "T43", name: "History panel: infinite undo, branch, scrub — reads the same log the Nim core writes", days: 2.5, deps: ["T41"] },
+      { id: "T44", name: "Publish pipeline: deterministic artifact to URL, byte-identical on reopen", days: 2.5, deps: ["T41"] },
+      { id: "T45", name: "Cross-surface gate: an edit on canvas appears in graph, code, history, preview", days: 3.5, deps: ["T41", "T42"] },
+      { id: "T46", name: "Property inspector: per-node fields bound to the IR schema", days: 2.0, deps: ["T41"] },
+      { id: "T47", name: "Agent refusal UI: render the named path + reason, offer a retry", days: 2.0, deps: ["T42"] },
+    ],
+  },
+  {
+    id: "P5", name: "Phase 5 · The Loop & The Moat", pdays: 8,
+    goal: "The product compounds per user per day. Corpus, taste, multi-target.",
+    tasks: [
+      { id: "T51", name: "Corpus journal: every generation logged (prompt, IR, refusals, verdict)", days: 3.0, deps: ["T45"] },
+      { id: "T52", name: "Depth gate enforcement: generated apps must pass 5-layer ladder before delivery", days: 2.0, deps: ["T45"] },
+      { id: "T53", name: "Taste memory: corpus tunes prompts per user; switching cost is memory", days: 4.0, deps: ["T51"] },
+      { id: "T54", name: "Multi-target emit: same IR → React, Flutter, Swift App Intents", days: 3.0, deps: ["T52"] },
+      { id: "T55", name: "Corpus query UI: filter by verdict, refusal class, depth", days: 2.0, deps: ["T51"] },
+      { id: "T56", name: "Target diff viewer: compare two projections of the same IR side by side", days: 2.5, deps: ["T52"] },
+    ],
+  },
+];
+
+/* ─────────────────────────────────────────────────────────────────────────
+   WORKING-DAY CALENDAR MODEL
+   A "working day" is Mon–Fri. Weekends are skipped. 43 working days
+   spans roughly 9 calendar weeks.
+   ───────────────────────────────────────────────────────────────────────── */
+const MS_DAY = 86400000;
+function isWorkingDay(d) { const w = d.getDay(); return w !== 0 && w !== 6; }
+function firstWorkingDay(d) {
+  const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  while (!isWorkingDay(r)) r.setDate(r.getDate() + 1);
+  return r;
+}
+function addWorkingDays(start, n) {
+  // advance n working days from start (start itself is day 0 if a working day)
+  const r = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  let remaining = Math.round(n);
+  while (remaining > 0) {
+    r.setDate(r.getDate() + 1);
+    if (isWorkingDay(r)) remaining--;
+  }
+  return r;
+}
+function workingDaysBetween(start, end) {
+  // whole working days from start to end (end exclusive)
+  if (end <= start) return 0;
+  let count = 0;
+  const r = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  while (r < end) {
+    r.setDate(r.getDate() + 1);
+    if (isWorkingDay(r)) count++;
+  }
+  return count;
+}
+function fmtDate(d) { return d.toISOString().slice(0, 10); }
+function fmtShort(d) { return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+function fmtWeek(d) { return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   SCHEDULE ENGINE — forward pass over working-day offsets
+   ───────────────────────────────────────────────────────────────────────── */
+function computeSchedule(firstWD, phases) {
+  const flat = [];
+  phases.forEach(p => p.tasks.forEach(t => flat.push({ ...t, phase: p.id })));
+  const startMap = {}, endMap = {};
+  let changed = true, guard = 0;
+  while (changed && guard++ < 200) {
+    changed = false;
+    for (const t of flat) {
+      let s = 0, ok = true;
+      for (const d of t.deps) { if (!(d in endMap)) { ok = false; break; } s = Math.max(s, endMap[d]); }
+      if (!ok) continue;
+      const e = s + t.days;
+      if (startMap[t.id] !== s || endMap[t.id] !== e) { startMap[t.id] = s; endMap[t.id] = e; changed = true; }
+    }
+  }
+  let maxDay = 0;
+  for (const id in endMap) maxDay = Math.max(maxDay, endMap[id]);
+  const result = {};
+  for (const t of flat) {
+    if (!(t.id in startMap)) continue;
+    const s = startMap[t.id], e = endMap[t.id];
+    result[t.id] = {
+      startDay: s, endDay: e,
+      start: addWorkingDays(firstWD, s),
+      end: addWorkingDays(firstWD, Math.ceil(e)) ,
+    };
+  }
+  return { tasks: result, maxDay: Math.ceil(maxDay) };
+}
+
+function findCriticalPath(phases, schedule) {
+  const flat = [];
+  phases.forEach(p => p.tasks.forEach(t => flat.push({ ...t, phase: p.id })));
+  const byId = Object.fromEntries(flat.map(t => [t.id, t]));
+  let maxEnd = 0;
+  for (const id in schedule) maxEnd = Math.max(maxEnd, schedule[id].endDay);
+  const critical = new Set();
+  const stack = Object.keys(schedule).filter(id => Math.abs(schedule[id].endDay - maxEnd) < 0.001);
+  while (stack.length) {
+    const id = stack.pop();
+    if (critical.has(id)) continue;
+    critical.add(id);
+    const t = byId[id]; if (!t) continue;
+    for (const d of t.deps) {
+      if (schedule[d] && Math.abs(schedule[d].endDay - schedule[id].startDay) < 0.001) stack.push(d);
+    }
+  }
+  return critical;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   PERSISTENCE
+   ───────────────────────────────────────────────────────────────────────── */
+const STATUS_KEY = "valoric_schedule_status_v2";
+const THEME_KEY = "valoric_schedule_theme_v1";
+function loadStatus() { try { return JSON.parse(localStorage.getItem(STATUS_KEY) || "{}"); } catch { return {}; } }
+function saveStatus(s) { localStorage.setItem(STATUS_KEY, JSON.stringify(s)); }
+function loadTheme() { return localStorage.getItem(THEME_KEY) || "system"; }
+function saveTheme(t) { localStorage.setItem(THEME_KEY, t); }
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t === "system" ? "system" : t);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   RENDER
+   ───────────────────────────────────────────────────────────────────────── */
+function cycleStatus(cur) { return cur === "done" ? "todo" : cur === "doing" ? "done" : "doing"; }
+
+function render() {
+  const startInput = document.getElementById("startDate").value;
+  const startDate = startInput ? new Date(startInput + "T00:00:00") : new Date();
+  const firstWD = firstWorkingDay(startDate);
+
+  const { tasks: schedule, maxDay } = computeSchedule(firstWD, PHASES);
+  const critical = findCriticalPath(PHASES, schedule);
+  const status = loadStatus();
+
+  // Today marker (working-day index)
+  const todayMode = document.getElementById("todayMode").value;
+  const today = todayMode === "start" ? firstWD : new Date();
+  const todayIndex = workingDaysBetween(firstWD, today);
+
+  // Stats
+  const totalTasks = PHASES.reduce((n, p) => n + p.tasks.length, 0);
+  const doneTasks = PHASES.reduce((n, p) => n + p.tasks.filter(t => status[t.id] === "done").length, 0);
+  const doingTasks = PHASES.reduce((n, p) => n + p.tasks.filter(t => status[t.id] === "doing").length, 0);
+  const endDate = addWorkingDays(firstWD, maxDay);
+  const remaining = Math.max(0, maxDay - todayIndex);
+
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><div class="k">Total tasks</div><div class="v">${totalTasks}</div></div>
+    <div class="stat"><div class="k">Working days</div><div class="v">${maxDay}<small> wd</small></div></div>
+    <div class="stat"><div class="k">Start</div><div class="v" style="font-size:16px">${fmtShort(firstWD)}</div></div>
+    <div class="stat"><div class="k">End</div><div class="v" style="font-size:16px">${fmtShort(endDate)}</div></div>
+    <div class="stat"><div class="k">Done</div><div class="v">${doneTasks}<small> / ${totalTasks}</small></div></div>
+    <div class="stat"><div class="k">In progress</div><div class="v">${doingTasks}</div></div>
+    <div class="stat"><div class="k">Remaining</div><div class="v">${remaining}<small> wd</small></div></div>
+  `;
+
+  document.getElementById("summaryLine").textContent =
+    `${totalTasks} tasks · ${maxDay} working days · ${fmtShort(firstWD)} → ${fmtShort(endDate)} · ${critical.size} on the critical path`;
+
+  // Today's day-order: tasks active at today's working-day index
+  const dayOrderIds = [];
+  for (const id in schedule) {
+    const s = schedule[id];
+    if (s.startDay <= todayIndex && todayIndex < s.endDay) dayOrderIds.push(id);
+  }
+  const dayOrderV = document.getElementById("dayorderV");
+  const dayOrderHint = document.getElementById("dayorderHint");
+  if (todayIndex < 0) {
+    dayOrderV.innerHTML = `<span class="ids">not started</span>`;
+    dayOrderHint.textContent = `${fmtShort(firstWD)} is your first working day.`;
+  } else if (todayIndex > maxDay) {
+    dayOrderV.innerHTML = `<span class="ids">complete</span>`;
+    dayOrderHint.textContent = `All ${maxDay} working days done.`;
+  } else if (dayOrderIds.length === 0) {
+    // landed on a weekend gap or between tasks
+    dayOrderV.innerHTML = `<span class="ids">—</span>`;
+    dayOrderHint.textContent = `Day ${todayIndex + 1} of ${maxDay}. No task active on this exact day — check the ledger below.`;
+  } else {
+    dayOrderV.innerHTML = dayOrderIds.map(i => `<span class="ids">${i}</span>`).join(" ");
+    const names = dayOrderIds.map(i => { const t = findTask(i); return t ? t.name : i; });
+    dayOrderHint.textContent = `Day ${todayIndex + 1} of ${maxDay}${critical.has(dayOrderIds[0]) ? " · on the critical path" : ""}.`;
+  }
+
+  // Phases + Gantt
+  const phasesEl = document.getElementById("phases");
+  phasesEl.innerHTML = "";
+
+  PHASES.forEach(pi => {
+    const phaseDiv = document.createElement("div");
+    phaseDiv.className = "phase";
+
+    const allDone = pi.tasks.every(t => status[t.id] === "done");
+    const anyDoing = pi.tasks.some(t => status[t.id] === "doing");
+    const phaseDoneCount = pi.tasks.filter(t => status[t.id] === "done").length;
+
+    // build week ticks + labels for this phase's span
+    const phaseStartDay = Math.min(...pi.tasks.map(t => schedule[t.id] ? schedule[t.id].startDay : Infinity));
+    const phaseEndDay = Math.max(...pi.tasks.map(t => schedule[t.id] ? schedule[t.id].endDay : 0));
+    let weekTicks = "";
+    for (let wk = 0; wk * 5 <= maxDay; wk++) {
+      const day = wk * 5;
+      if (day > maxDay) break;
+      const left = (day / maxDay) * 100;
+      weekTicks += `<span class="week-tick" style="left:${left}%"></span>`;
+      const calDate = addWorkingDays(firstWD, day);
+      weekTicks += `<span class="week-label" style="left:${left}%">W${wk + 1} · ${fmtWeek(calDate)}</span>`;
+    }
+
+    phaseDiv.innerHTML = `
+      <div class="phase-head">
+        <h2>${pi.name}</h2>
+        <span class="badge ${allDone ? "done" : anyDoing ? "active" : ""}">${allDone ? "✓ complete" : phaseDoneCount > 0 ? phaseDoneCount + "/" + pi.tasks.length : "open"}</span>
+        <span class="pdays">~${pi.pdays} wd</span>
+      </div>
+      <p class="phase-goal">${pi.goal}</p>
+      <div class="gantt"><div class="gantt-inner">
+        <div class="gantt-row head">
+          <div class="col">Task</div>
+          <div class="track">${weekTicks}</div>
+        </div>
+        ${pi.tasks.map(t => {
+          const s = schedule[t.id];
+          if (!s) return "";
+          const left = (s.startDay / maxDay) * 100;
+          const width = ((s.endDay - s.startDay) / maxDay) * 100;
+          const st = status[t.id] || "todo";
+          const isCrit = critical.has(t.id);
+          const depsLabel = t.deps.length ? "↳ " + t.deps.join(", ") : "—";
+          const floatDays = (maxDay - s.endDay);
+          return `<div class="gantt-row">
+            <div class="col">
+              <div class="task-name"><span class="id ${isCrit ? "crit" : ""}">${t.id}</span>${t.name}</div>
+              <div class="task-meta">${depsLabel} · ${t.days}d${!isCrit ? ` · <span class="float">float ${floatDays.toFixed(1)}</span>` : " · <span style=\"color:var(--critical)\">critical</span>"}</div>
+            </div>
+            <div class="track">
+              <div class="bar ${st} ${isCrit ? "critical" : "noncrit"}" style="left:${left}%;width:${Math.max(width, 1.6)}%" data-id="${t.id}" role="button" tabindex="0" aria-label="${t.id} ${t.name}, ${st}. Click to change status.">
+                <span class="label">${t.id}</span>
+              </div>
+            </div>
+          </div>`;
+        }).join("")}
+      </div></div>
+    `;
+    phasesEl.appendChild(phaseDiv);
+  });
+
+  // Today marker
+  if (todayIndex >= 0 && todayIndex <= maxDay) {
+    document.querySelectorAll(".gantt-inner").forEach(g => {
+      const row = g.querySelector(".gantt-row .track");
+      if (!row) return;
+      const line = document.createElement("div");
+      line.className = "today-line";
+      line.style.left = (todayIndex / maxDay * 100) + "%";
+      row.appendChild(line);
+    });
+  }
+
+  // Click / keyboard on bar → cycle status
+  document.querySelectorAll(".bar").forEach(bar => {
+    const handler = () => {
+      const id = bar.dataset.id;
+      status[id] = cycleStatus(status[id] || "todo");
+      saveStatus(status);
+      render();
+    };
+    bar.addEventListener("click", handler);
+    bar.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handler(); } });
+  });
+
+  // Ledger
+  const tbody = document.querySelector("#ledger tbody");
+  tbody.innerHTML = "";
+  PHASES.forEach(p => {
+    p.tasks.forEach(t => {
+      const s = schedule[t.id];
+      const st = status[t.id] || "todo";
+      const isCrit = critical.has(t.id);
+      const deps = t.deps.length ? t.deps.join(", ") : "—";
+      const floatDays = s ? (maxDay - s.endDay) : 0;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="id ${isCrit ? "crit" : ""}">${t.id}</td>
+        <td>${t.name}</td>
+        <td>${p.id}</td>
+        <td>${t.days}</td>
+        <td class="id">${deps}</td>
+        <td>${s ? fmtDate(s.start) : "?"}</td>
+        <td>${s ? fmtDate(s.end) : "?"}</td>
+        <td>${isCrit ? '<span style="color:var(--critical)">critical</span>' : '<span class="float">' + floatDays.toFixed(1) + 'd</span>'}</td>
+        <td><span class="pill ${st}">${st === "todo" ? "not started" : st === "doing" ? "in progress" : "done"}</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  });
+  // ledger status via the callout is enough; keep table readable. (No per-row select to reduce clutter; bars + callout drive edits.)
+}
+
+function findTask(id) {
+  for (const p of PHASES) { const t = p.tasks.find(x => x.id === id); if (t) return t; }
+  return null;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   INIT
+   ───────────────────────────────────────────────────────────────────────── */
+document.getElementById("startDate").value = new Date().toISOString().slice(0, 10);
+document.getElementById("recalc").addEventListener("click", render);
+document.getElementById("todayMode").addEventListener("change", render);
+document.getElementById("startDate").addEventListener("change", render);
+document.getElementById("printPlan").addEventListener("click", () => window.print());
+document.getElementById("resetStatus").addEventListener("click", () => {
+  if (confirm("Reset all progress?")) { localStorage.removeItem(STATUS_KEY); render(); }
+});
+document.getElementById("themeMode").value = loadTheme();
+applyTheme(loadTheme());
+document.getElementById("themeMode").addEventListener("change", e => {
+  saveTheme(e.target.value); applyTheme(e.target.value);
+});
+
+render();
+</script>
+</body>
+</html>

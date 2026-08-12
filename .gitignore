@@ -15,3 +15,10 @@ skills/
 agent/
 data/
 .[a-z]*/
+
+# Temp + artifact files (archived seam)
+test-results/
+tmp-*.ts
+playwright.config.ts
+playwright.diag.config.ts
+vitest.config.ts

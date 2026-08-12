@@ -225,7 +225,12 @@ export function toApp(state: State): App | RefusalError {
     } else if (typeof fields['tag'] === 'number') {
       const name = KIND_CODES[fields['tag']];
       if (name === undefined) return refusal('projection_unknown_kind', path);
-      kindName = name;
+      const isContainer = name === 'NStack' || name === 'NEach' || name === 'NGrid' || name === 'NScreen';
+      if (kids.length > 0 && !isContainer) {
+        kindName = 'NStack';
+      } else {
+        kindName = name;
+      }
     } else {
       kindName = 'NStack';
     }

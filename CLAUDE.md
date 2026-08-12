@@ -652,3 +652,120 @@ logs into context. These concrete rules close the gap. They are law, not advice.
   accumulating logs, STOP. Commit the verified work in your context right now,
   even if the slice feels small. A committed small slice beats a compacted
   giant one.
+
+## 24. Localhost is a control system — read its feedback, don't guess
+
+The running environment is not "the app." It is a **control surface**: a graph of
+boxes (processes), each with inputs (HTTP, events, CLI), state (a store, a
+ledger, a DB), and **feedback** (stdout, an append-only event log, a health
+endpoint, a status code). You do not know what a box is doing by reading its
+source. You know it by reading its feedback. The source is a hypothesis; the
+log line is evidence. Engineering this surface is the discipline of **closing
+the loop** — intent in, observable response out, and the gap between them is the
+bug you are hunting. This is the §9 binary truth applied to a running system:
+"it compiles" and "it returns 200" are not "it works." The trace is.
+
+A real engineer working this surface behaves like an interaction designer
+reasoning about feedback loops: every action has a response, every response has
+a latency, and the two together tell you which box is lying. You read the
+messages, you piece them together across boundaries, and you trust the bytes
+that actually moved — never the sentence that claims they did.
+
+### 24.1 The runbook — what is actually running (probed, not assumed)
+
+Treat this map as a probe result that decays. Before relying on it, re-probe
+(`lsof -iTCP -sTCP:LISTEN -P -n`). The settled state as of the last probe:
+
+**This repo — `valoric-typescript`**
+
+| Box | Binding | Role + evidence |
+|---|---|---|
+| `valoricd` (Rust relay, axum + `valoric_relay::handle`) | `127.0.0.1:4640` | **Real instance.** Runs from sibling `~/Desktop/valoric/`, store=`./store` (5 projects; per-project ledger: `events.jsonl` + `versions.jsonl` + `HEAD`). Logs → `/private/tmp/valoricd.log`. API: `POST /v0/offer·/v0/send·/v0/golem·/v0/seed·/v0/checkout`, `GET /v0/pull/<c>·/v0/boundary·/v0/projects·/c/<c>`. |
+| `valoricd` — second instance | `127.0.0.1:56347` | Temp/empty store, runs from this repo's `server/` dir. |
+| `pnpm dev` (vite) | port 5175 | **NOT running** unless you started it. |
+
+**Sibling workbench — `valoric` (Haxe), the live GUI authority**
+
+| Box | Binding | Role |
+|---|---|---|
+| vite dev server (Haxe workbench) | `127.0.0.1:8011` | GUI seam; shares the `valoricd` on 4640. |
+| valoricd | `127.0.0.1:4640` | Shared (above). |
+
+**`valoric-reflex` (Python Reflex app)**
+
+| Box | Binding | Logs |
+|---|---|---|
+| backend `reflex run` | `*:8000` (`/ping`, `/_health` → 200) | `/private/tmp/valoric_reflex_run.log` |
+| frontend react-router dev | `*:3000` | — |
+
+Wiring: `.web/env.json` points `PING` / `EVENT` (ws) / `UPLOAD` / `HEALTH` at `localhost:8000`.
+
+**Other localhost (separate projects — read-only surfaces here)**
+
+| Box | Binding | Health / note |
+|---|---|---|
+| postgres | 5432 (loopback) | DB for whichever app owns it. |
+| ollama | 11434 (loopback) | Local model runtime. |
+| omnigent | 6767 (loopback) | `{"status":"ok"}` · sqlite · logs → `~/.omnigent/logs/server/` |
+| langflow | 7860 | `/health` → `{"status":"ok"}` · backend-only. |
+| host.serve (math engine) | 8100 (loopback) | `/solve?p=&domain=` · logs → `/private/tmp/math_engine.log` |
+| gemini-claude bridge | 4000 | `Running OK`. |
+| nginx | 9090 | Reverse proxy / static. |
+| python http.server | 8200 | Static. |
+| dart devtools / tooling-daemon | 9100 / 51762 | Flutter tooling. |
+| cloudflared | 20241 | Tunnel. |
+
+### 24.2 The feedback discipline — how to work the surface
+
+This is the control-flow mindset made mechanical. It is law for any task that
+touches a running box, because a blind agent that guesses "it works" has
+falsified a gate (§9, §9.1).
+
+1. **Own the process so you can see its feedback.** A detached server hides its
+   stderr behind a PID you never read. If a box is already running detached,
+   restart it under a captured log (`nohup <cmd> > /tmp/<box>.log 2>&1 &`) and
+   tail that file. A clean `200` can still hide a streamed `ChunkLoadError` /
+   `SyntaxError` that only the log shows. The log is the box's honest mouth.
+
+2. **Read the messages, piece them together across boundaries.** A user action
+   crosses intent → window → command → event log → persisted bytes → fold →
+   projection (§19). When it breaks, the break is a *message that didn't arrive
+   or didn't match* at one of those seams. Don't stare at the box that "looks
+   fine" — follow the message. `grep` the upstream log, then the downstream
+   log, then the store. The gap is the defect.
+
+3. **Health endpoints are a pulse, not a verdict.** `200` and `{"status":"ok"}`
+   only prove the process bound a socket. Read the *body*: `/v0/boundary` tells
+   you what tier is live, `/v0/projects` tells you the head count, the ledger
+   `HEAD` tells you the fold point. A box that returns `200` with an empty store
+   is a lie the endpoint alone can't detect.
+
+4. **Stale-state hygiene.** When behavior contradicts the code, suspect stale
+   layers before suspecting logic: kill+restart the box, clear the build cache,
+   re-probe the store. The temp-store `valoricd` on 56347 is not the real ledger
+   — don't confuse the two. Verify on a hard reload / fresh `curl`.
+
+5. **Verify cheap first, cumulative last (§23.1), at the box level.** `curl`
+   the one endpoint you changed before `./verify.sh`. The cumulative gate is
+   the expensive last check. A `curl -s http://127.0.0.1:4640/v0/projects` that
+   returns the wrong head count is a cheaper, truer signal than a unit test
+   that mocks the store.
+
+6. **Log hygiene.** Tail, don't dump. `tail -f /private/tmp/valoricd.log`,
+   `grep -E 'error|refusal|panic' /private/tmp/valoric_reflex_run.log`,
+   `lsof -i :4640 -P -n` to confirm *which* box holds the port. A 200-line raw
+   log dump in context is waste (§23.1); eight filtered lines is signal.
+
+### 24.3 The refusal boundaries
+
+- **Do not touch another project's box without naming it.** The reflex backend,
+  omnigent, langflow, olloricd-on-56347 are not yours to restart casually — they
+  belong to other surfaces. Read their logs; ask before restarting.
+- **No box is certified by its source.** "The route handler looks right" is not
+  "the route works." The evidence is the request → response → store diff, in
+  that order.
+- **A claim you could not observe is `NOT PROVEN`.** You did not watch the event
+  land in `events.jsonl`? Then the append is not proven, regardless of the `200`.
+
+The measure is the trace, not the sentence. Close the loop, read the feedback,
+trust the bytes.
