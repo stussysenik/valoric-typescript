@@ -50,6 +50,22 @@ object Surface {
   private var chatError: String = ""
   private var focusedPath: String = "/root"
 
+  // --- permissions matrix -----------------------------------------------------
+  // The explicit trust model the product is built on. Every edit has a writer
+  // (the kernel knows {human, golem, import}); each writer's edits either apply
+  // to the log directly (Auto) or enter the approval queue (Gate). human/import
+  // default to Auto (the user's own edits, trusted imports); golem defaults to
+  // Gate (AI proposals wait for a human). The user can toggle any row at runtime.
+  // An unknown writer defaults to Gate — the safe end of the spectrum.
+  private sealed trait Policy
+  private case object Auto extends Policy
+  private case object Gate extends Policy
+  private val writers: Seq[String] = Seq("human", "golem", "import")
+  private var policies: Map[String, Policy] =
+    Map("human" -> Auto, "golem" -> Gate, "import" -> Auto)
+
+  private def policyFor(w: String): Policy = policies.getOrElse(w, Gate)
+
   // One-shot: await wasm, mount the surface, attach the delegated controller.
   def mount(app: dom.Element): Unit = {
     app.innerHTML = "<div class='loading'>booting kernel…</div>"
@@ -120,8 +136,16 @@ object Surface {
       case Left(err) =>
         chatError = err; render()
       case Right(events) =>
-        pending = pending :+ Proposal(input, events)
-        render()
+        policyFor("golem") match {
+          case Auto =>
+            // Auto-apply writer: append directly, exactly as an approved proposal
+            // would, but without queuing. The diff preview is skipped because the
+            // change is already in the log.
+            forkIfBehind(); log = log ++ events; clock += 1000
+            cursor = ops.length; render()
+          case Gate =>
+            pending = pending :+ Proposal(input, events); render()
+        }
     }
   }
 
@@ -139,6 +163,17 @@ object Surface {
   private def reject(i: Int): Unit = {
     if (i >= 0 && i < pending.length) {
       pending = pending.patch(i, Nil, 1)
+      render()
+    }
+  }
+
+  // Flip a writer between Auto and Gate. data-action='perm' data-w='<writer>'.
+  private def togglePolicy(w: String): Unit = {
+    if (writers.contains(w)) {
+      policies = policies.updated(w, policyFor(w) match {
+        case Auto => Gate
+        case Gate => Auto
+      })
       render()
     }
   }
@@ -223,6 +258,7 @@ object Surface {
       DataTree(dataTree) +
       ChatPanel +
       Pending +
+      Permissions +
       Rewind(cursor, ops.length) +
       History(branch, cursor) +
       Footer(log.length, pending.length)
@@ -364,6 +400,24 @@ object Surface {
     }
   }
 
+  // The permissions matrix: one row per writer, showing its policy and a toggle.
+  private def Permissions: String = {
+    val rows = writers.map { w =>
+      val p = policyFor(w)
+      val label = p match { case Auto => "auto-apply"; case Gate => "approval required" }
+      val next = p match { case Auto => "require approval"; case Gate => "auto-apply" }
+      s"""<li class='perm-row'>
+         |  <span class='perm-w'>$w</span>
+         |  <span class='perm-p ${p match { case Auto => "auto"; case Gate => "gate" }}'>$label</span>
+         |  <button data-action='perm' data-w='$w'>$next</button></li>""".stripMargin
+    }.mkString
+    s"""<section class='panel permissions'>
+       |  <h2>Permissions</h2>
+       |  <p class='hint'>per-writer trust — auto-apply writes the log directly; approval required queues for review</p>
+       |  <ul class='perm-list'>$rows</ul>
+       |</section>""".stripMargin
+  }
+
   // Render the before/after document diff as inline +/− lines. parseState folds a
   // document map to (path,(field,value)); we compare field-by-field.
   private def renderDiff(before: String, after: String): String = {
@@ -402,6 +456,7 @@ object Surface {
         case "propose"   => () => propose()
         case "approve"   => () => approve(target.getAttribute("data-idx").toInt)
         case "reject"    => () => reject(target.getAttribute("data-idx").toInt)
+        case "perm"      => () => togglePolicy(target.getAttribute("data-w"))
         case "undo"     => () => undo()
         case "redo"     => () => redo()
         case "jump"     => () => jump(target.getAttribute("data-idx").toInt)

@@ -131,6 +131,16 @@
 
       .foot { margin-top: 18px; color: var(--muted); font-size: 11px; text-align: center; display: flex; gap: 14px; justify-content: center; }
       .foot .pend { color: var(--accent); }
+
+      /* permissions matrix */
+      .perm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+      .perm-row { display: flex; align-items: center; gap: 10px; }
+      .perm-w { width: 64px; color: var(--ink); font-weight: 600; }
+      .perm-p { flex: 1; font-size: 12px; }
+      .perm-p.auto { color: var(--ok); }
+      .perm-p.gate { color: var(--accent); }
+      .perm-row button { background: var(--panel-2); color: var(--muted); padding: 5px 11px; font-size: 11px; }
+      .perm-row button:hover { background: var(--accent); color: var(--accent-ink); }
       .loading, .err { padding: 40px; text-align: center; }
       .err { color: var(--head); }
     </style>
