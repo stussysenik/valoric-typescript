@@ -6,7 +6,8 @@
   "scripts": {
     "lint": "oxlint ts",
     "typecheck": "tsc --noEmit",
-    "check": "pnpm lint && pnpm typecheck",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "test": "vitest run",
     "devops:stale": "bash tasks/stale-sessions.sh --report",
     "devops:stale:kill": "bash tasks/stale-sessions.sh --kill",
     "guard": "bash tasks/session-guard.sh",
@@ -47,11 +48,13 @@
     "react-dom": "^19.0.0",
     "semantic-release": "^24.2.3",
     "typescript": "^5.9.3",
-    "vite": "^8.2.0"
+    "vite": "^8.2.0",
+    "vitest": "^4.1.10"
   },
   "dependencies": {
     "@jax-js/jax": "^0.1.21",
     "@tauri-apps/plugin-dialog": "^2.7.2",
-    "@tauri-apps/plugin-fs": "^2.5.1"
+    "@tauri-apps/plugin-fs": "^2.5.1",
+    "effect": "^3.22.1"
   }
 }

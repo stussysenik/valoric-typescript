@@ -147,11 +147,9 @@
   </head>
   <body>
     <div id="app"><div class="loading">booting kernel…</div></div>
-    <!-- The Scala.js surface, bound to the Rust/WASM core. ESModule does not
-         auto-run anything, so we must call the exported bootstrap() ourselves. -->
-    <script type="module">
-      import { bootstrap } from "/app/main.js";
-      bootstrap();
-    </script>
+    <!-- The TypeScript surface, bound to the Rust/WASM core through the
+         effect-ts kernel seam (ts/kernel.ts). UI = f(state): one render of one
+         immutable state per commit. Replaces the opaque Scala.js blob. -->
+    <script type="module" src="/ts/main.ts"></script>
   </body>
 </html>
