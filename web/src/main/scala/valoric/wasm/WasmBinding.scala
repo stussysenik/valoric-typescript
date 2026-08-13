@@ -16,7 +16,7 @@ import scala.scalajs.js.annotation._
 
 @js.native
 @JSImport("/wasm/valoric_core.js", JSImport.Default)
-def initWasm(): js.Promise[Unit] = js.native
+def initWasm(): js.Promise[js.Any] = js.native
 
 // --- free functions -------------------------------------------------------
 

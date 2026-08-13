@@ -14,9 +14,17 @@ import org.scalajs.dom
 // owns the page. main just hands the #app element over and lets Surface await
 // wasm and render.
 object App {
-  @JSExportTopLevel("main")
-  def main(args: Array[String]): Unit = {
+  // Browser entry. The module is loaded by index.html; nothing auto-runs under
+  // ESModule, so the page must call this explicitly. (A bare `main` exported
+  // but never invoked is exactly the white screen.)
+  @JSExportTopLevel("bootstrap")
+  def bootstrap(): Unit = {
     val app = dom.document.getElementById("app")
     Surface.mount(app)
   }
+
+  // Kept for non-ESM runners (e.g. a Node harness) that expect a main. Unused
+  // by the browser, which calls bootstrap() instead.
+  @JSExportTopLevel("main")
+  def main(args: Array[String]): Unit = bootstrap()
 }

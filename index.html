@@ -74,6 +74,8 @@
         border-radius: 5px; padding: 6px 8px; width: 90px; font-size: 13px;
       }
       .describe input:focus { outline: none; border-color: var(--accent); }
+      .describe label.grow { flex: 1 1 200px; }
+      .describe label.grow input { width: 100%; }
 
       button {
         background: var(--accent); color: var(--accent-ink); border: none;
@@ -107,14 +109,39 @@
       .branch .op { flex: 1; }
       .branch .vid { color: var(--muted); font-size: 11px; }
 
-      .foot { margin-top: 18px; color: var(--muted); font-size: 11px; text-align: center; }
+      /* chat */
+      .chat .hint { display: inline; margin-left: 8px; font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 11px; }
+      .chat code { color: var(--accent); }
+      .chat .err { margin: 8px 0 0; }
+
+      /* pending proposals */
+      .proposals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .proposal { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+      .prop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+      .src { color: var(--ink); font-weight: 600; }
+      .gates { display: flex; gap: 6px; }
+      .gates button { padding: 4px 9px; font-size: 11px; }
+      .gates button[data-action='reject'] { background: var(--panel); color: var(--muted); }
+      .gates button[data-action='reject']:hover { background: var(--head); color: var(--accent-ink); }
+      .diff { display: flex; flex-direction: column; gap: 2px; }
+      .diff-line { font-size: 12px; padding: 2px 6px; border-radius: 4px; }
+      .diff-line.add { color: var(--ok); background: rgba(127,217,154,0.08); }
+      .diff-line.del { color: var(--head); background: rgba(255,180,180,0.08); }
+      .diff-line.chg { color: var(--accent); background: rgba(110,168,254,0.08); }
+
+      .foot { margin-top: 18px; color: var(--muted); font-size: 11px; text-align: center; display: flex; gap: 14px; justify-content: center; }
+      .foot .pend { color: var(--accent); }
       .loading, .err { padding: 40px; text-align: center; }
       .err { color: var(--head); }
     </style>
   </head>
   <body>
     <div id="app"><div class="loading">booting kernel…</div></div>
-    <!-- The Scala.js surface, bound to the Rust/WASM core. -->
-    <script type="module" src="/app/main.js"></script>
+    <!-- The Scala.js surface, bound to the Rust/WASM core. ESModule does not
+         auto-run anything, so we must call the exported bootstrap() ourselves. -->
+    <script type="module">
+      import { bootstrap } from "/app/main.js";
+      bootstrap();
+    </script>
   </body>
 </html>
