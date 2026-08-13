@@ -680,7 +680,7 @@ Treat this map as a probe result that decays. Before relying on it, re-probe
 
 | Box | Binding | Role + evidence |
 |---|---|---|
-| `valoricd` (Rust relay, axum + `valoric_relay::handle`) | `127.0.0.1:4640` | **Real instance.** Runs from sibling `~/Desktop/valoric/`, store=`./store` (5 projects; per-project ledger: `events.jsonl` + `versions.jsonl` + `HEAD`). Logs → `/private/tmp/valoricd.log`. API: `POST /v0/offer·/v0/send·/v0/golem·/v0/seed·/v0/checkout`, `GET /v0/pull/<c>·/v0/boundary·/v0/projects·/c/<c>`. |
+| `valoricd` (Haxe relay — `sync/Valoricd.hx`; `/v0/golem` is a transparent OpenAI `chat/completions` proxy that injects `Authorization: Bearer <GOLEM_KEY>` server-side — key never leaves the relay; see `DOCS/DECISIONS.md` T58) | `127.0.0.1:4640` | **Real instance.** Runs from sibling `~/Desktop/valoric/`, store=`./store` (5 projects; per-project ledger: `events.jsonl` + `versions.jsonl` + `HEAD`). Logs → `/private/tmp/valoricd.log`. API: `POST /v0/offer·/v0/send·/v0/golem·/v0/seed·/v0/checkout`, `GET /v0/pull/<c>·/v0/boundary·/v0/projects·/c/<c>`. **NOT PROVEN at network boundary:** `GOLEM_KEY` is currently unset, so `/v0/golem` returns a config fault until the key is provisioned (config act, not a code bug). |
 | `valoricd` — second instance | `127.0.0.1:56347` | Temp/empty store, runs from this repo's `server/` dir. |
 | `pnpm dev` (vite) | port 5175 | **NOT running** unless you started it. |
 

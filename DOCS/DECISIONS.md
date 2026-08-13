@@ -1070,3 +1070,44 @@ A decision here is re-read, never re-derived. If a session finds itself re-argui
   `haxe-frontend-web-ios` gate); that the Lean4 extraction kernel is small enough
   to audit; that the monorepo migration preserves TS GUI history (testable:
   archive in-place, `git log` still resolves).
+
+### T58 — agreed: the live LLM seam is a Haxe transparent OpenAI proxy
+
+- **Date:** 2026-08-13; **promoted to `agreed`:** 2026-08-13 (decoded from source,
+  gate-verified against the live box).
+- **Status:** `agreed`. The earlier READINGS distillations (golem-seam,
+  golem-proposer) describe a *local* model seam where the key lives in session
+  state and the golem proposes property-grain ops through a Rust kernel. That
+  model is **superseded at the network boundary** by the contract below for the
+  *live* box (`valoricd` on `127.0.0.1:4640`). The kernel-level op contract
+  (writer `w: "golem"`, one mutation path, refusal-by-name) still holds; only the
+  *provider transport* is corrected here.
+- **Decision:** The live `/v0/golem` endpoint is a **transparent OpenAI
+  `chat/completions` proxy** implemented in **Haxe** (`sync/Valoricd.hx`,
+  `handleGolem`, ~lines 150-175), NOT a Rust/axum relay. The surface must:
+  1. build a complete OpenAI `chat/completions`-shaped JSON body (model,
+     messages, the system prompt that instructs the model to emit document ops),
+  2. POST it to `/v0/golem` on the loopback relay,
+  3. read the answer verbatim — the relay returns the upstream response
+     unmodified.
+  The relay injects `Authorization: Bearer <GOLEM_KEY>` server-side and forwards
+  the body upstream unchanged. The key **never leaves the relay process** — the
+  surface must never hold it. Origin must be loopback (the handler rejects
+  non-loopback origins with 403).
+- **Why:** Decoded by reading the live handler source (`sync/Valoricd.hx`) and
+  probing the live box. The previous runbook entry (CLAUDE.md §24.1, "Rust relay,
+  axum + valoric_relay::handle") was stale and is corrected by this entry. The Go
+  `backend/main.go` `handleGenerate` (shells out to `neko bin/golem.n`) is a
+  *separate, non-live* path and is NOT the box on :4640.
+- **Specified in:** this entry; the surface's `propose()` builds the OpenAI body
+  and the kernel tags the resulting ops `w: "golem"`.
+- **NOT PROVEN:** that the network path is live — `GOLEM_KEY` is currently unset
+  in the relay's environment, so `/v0/golem` returns
+  `fault("config", "GOLEM_KEY is unset in valoricd's environment")`. This is a
+  **config act, not a code bug**; the seam is `NOT PROVEN` until the key is set
+  and a real round-trip returns a parsed op. The approval gate stays in the
+  surface regardless of proposal source (T58 does not change the policy matrix —
+  `golem` still defaults to Gate).
+- **Revisit if:** the relay is reimplemented in Rust (the migration spec), in
+  which case the handler path changes but the surface contract (build OpenAI
+  body → POST → read verbatim) is preserved by construction.
