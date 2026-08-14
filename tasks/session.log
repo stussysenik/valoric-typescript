@@ -542,3 +542,21 @@ after the writer settles (probe SETTLED) to confirm terminal PASS.
   treatment-workbench mechanically complete (de3c286). D6 cumulative
   re-measure on a gate-settled tree is now the active work. Disk was full
   (ENOSPC) - freed 2.7GiB by cleaning ~/.npm/_cacache.
+- web surface rebuilt in strict TypeScript + effect-ts, committed c83a3a1
+  (scala-replatform, 13 files, 1172 ins): ts/kernel.ts (wasm boot + fold
+  seam), ts/store.ts (feedback loop, intent->effect->state->notify,
+  inline refusals via typed error channel), ts/surface.ts (UI=f(state)),
+  ts/main.ts/types.ts/wasm.d.ts. tests/ runs 12 vitest checks on the REAL
+  compiled wasm kernel via node initSync boot path. pnpm lint clean,
+  12/12 green. ts/ + tests/ type-clean.
+- NOT PROVEN (invariant baseline debt, OUT OF SCOPE): 27 tsc errors in
+  templates/ + mcp/ -- those files are byte-identical to HEAD and import
+  a ts/ tree (canvas/binding, index, journal, motion/index,
+  adapters/react/emit, thinking/decide) that was NEVER committed. They
+  fail identically with or without my changes. Fixing them is a separate
+  phase; touching committed files that import nonexistent modules is scope
+  creep, not this phase.
+- NOT PROVEN (Face Law): the visual face of ts/surface.ts is the user's
+  verdict. Mechanically verified only (type/lint/test/200s). Vite serves
+  on 5175 (predev build-web.mjs was bypassed -- demands a Scala.js build
+  that no longer exists; run `vite --port 5175` directly).

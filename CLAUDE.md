@@ -624,6 +624,13 @@ landed, and every token spent recovering context is a token not spent on product
   generating prose where a one-line commit message would close the slice — these
   are defects, not thoroughness. Stop and commit before the cap forces an
   expensive compaction.
+- **Real inference is the target.** The session's job is to find the exact logical
+  relationship the user's intention names — not to explore broadly, not to map the
+  whole tree, not to "understand the codebase." The NLP intention is the loss
+  function: every read, every grep, every turn is a hypothesis about the shortest
+  path from the question to its answer. A session that reads 600 lines to answer a
+  question a 20-line grep could have settled has burned the user's budget, not been
+  thorough. Size the read to the question, not the question to the read.
 
 ### 23.1 Token discipline — the concrete rules (enforced 2026-08-10)
 
@@ -769,3 +776,35 @@ falsified a gate (§9, §9.1).
 
 The measure is the trace, not the sentence. Close the loop, read the feedback,
 trust the bytes.
+
+## 25. Web Version — the fastest path (user direction 2026-08-14)
+
+The web version is not greenfield. Three repos hold the pieces:
+
+| Repo | What it has | What it lacks |
+|------|-------------|---------------|
+| `valoric/` (Haxe) | Kernel (Ledger, Canonical, IR, Ops, Scale), UI components, design system, generation pipeline, corpus of full app documents | DOM renderer, SSR, WebGPU, WASM |
+| `valoric-typescript/web/` (Scala.js) | Rust kernel → WASM (wasm-bindgen), DOM rendering, event sourcing, undo/redo, permissions, AI proposal gating | SEO, full IR model, design system, WebGPU |
+| `valoric-typescript/core/` (Rust) | Kernel with WASM support, fold/coalesce/canonicalize/validate | — |
+
+### The fastest path — extend Scala.js (it already has WASM + DOM)
+
+1. **IR → DOM renderer** (Haxe, ~250 LOC) — walks the IR tree, emits DOM. stack→flex, grid→CSS grid, text→semantic tags, button/input/each/screen/img→their elements. This is the new GUI projection target. The IR already describes complete documents (the `bin/creations.json` corpus has studio, feed, gallery, menu, queue, stock, tracker, split, todos, sect/hero, sect/feat, sect/price — full app descriptions). The DOM renderer is a pure walk of this tree.
+2. **SSR for SEO** (~120 LOC) — compile the IR → DOM renderer to Node.js, render IR to HTML string on the server. Add meta tags, JSON-LD structured data, sitemap. SEO comes free from SSR.
+3. **Adopt the Haxe IR** as the document model in Scala.js (~80 LOC bridge) — compile Haxe IR to JS, import into the Scala.js project.
+4. **WebGPU layer** (~200 LOC) — GPU rendering for canvas/motion effects (particles, shader transitions). Separate from the DOM renderer.
+5. **Design system tokens** (~60 LOC) — map `ds/tokens.json` to CSS custom properties, apply in the DOM renderer.
+
+### Why this order
+
+- The Scala.js project already has the WASM kernel and DOM rendering — it's the fastest base.
+- The IR → DOM renderer is the key new piece — it gives the Haxe workbench a DOM projection target.
+- SSR gives SEO for free — the same IR → DOM walk produces HTML on the server.
+- The kernel is already WASM (Rust) — no need to rewrite.
+- WebGPU is a progressive enhancement for the motion layer, not the initial render.
+
+### Alternative: Extend the Haxe workbench
+
+Add IR → DOM + SSR to `valoric/`, keeping everything in Haxe. More aligned with "Haxe owns the GUI" but slower — no existing web infrastructure (WASM kernel, DOM rendering, build pipeline).
+
+**Decision:** Extend Scala.js for speed. The Haxe IR is the source of truth for documents; the Scala.js project is the web seam.
