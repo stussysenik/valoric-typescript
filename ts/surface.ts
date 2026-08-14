@@ -5,8 +5,9 @@
 //! stubs — the golem relay is NOT PROVEN without a provisioned key (§24.1).
 
 import type { AppState } from "./store.ts";
-import { FIELD_BOUNDS, Store } from "./store.ts";
+import { FIELD_BOUNDS, Store, type ViewName } from "./store.ts";
 import { Effect } from "effect";
+import { diffSummary } from "./diff.ts";
 
 const BOUNDED_FIELDS = Object.keys(FIELD_BOUNDS);
 
@@ -49,14 +50,16 @@ export class Surface {
       return;
     }
 
-    this.app.appendChild(this.renderBar(state));
-    this.app.appendChild(this.renderCanvas(state));
-    this.app.appendChild(this.renderDescribe(state));
-    this.app.appendChild(this.renderRewind(state));
-    this.app.appendChild(this.renderDataTree(state));
-    this.app.appendChild(this.renderHistory(state));
-    this.app.appendChild(this.renderChatStub());
-    this.app.appendChild(this.renderFoot(state));
+    const layout = el("div", "layout");
+    layout.appendChild(this.renderBar(state));
+
+    const body = el("div", "layout-body");
+    body.appendChild(this.renderSidebar(state));
+    body.appendChild(this.renderMainContent(state));
+    body.appendChild(this.renderChatPanel(state));
+    layout.appendChild(body);
+
+    this.app.appendChild(layout);
   }
 
   private renderBar(state: AppState): HTMLElement {
@@ -75,6 +78,160 @@ export class Surface {
 
     bar.appendChild(status);
     return bar;
+  }
+
+  private renderSidebar(state: AppState): HTMLElement {
+    const sidebar = el("div", "sidebar");
+
+    const nav = el("div", "sidebar-nav");
+    const items: Array<{ view: ViewName; label: string; icon: string }> = [
+      { view: "canvas", label: "Canvas", icon: "◻" },
+      { view: "tree", label: "Tree", icon: "⌹" },
+      { view: "history", label: "History", icon: "⟲" },
+      { view: "chat", label: "Chat", icon: "⌬" },
+      { view: "settings", label: "Settings", icon: "⚙" },
+    ];
+
+    for (const item of items) {
+      const btn = el("button", "sidebar-item");
+      if (state.activeView === item.view) btn.classList.add("active");
+      btn.appendChild(el("span", "sidebar-icon", item.icon));
+      btn.appendChild(el("span", "sidebar-label", item.label));
+      btn.addEventListener("click", () => this.store.setActiveView(item.view));
+      nav.appendChild(btn);
+    }
+
+    sidebar.appendChild(nav);
+
+    // Footer in sidebar
+    const foot = el("div", "sidebar-foot");
+    foot.appendChild(el("div", "sidebar-status", state.error ? "refusal" : "live"));
+    foot.appendChild(el("div", "sidebar-count", `${Object.keys(state.doc).length} nodes`));
+    sidebar.appendChild(foot);
+
+    return sidebar;
+  }
+
+  private renderMainContent(state: AppState): HTMLElement {
+    const main = el("div", "main-content");
+
+    switch (state.activeView) {
+      case "canvas":
+        main.appendChild(this.renderCanvas(state));
+        main.appendChild(this.renderDescribe(state));
+        break;
+      case "tree":
+        main.appendChild(this.renderDataTree(state));
+        break;
+      case "history":
+        main.appendChild(this.renderRewind(state));
+        main.appendChild(this.renderHistory(state));
+        break;
+      case "chat":
+        main.appendChild(this.renderChatFull(state));
+        break;
+      case "settings":
+        main.appendChild(this.renderSettings(state));
+        break;
+    }
+
+    return main;
+  }
+
+  private renderChatPanel(state: AppState): HTMLElement {
+    const panel = el("div", "chat-panel");
+    panel.appendChild(el("h2", "chat-title", "Golem — AI Proposal"));
+
+    // Message list
+    const messages = el("div", "chat-messages");
+    if (state.chatMessages.length === 0) {
+      const empty = el("div", "chat-empty");
+      empty.textContent = "Describe what you want to build. The golem proposes changes as diffs — you accept or reject.";
+      messages.appendChild(empty);
+    } else {
+      for (const msg of state.chatMessages) {
+        const msgEl = el("div", `chat-msg chat-msg-${msg.role}`);
+        const content = el("div", "chat-msg-content");
+        content.textContent = msg.content;
+        msgEl.appendChild(content);
+
+        // Show proposal diff if present
+        if (msg.proposal) {
+          const diff = msg.proposal;
+          const summary = el("div", "chat-diff-summary");
+          summary.textContent = diffSummary(diff);
+          msgEl.appendChild(summary);
+
+          const actions = el("div", "chat-diff-actions");
+          const accept = el("button", "chat-accept", "✓ accept");
+          accept.addEventListener("click", () => this.runEffect(this.store.acceptChatProposal(msg.id)));
+          actions.appendChild(accept);
+          const reject = el("button", "chat-reject", "✗ reject");
+          reject.addEventListener("click", () => this.store.rejectProposal());
+          actions.appendChild(reject);
+          msgEl.appendChild(actions);
+        }
+
+        messages.appendChild(msgEl);
+      }
+    }
+    panel.appendChild(messages);
+
+    // Input area
+    const inputArea = el("div", "chat-input-area");
+    const input = el("input");
+    input.placeholder = "Describe what to build…";
+    input.value = state.chatInput;
+    input.disabled = state.chatStatus === "sending";
+    input.addEventListener("input", (e) => this.store.setChatInput((e.target as HTMLInputElement).value));
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        this.runEffect(this.store.sendChatMessage());
+      }
+    });
+    inputArea.appendChild(input);
+
+    const sendBtn = el("button", "chat-send", state.chatStatus === "sending" ? "…" : "→");
+    sendBtn.disabled = state.chatStatus === "sending" || !state.chatInput.trim();
+    sendBtn.addEventListener("click", () => this.runEffect(this.store.sendChatMessage()));
+    inputArea.appendChild(sendBtn);
+    panel.appendChild(inputArea);
+
+    // Status indicator
+    const status = el("div", `chat-status chat-status-${state.chatStatus}`);
+    status.textContent =
+      state.chatStatus === "sending"
+        ? "sending…"
+        : state.chatStatus === "error"
+          ? "error — check relay"
+          : state.chatStatus === "config"
+            ? "needs GOLEM_KEY"
+            : "ready";
+    panel.appendChild(status);
+
+    return panel;
+  }
+
+  private renderChatFull(state: AppState): HTMLElement {
+    // Full-screen chat view (when "chat" is selected in sidebar)
+    const container = el("div", "chat-full");
+    container.appendChild(this.renderChatPanel(state));
+    return container;
+  }
+
+  private renderSettings(state: AppState): HTMLElement {
+    const panel = el("div", "panel");
+    panel.appendChild(el("h2", undefined, "Settings"));
+
+    const info = el("div", "settings-info");
+    info.appendChild(el("div", "settings-row", `Kernel: WASM · ${state.branch.length} commits`));
+    info.appendChild(el("div", "settings-row", `Head: ${state.head?.slice(0, 8) ?? "none"}`));
+    info.appendChild(el("div", "settings-row", `Doc: ${Object.keys(state.doc).length} nodes`));
+    info.appendChild(el("div", "settings-row", `Golem: ${state.chatStatus}`));
+    panel.appendChild(info);
+
+    return panel;
   }
 
   private renderCanvas(state: AppState): HTMLElement {
@@ -230,20 +387,4 @@ export class Surface {
     return panel;
   }
 
-  private renderChatStub(): HTMLElement {
-    const panel = el("div", "panel chat");
-    panel.appendChild(el("h2", undefined, "describe (golem)"));
-    const hint = el("span", "hint");
-    hint.innerHTML =
-      "NOT PROVEN — the golem relay needs a provisioned <code>GOLEM_KEY</code> (§24.1). The local kernel loop above is the live product.";
-    panel.appendChild(hint);
-    return panel;
-  }
-
-  private renderFoot(state: AppState): HTMLElement {
-    const foot = el("div", "foot");
-    foot.appendChild(el("span", undefined, "local-first · append-only · WASM kernel"));
-    foot.appendChild(el("span", "pend", state.error ? "last action refused" : "every action acknowledged"));
-    return foot;
-  }
 }

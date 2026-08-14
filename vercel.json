@@ -1,5 +1,6 @@
 {
-  "buildCommand": "pnpm build:launch",
-  "outputDirectory": "apps/launch/dist",
-  "framework": null
+  "buildCommand": "pnpm build",
+  "outputDirectory": "dist",
+  "framework": "vite",
+  "installCommand": "pnpm install"
 }

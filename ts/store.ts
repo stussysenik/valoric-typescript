@@ -7,6 +7,7 @@
 import { Effect } from "effect";
 import type { Op, State } from "./types.ts";
 import { Kernel, KernelRefusal } from "./kernel.ts";
+import { type Diff, diffStates } from "./diff.ts";
 
 /** Editable leaf fields and their integer bounds — the inspector's contract. */
 export interface FieldBounds {
@@ -27,6 +28,20 @@ export const FIELD_BOUNDS: Readonly<Record<string, FieldBounds>> = {
 
 export type Status = "booting" | "ready" | "error";
 
+export type View = "point" | "data" | "history" | "rewind" | "describe";
+
+export type ViewName = "canvas" | "tree" | "history" | "chat" | "settings";
+
+export type ChatStatus = "idle" | "sending" | "error" | "config";
+
+export interface ChatMessage {
+  readonly id: string;
+  readonly role: "user" | "golem" | "system";
+  readonly content: string;
+  readonly timestamp: number;
+  readonly proposal?: Diff;
+}
+
 export interface AppState {
   readonly status: Status;
   readonly bootError: string | null;
@@ -39,6 +54,16 @@ export interface AppState {
   readonly error: string | null;
   readonly selected: { readonly path: string; readonly field: string } | null;
   readonly fieldValue: string;
+  /** The current proposed diff, or null when no proposal is active. */
+  readonly proposal: Diff | null;
+  /** The active view in the main content area. */
+  readonly activeView: ViewName;
+  /** Chat message history. */
+  readonly chatMessages: ReadonlyArray<ChatMessage>;
+  /** Current chat input value. */
+  readonly chatInput: string;
+  /** Chat connection/sending status. */
+  readonly chatStatus: ChatStatus;
 }
 
 const emptyDoc = (): State => ({});
@@ -54,6 +79,11 @@ const initial = (status: Status, bootError: string | null = null): AppState => (
   error: null,
   selected: null,
   fieldValue: "",
+  proposal: null,
+  activeView: "canvas",
+  chatMessages: [],
+  chatInput: "",
+  chatStatus: "idle",
 });
 
 type Listener = (state: AppState) => void;
@@ -84,6 +114,47 @@ function buildFieldOp(
     to: 0,
   };
   return { op };
+}
+
+/** Convert a diff to an op that can be committed to the kernel. */
+function diffToOp(diff: Diff): Op {
+  const fwd: Record<string, Record<string, number | null>> = {};
+  const inv: Record<string, Record<string, number | null>> = {};
+
+  for (const nodeDiff of diff.added) {
+    const fwdEntry: Record<string, number | null> = {};
+    const invEntry: Record<string, number | null> = {};
+    fwd[nodeDiff.path] = fwdEntry;
+    inv[nodeDiff.path] = invEntry;
+    for (const field of nodeDiff.fields) {
+      fwdEntry[field.field] = field.to;
+      invEntry[field.field] = null;
+    }
+  }
+
+  for (const nodeDiff of diff.removed) {
+    const fwdEntry: Record<string, number | null> = {};
+    const invEntry: Record<string, number | null> = {};
+    fwd[nodeDiff.path] = fwdEntry;
+    inv[nodeDiff.path] = invEntry;
+    for (const field of nodeDiff.fields) {
+      fwdEntry[field.field] = null;
+      invEntry[field.field] = field.from;
+    }
+  }
+
+  for (const nodeDiff of diff.changed) {
+    const fwdEntry: Record<string, number | null> = {};
+    const invEntry: Record<string, number | null> = {};
+    fwd[nodeDiff.path] = fwdEntry;
+    inv[nodeDiff.path] = invEntry;
+    for (const field of nodeDiff.fields) {
+      fwdEntry[field.field] = field.to;
+      invEntry[field.field] = field.from;
+    }
+  }
+
+  return { id: "", name: "golem:proposal", fwd, inv, from: 0, to: 0 };
 }
 
 export class Store {
@@ -123,6 +194,11 @@ export class Store {
         branch: kernel.branch(),
         head: headOf(kernel.branch()),
         error: null,
+        proposal: null,
+        activeView: "canvas",
+        chatMessages: [],
+        chatInput: "",
+        chatStatus: "idle",
       });
     }).pipe(
       Effect.catchAll((err) =>
@@ -131,6 +207,122 @@ export class Store {
         }),
       ),
     );
+  }
+
+  setActiveView(view: ViewName): void {
+    this.setState({ ...this.state, activeView: view });
+  }
+
+  setChatInput(value: string): void {
+    this.setState({ ...this.state, chatInput: value });
+  }
+
+  /** Send the current chat input to the golem relay. */
+  sendChatMessage(): Effect.Effect<void, never> {
+    const content = this.state.chatInput.trim();
+    if (!content) return Effect.sync(() => {});
+
+    const userMessage: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content,
+      timestamp: Date.now(),
+    };
+
+    const messages: ChatMessage[] = [...this.state.chatMessages, userMessage];
+
+    this.setState({
+      ...this.state,
+      chatMessages: messages,
+      chatInput: "",
+      chatStatus: "sending",
+    });
+
+    const setState = this.setState.bind(this);
+
+    // Build OpenAI-format messages from history
+    const oaiMessages = messages.map((m) => ({
+      role: m.role === "golem" ? "assistant" : m.role,
+      content: m.content,
+    }));
+
+    return Effect.tryPromise({
+      try: () =>
+        fetch("http://127.0.0.1:4640/v0/golem", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "gpt-4",
+            messages: oaiMessages,
+            stream: false,
+          }),
+        }).then(async (r: Response) => {
+          if (!r.ok) {
+            const text = await r.text().catch(() => "");
+            throw new Error(`golem relay HTTP ${r.status}: ${text.slice(0, 200)}`);
+          }
+          return r.json();
+        }),
+      catch: (err) => new Error(String(err)),
+    }).pipe(
+      Effect.map((response: unknown) => {
+        const text =
+          (response as { choices?: Array<{ message?: { content?: string } }> })
+            ?.choices?.[0]?.message?.content ?? "No response from golem";
+
+        const golemMessage: ChatMessage = {
+          id: crypto.randomUUID(),
+          role: "golem",
+          content: text,
+          timestamp: Date.now(),
+        };
+
+        setState({
+          ...this.applyChatUpdate([...messages, golemMessage], "idle"),
+          chatStatus: "idle",
+        });
+      }),
+      Effect.catchAll((err) => {
+        const errorMessage: ChatMessage = {
+          id: crypto.randomUUID(),
+          role: "system",
+          content: `⚠ ${err.message}`,
+          timestamp: Date.now(),
+        };
+        return Effect.sync(() => {
+          setState({
+            ...this.applyChatUpdate([...messages, errorMessage], "error"),
+            chatStatus: "error",
+          });
+        });
+      }),
+    );
+  }
+
+  /** Accept a chat proposal — applies the diff to the kernel. */
+  acceptChatProposal(messageId: string): Effect.Effect<void, never> {
+    const msg = this.state.chatMessages.find((m) => m.id === messageId);
+    if (!msg?.proposal) return Effect.sync(() => {});
+    const op = diffToOp(msg.proposal);
+    const { kernel } = this;
+    const pushKernelState = this.pushKernelState.bind(this);
+    return Effect.gen(function* () {
+      yield* kernel.commit("golem:proposal", op);
+      pushKernelState();
+    }).pipe(
+      Effect.catchAll((err) =>
+        Effect.sync(() =>
+          this.setState({
+            ...this.state,
+            error: err instanceof Error ? err.message : String(err),
+          }),
+        ),
+      ),
+    );
+  }
+
+  private applyChatUpdate(messages: ChatMessage[], status: ChatStatus): AppState {
+    return { ...this.state, chatMessages: messages, chatStatus: status };
   }
 
   /** Select a leaf field and seed the describe input with its live value. */
@@ -223,6 +415,37 @@ export class Store {
     this.setState({ ...this.state, doc, head: versionId, error: null });
   }
 
+  /** Propose a new state. Computes the diff between current and proposed. */
+  proposeState(proposed: State): void {
+    const diff = diffStates(this.state.doc, proposed);
+    this.setState({ ...this.state, proposal: diff, error: null });
+  }
+
+  /** Accept the current proposal — applies the diff as a single op. */
+  acceptProposal(): Effect.Effect<void, never> {
+    const diff = this.state.proposal;
+    if (!diff) return Effect.sync(() => {});
+    const op = diffToOp(diff);
+    const { kernel } = this;
+    const setState = this.setState.bind(this);
+    const pushKernelState = this.pushKernelState.bind(this);
+    return Effect.gen(function* () {
+      yield* kernel.commit("golem:proposal", op);
+      pushKernelState();
+    }).pipe(
+      Effect.catchAll((err) =>
+        Effect.sync(() =>
+          setState({ ...this.state, error: err instanceof Error ? err.message : String(err), proposal: null }),
+        ),
+      ),
+    );
+  }
+
+  /** Reject the current proposal — clears it without applying. */
+  rejectProposal(): void {
+    this.setState({ ...this.state, proposal: null, error: null });
+  }
+
   clearError(): void {
     if (this.state.error) this.setState({ ...this.state, error: null });
   }
@@ -252,6 +475,11 @@ export class Store {
       error: null,
       selected: this.state.selected,
       fieldValue: this.state.fieldValue,
+      proposal: null,
+      activeView: this.state.activeView,
+      chatMessages: this.state.chatMessages,
+      chatInput: this.state.chatInput,
+      chatStatus: this.state.chatStatus,
     };
   }
 

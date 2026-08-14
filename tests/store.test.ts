@@ -59,3 +59,33 @@ it("refuses a leaf edit on a structured (parent) node", async () => {
   store.selectField("cell", "x");
   expect(typeof store.getState().error).toBe("string");
 });
+
+it("proposes a state change and computes the diff", () => {
+  store.proposeState({ "header": { x: 0, y: 0, w: 640, h: 60 } });
+  const state = store.getState();
+  expect(state.proposal).not.toBeNull();
+  expect(state.proposal!.added).toHaveLength(1);
+  expect(state.proposal!.added[0]!.path).toBe("header");
+});
+
+it("rejects a proposal without applying it", () => {
+  store.proposeState({ "header": { x: 0, y: 0 } });
+  expect(store.getState().proposal).not.toBeNull();
+  store.rejectProposal();
+  expect(store.getState().proposal).toBeNull();
+  expect(store.getState().branch).toHaveLength(0);
+});
+
+it("accepts a proposal and commits it to the kernel", async () => {
+  store.proposeState({ "header": { x: 0, y: 0, w: 640, h: 60 } });
+  await Effect.runPromise(store.acceptProposal());
+  const state = store.getState();
+  expect(state.proposal).toBeNull();
+  expect(state.doc["header"]).toEqual({ x: 0, y: 0, w: 640, h: 60 });
+  expect(state.branch).toHaveLength(1);
+});
+
+it("accepting without a proposal is a no-op", async () => {
+  await Effect.runPromise(store.acceptProposal());
+  expect(store.getState().branch).toHaveLength(0);
+});
