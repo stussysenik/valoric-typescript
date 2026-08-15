@@ -28,9 +28,7 @@ export const FIELD_BOUNDS: Readonly<Record<string, FieldBounds>> = {
 
 export type Status = "booting" | "ready" | "error";
 
-export type View = "point" | "data" | "history" | "rewind" | "describe";
-
-export type ViewName = "canvas" | "tree" | "history" | "chat" | "settings";
+export type ViewName = "canvas" | "tree" | "history" | "chat" | "settings" | "projects";
 
 export type ChatStatus = "idle" | "sending" | "error" | "config";
 
@@ -40,7 +38,22 @@ export interface ChatMessage {
   readonly content: string;
   readonly timestamp: number;
   readonly proposal?: Diff;
+  readonly aiProject?: AiProject;
 }
+
+export interface AiProject {
+  readonly name: string;
+  readonly description?: string;
+  readonly nodes: ReadonlyArray<AiNode>;
+}
+
+export type AiNode =
+  | { readonly id: string; readonly kind: "text"; readonly content: string }
+  | { readonly id: string; readonly kind: "button"; readonly label: string }
+  | { readonly id: string; readonly kind: "input"; readonly placeholder: string }
+  | { readonly id: string; readonly kind: "img"; readonly src: string; readonly alt: string }
+  | { readonly id: string; readonly kind: "stack"; readonly children: ReadonlyArray<AiNode> }
+  | { readonly id: string; readonly kind: "grid"; readonly cols: number; readonly children: ReadonlyArray<AiNode> };
 
 export interface AppState {
   readonly status: Status;
@@ -217,7 +230,7 @@ export class Store {
     this.setState({ ...this.state, chatInput: value });
   }
 
-  /** Send the current chat input to the golem relay. */
+  /** Send the current chat input to the AI backend. */
   sendChatMessage(): Effect.Effect<void, never> {
     const content = this.state.chatInput.trim();
     if (!content) return Effect.sync(() => {});
@@ -240,41 +253,53 @@ export class Store {
 
     const setState = this.setState.bind(this);
 
-    // Build OpenAI-format messages from history
-    const oaiMessages = messages.map((m) => ({
+    // Build history for the backend
+    const history = messages.slice(0, -1).map((m) => ({
       role: m.role === "golem" ? "assistant" : m.role,
       content: m.content,
     }));
 
     return Effect.tryPromise({
       try: () =>
-        fetch("http://127.0.0.1:4640/v0/golem", {
+        fetch("http://127.0.0.1:3001/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: "gpt-4",
-            messages: oaiMessages,
-            stream: false,
+            message: content,
+            history,
           }),
         }).then(async (r: Response) => {
           if (!r.ok) {
             const text = await r.text().catch(() => "");
-            throw new Error(`golem relay HTTP ${r.status}: ${text.slice(0, 200)}`);
+            throw new Error(`AI backend HTTP ${r.status}: ${text.slice(0, 200)}`);
           }
           return r.json();
         }),
       catch: (err) => new Error(String(err)),
     }).pipe(
       Effect.map((response: unknown) => {
-        const text =
-          (response as { choices?: Array<{ message?: { content?: string } }> })
-            ?.choices?.[0]?.message?.content ?? "No response from golem";
+        const raw =
+          (response as { content?: string })?.content ?? "No response";
+
+        // Try to parse the AI's JSON response as a project structure
+        const aiProject: AiProject | undefined = (() => {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object" && "nodes" in parsed) {
+              return parsed as AiProject;
+            }
+          } catch {
+            // Not JSON - treat as plain text
+          }
+          return undefined;
+        })();
 
         const golemMessage: ChatMessage = {
           id: crypto.randomUUID(),
           role: "golem",
-          content: text,
+          content: raw,
           timestamp: Date.now(),
+          ...(aiProject !== undefined ? { aiProject } : {}),
         };
 
         setState({

@@ -5,9 +5,11 @@
 //! stubs — the golem relay is NOT PROVEN without a provisioned key (§24.1).
 
 import type { AppState } from "./store.ts";
-import { FIELD_BOUNDS, Store, type ViewName } from "./store.ts";
+import { FIELD_BOUNDS, Store, type ViewName, type AiProject, type AiNode } from "./store.ts";
 import { Effect } from "effect";
 import { diffSummary } from "./diff.ts";
+import type { IrApp, ChildEntry, Node } from "./ir.ts";
+import { loadIrProject, renderProject, CORPUS_DOCS } from "./ir-project.ts";
 
 const BOUNDED_FIELDS = Object.keys(FIELD_BOUNDS);
 
@@ -24,6 +26,9 @@ function el<K extends keyof HTMLElementTagNameMap>(
 
 export class Surface {
   private readonly app = document.getElementById("app")!;
+  private irProject: { name: string; app: IrApp } | null = null;
+  private irError: string | null = null;
+  private latestState: AppState | null = null;
   constructor(private readonly store: Store) {}
 
   /** Mount once: subscribe, and every state change re-renders the whole tree. */
@@ -37,6 +42,7 @@ export class Surface {
   }
 
   private render(state: AppState): void {
+    this.latestState = state;
     this.app.replaceChildren();
 
     if (state.status === "booting") {
@@ -85,6 +91,7 @@ export class Surface {
 
     const nav = el("div", "sidebar-nav");
     const items: Array<{ view: ViewName; label: string; icon: string }> = [
+      { view: "projects", label: "Projects", icon: "▦" },
       { view: "canvas", label: "Canvas", icon: "◻" },
       { view: "tree", label: "Tree", icon: "⌹" },
       { view: "history", label: "History", icon: "⟲" },
@@ -116,6 +123,9 @@ export class Surface {
     const main = el("div", "main-content");
 
     switch (state.activeView) {
+      case "projects":
+        main.appendChild(this.renderProjectsView(state));
+        break;
       case "canvas":
         main.appendChild(this.renderCanvas(state));
         main.appendChild(this.renderDescribe(state));
@@ -154,6 +164,52 @@ export class Surface {
         const content = el("div", "chat-msg-content");
         content.textContent = msg.content;
         msgEl.appendChild(content);
+
+        // Show AI-generated project if present
+        if (msg.aiProject) {
+          const project = msg.aiProject;
+          const header = el("div", "ai-project-header");
+          header.style.fontWeight = "600";
+          header.style.marginTop = "8px";
+          header.style.color = "var(--accent)";
+          header.textContent = `📦 ${project.name}`;
+          msgEl.appendChild(header);
+
+          if (project.description) {
+            const desc = el("div", "ai-project-desc");
+            desc.style.fontSize = "11px";
+            desc.style.color = "var(--muted)";
+            desc.textContent = project.description;
+            msgEl.appendChild(desc);
+          }
+
+          const preview = renderAiProject(project);
+          preview.style.marginTop = "8px";
+          preview.style.border = "1px solid var(--line)";
+          preview.style.borderRadius = "6px";
+          preview.style.overflow = "hidden";
+          msgEl.appendChild(preview);
+
+          const actions = el("div", "chat-diff-actions");
+          const accept = el("button", "chat-accept", "✓ accept");
+          accept.addEventListener("click", () => {
+            this.irProject = { name: project.name, app: aiProjectToIrApp(project) };
+            this.store.setActiveView("projects");
+          });
+          actions.appendChild(accept);
+          const reject = el("button", "chat-reject", "✗ reject");
+          reject.addEventListener("click", () => {
+            // Remove the AI project from the message
+            const updated = state.chatMessages.map((m) => {
+              if (m.id !== msg.id) return m;
+              const { aiProject: _, ...rest } = m;
+              return rest;
+            });
+            this.store["setState"]({ ...state, chatMessages: updated });
+          });
+          actions.appendChild(reject);
+          msgEl.appendChild(actions);
+        }
 
         // Show proposal diff if present
         if (msg.proposal) {
@@ -232,6 +288,83 @@ export class Surface {
     panel.appendChild(info);
 
     return panel;
+  }
+
+  private renderProjectsView(_state: AppState): HTMLElement {
+    const container = el("div");
+    container.className = "ir-projects-view";
+    container.style.display = "flex";
+    container.style.flexDirection = "column";
+    container.style.gap = "16px";
+
+    // Header
+    const header = el("div");
+    header.className = "panel";
+    header.appendChild(el("h2", undefined, "projects"));
+    header.appendChild(el("p", "hint", "Load and render a full IR document from the corpus."));
+    container.appendChild(header);
+
+    // Document list
+    const listPanel = el("div");
+    listPanel.className = "panel";
+    listPanel.appendChild(el("h2", undefined, "corpus"));
+    const list = el("div");
+    list.className = "ir-doc-list";
+    list.style.display = "flex";
+    list.style.flexWrap = "wrap";
+    list.style.gap = "8px";
+
+    for (const doc of CORPUS_DOCS) {
+      const item = el("button");
+      item.className = "ir-doc-item";
+      item.textContent = doc;
+      if (this.irProject?.name === doc) {
+        item.classList.add("active");
+      }
+      item.addEventListener("click", () => {
+        void this.loadIrDoc(doc);
+      });
+      list.appendChild(item);
+    }
+    listPanel.appendChild(list);
+    container.appendChild(listPanel);
+
+    // Loaded document viewer
+    if (this.irProject) {
+      const viewerPanel = el("div");
+      viewerPanel.className = "panel";
+      viewerPanel.appendChild(el("h2", undefined, this.irProject.name));
+      const viewer = renderProject(this.irProject);
+      viewer.style.maxWidth = "960px";
+      viewerPanel.appendChild(viewer);
+      container.appendChild(viewerPanel);
+    }
+
+    // Error display
+    if (this.irError) {
+      const errPanel = el("div");
+      errPanel.className = "panel";
+      errPanel.style.borderColor = "var(--danger)";
+      errPanel.appendChild(el("p", "err", this.irError));
+      container.appendChild(errPanel);
+    }
+
+    return container;
+  }
+
+  private async loadIrDoc(name: string): Promise<void> {
+    this.irError = null;
+    const result = await loadIrProject(name);
+    if (result.ok && result.project) {
+      this.irProject = result.project;
+      this.irError = null;
+    } else {
+      this.irProject = null;
+      this.irError = result.error ?? "unknown error";
+    }
+    if (this.latestState) {
+      this.render(this.latestState);
+    }
   }
 
   private renderCanvas(state: AppState): HTMLElement {
@@ -331,6 +464,7 @@ export class Surface {
       err.title = "click to dismiss";
       panel.appendChild(err);
     }
+
     return panel;
   }
 
@@ -387,4 +521,119 @@ export class Surface {
     return panel;
   }
 
+}
+
+// --- AI project rendering (chat preview) ---------------------------------
+
+function renderAiNode(node: AiNode): HTMLElement {
+  switch (node.kind) {
+    case "text": {
+      const div = document.createElement("div");
+      div.className = "ai-node-text";
+      div.textContent = node.content;
+      return div;
+    }
+    case "button": {
+      const btn = document.createElement("button");
+      btn.className = "ai-node-button";
+      btn.textContent = node.label;
+      btn.style.background = "var(--accent)";
+      btn.style.color = "var(--accent-ink)";
+      btn.style.border = "none";
+      btn.style.borderRadius = "5px";
+      btn.style.padding = "6px 12px";
+      btn.style.fontSize = "12px";
+      btn.style.cursor = "pointer";
+      return btn;
+    }
+    case "input": {
+      const input = document.createElement("input");
+      input.className = "ai-node-input";
+      input.placeholder = node.placeholder;
+      input.style.background = "var(--bg)";
+      input.style.border = "1px solid var(--line)";
+      input.style.color = "var(--ink)";
+      input.style.borderRadius = "5px";
+      input.style.padding = "6px 10px";
+      input.style.fontSize = "12px";
+      input.style.width = "100%";
+      return input;
+    }
+    case "img": {
+      const img = document.createElement("img");
+      img.className = "ai-node-img";
+      img.src = node.src;
+      img.alt = node.alt;
+      img.style.maxWidth = "100%";
+      img.style.display = "block";
+      img.style.borderRadius = "4px";
+      return img;
+    }
+    case "stack": {
+      const stack = document.createElement("div");
+      stack.className = "ai-node-stack";
+      stack.style.display = "flex";
+      stack.style.flexDirection = "column";
+      stack.style.gap = "8px";
+      for (const child of node.children) {
+        stack.appendChild(renderAiNode(child));
+      }
+      return stack;
+    }
+    case "grid": {
+      const grid = document.createElement("div");
+      grid.className = "ai-node-grid";
+      grid.style.display = "grid";
+      grid.style.gridTemplateColumns = `repeat(${node.cols}, 1fr)`;
+      grid.style.gap = "8px";
+      for (const child of node.children) {
+        grid.appendChild(renderAiNode(child));
+      }
+      return grid;
+    }
+  }
+}
+
+function renderAiProject(project: AiProject): HTMLElement {
+  const container = document.createElement("div");
+  container.className = "ai-project-preview";
+  container.style.display = "flex";
+  container.style.flexDirection = "column";
+  container.style.gap = "8px";
+  container.style.padding = "12px";
+  for (const node of project.nodes) {
+    container.appendChild(renderAiNode(node));
+  }
+  return container;
+}
+
+// --- AI project to IR conversion (for Projects view) ----------------------
+
+function aiNodeToChildEntry(node: AiNode, index: number): ChildEntry {
+  const id = node.id || `n${index}`;
+  const pos = String.fromCharCode(97 + (index % 26));
+
+  switch (node.kind) {
+    case "text":
+      return { id, pos, k: { k: "text", content: node.content } };
+    case "button":
+      return { id, pos, k: { k: "button", label: node.label, act: { a: "set", cell: "", to: { t: "int", v: 0 } } } };
+    case "input":
+      return { id, pos, k: { k: "input", cell: "", placeholder: node.placeholder } };
+    case "img":
+      return { id, pos, k: { k: "img", src: node.src, alt: node.alt } };
+    case "stack":
+      return { id, pos, k: { k: "stack", dir: "v", gap: "within-group", kids: node.children.map((c, i) => aiNodeToChildEntry(c, i)) } };
+    case "grid":
+      return { id, pos, k: { k: "grid", cols: (String(Math.min(Math.max(node.cols, 2), 6)) as "2" | "3" | "4" | "6"), gap: "within-group", kids: node.children.map((c, i) => aiNodeToChildEntry(c, i)) } };
+  }
+}
+
+function aiProjectToIrApp(project: AiProject): IrApp {
+  const kids = project.nodes.map((node, i) => aiNodeToChildEntry(node, i));
+  const root: Node = {
+    id: "root",
+    k: { k: "stack", dir: "v", gap: "between-groups", kids },
+  };
+  return { v: 0, cells: [], edges: [], root };
 }

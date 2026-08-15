@@ -250,6 +250,48 @@
       /* settings */
       .settings-info { display: flex; flex-direction: column; gap: 8px; }
       .settings-row { font-size: 12px; color: var(--muted); }
+
+      /* ---- IR viewer ---- */
+      .ir-projects-view { width: 100%; }
+      .ir-doc-list { display: flex; flex-wrap: wrap; gap: 8px; }
+      .ir-doc-item {
+        background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+        border-radius: 6px; padding: 8px 14px; font-size: 12px; font-weight: 500;
+        cursor: pointer; transition: all 0.15s;
+      }
+      .ir-doc-item:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .ir-doc-item.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .ir-project { display: flex; flex-direction: column; gap: 16px; }
+      .ir-project-header {
+        font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+        color: var(--muted); font-weight: 600; padding-bottom: 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      .ir-node { box-sizing: border-box; }
+      .ir-stack { align-items: stretch; }
+      .ir-grid { width: 100%; }
+      .ir-text { line-height: 1.5; }
+      .ir-role-head { font-weight: 700; letter-spacing: -0.01em; }
+      .ir-role-sub { font-weight: 600; letter-spacing: 0.02em; }
+      .ir-role-body { line-height: 1.6; }
+      .ir-role-note { font-size: 11px; opacity: 0.7; }
+      .ir-role-val { font-family: ui-monospace, monospace; font-weight: 600; }
+      .ir-role-item { border: 1px solid var(--line); border-radius: 6px; padding: 12px; background: var(--panel-2); }
+      .ir-role-nav { flex: 1; }
+      .ir-role-media { overflow: hidden; }
+      .ir-btn {
+        background: var(--accent); color: var(--accent-ink); border: none;
+        border-radius: 5px; padding: 7px 13px; font-size: 12px; font-weight: 600;
+        cursor: pointer;
+      }
+      .ir-btn:hover { filter: brightness(1.07); }
+      .ir-input-field {
+        background: var(--bg); border: 1px solid var(--line); color: var(--ink);
+        border-radius: 5px; padding: 6px 8px; font-size: 13px; width: 100%;
+      }
+      .ir-input-field:focus { outline: none; border-color: var(--accent); }
+      .ir-img img { max-width: 100%; height: auto; display: block; }
+      .ir-checkout-btn { background: var(--ok); color: var(--accent-ink); }
     </style>
   </head>
   <body>

@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["ts/**/*.ts", "templates/**/*.ts", "mcp/**/*.ts"]
+  "include": ["ts/**/*.ts"]
 }
