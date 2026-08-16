@@ -3,7 +3,7 @@
 //! selected node. Three verbs: point (select), wire (connect), describe (motion).
 //! Reference: ~/Desktop/valoric/ui/Shell.hx (canonical Haxe canvas).
 
-import type { IrApp, NodeKind, ChildEntry, IrStyle } from "../ir.ts";
+import type { IrApp, NodeKind, IrStyle } from "../ir.ts";
 import { CORPUS_DOCS, loadIrProject, type CorpusDocName } from "../ir-project.ts";
 
 export interface CanvasNode {
@@ -25,7 +25,7 @@ function flattenNode(
   depth: number,
   out: CanvasNode[],
 ): void {
-  out.push({ id: path.split("/").pop() ?? path, path, kind: node, style: undefined, depth });
+  out.push({ id: path.split("/").pop() ?? path, path, kind: node, depth });
   switch (node.k) {
     case "stack":
     case "grid":
@@ -130,12 +130,6 @@ export class IrCanvas {
   private selectNode(node: CanvasNode): void {
     this.selectedPath = node.path;
     this.onSelect(node);
-    this.render();
-  }
-
-  private clearSelection(): void {
-    this.selectedPath = null;
-    this.onSelect(null);
     this.render();
   }
 
