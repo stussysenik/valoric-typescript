@@ -12,10 +12,10 @@
     "role": "kernel authority; laws cross over as text, never as a build dependency (T2)"
   },
   "stage": "0",
-  "phase": "2026-08-11 (grilling): CONSTITUTION landed — DOCS/CONSTITUTION.md written + wired into CLAUDE.md (first-read) + T57 promoted agreed + state.json. Product thesis locked: ecosystem+economy of tools built around Haxe; generative app factory (Factorio/Civ VI metaphor); Lean4 = fuel/engine (Curry-Howard, never ships); closed production set Haxe/Rust/TS, Swift = codex target, tooling inputs (Lean4/LangChain/LangGraph) in research-or-mcp; folder-level README barriers (OWNS/REFUSES/INTERFACE/DONE-LIST) as overreach protection. ir/primitives DONE; next = lean-spec/ extraction layer.",
+  "phase": "2026-08-16 (product pivot): Stripped 6-view dev tool to single-product 'describe → prototype' studio. Dark frame + white prototype card hero. Template pills (8 corpus docs). Describe-to-template keyword mapping. Auto-load demo on boot. Build green. Pre-existing lint errors in codex/ remain.",
   "schedule": "DOCS/SCHEDULE.md",
   "next": [
-    "treatment-workbench COMPLETE (1.1-1.5a) + workspace mechanical gate GREEN this session. Remaining cumulative red legs are pre-existing deferral boundaries: rung-05 core-emitter kidsOf (NOT mine), workspace e2e WASM CJS/ESM (NOT PROVEN Face Law). NEXT: continue Phase-1 mechanical remainder per DOCS/SCHEDULE.md D7-D20 — pick the next unchecked provable node:test box, one bounded work order + gate + commit. Do NOT chase rung-05 or e2e. (D1 mvp + D3 golem rate + D2 persist seam already green.)",
+    "SHOWCASE DEPLOYED: https://valoric-typescript.vercel.app (public, 200 OK). User reviews visual quality (Face Law §9). Provision GOLEM_KEY for live chat. NEXT: continue Phase-1 mechanical remainder per DOCS/SCHEDULE.md D7-D20 — pick the next unchecked provable node:test box, one bounded work order + gate + commit. Fix pre-existing templates/ import errors (binding.ts, journal.ts, motion/index.ts missing)."}]}
     "PHASE 1 mechanical remainder per schedule D7–D20: tick the unchecked tasks.md boxes, one bounded work order + gate + commit per day.",
     "PHASE 2 (D21–D26): generative-showcase T54 + code-editor T55 — generate tasks.md from specs first.",
     "PHASE 3 user gates (Face Law 9): rung-04 first patient, model-contract 7.1, LAUNCH-01.",
