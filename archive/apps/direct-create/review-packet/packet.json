@@ -1,0 +1,20 @@
+{
+  "benchmark": "haxe-unification 1.5 direct-create",
+  "gate": "Direct Create: 14 events / 4 ops, create 4.8ms, connect 1.0ms, layout 0.5ms, undo 0.4ms, publish 12.0ms, fingerprint 223025154049759481",
+  "document": {
+    "events": 14,
+    "ops": 4
+  },
+  "pack": {
+    "fingerprint": "223025154049759481"
+  },
+  "emit": {
+    "files": 3,
+    "deterministic": true
+  },
+  "notProven": [
+    "the visual verdict on the served face — the user judges the face (Face Law §9.1)",
+    "the same cycle on the pinned Haxe face — the workbench's creation gestures beyond the counter are unmeasured here",
+    "\"without requiring documentation\" — a UX property, only the user can measure it"
+  ]
+}

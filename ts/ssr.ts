@@ -103,7 +103,7 @@ ${nodes.map((n) => `    ${n}`).join("\n")}
 }
 
 /** Generate a sitemap entry for a URL. */
-export function sitemapEntry(url: string, lastmod?: string): string {
+function sitemapEntry(url: string, lastmod?: string): string {
   return `  <url>
     <loc>${escapeHtml(url)}</loc>
     ${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}

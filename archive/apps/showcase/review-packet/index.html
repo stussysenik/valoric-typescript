@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valoric review packet — task-board</title>
+<style>
+:root{--bg:#0e0e10;--surface:#17171c;--border:#2c2c35;--text:#ededf0;--textDim:#9a9aa6;--textFaint:#7e7e7e;--accent:#5c7cff;--danger:#ff5c5c;--ok:#46c98a;--type-body:13px;--sp-8:8px;--sp-12:12px;--sp-16:16px;--radius:4px;--hair:1px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:var(--type-body) ui-monospace,SFMono-Regular,Menlo,monospace}
+main{padding:var(--sp-16)}
+header{border:var(--hair) solid var(--border);border-radius:var(--radius);padding:var(--sp-12);background:var(--surface)}
+h1{font-size:var(--type-body);margin:0 0 var(--sp-8);text-transform:uppercase;letter-spacing:.08em;color:var(--textDim)}
+.verdict{color:var(--accent)}
+.verdict.pending{color:var(--accent)}
+.verdict.accepted{color:var(--ok)}
+.verdict.refused{color:var(--danger)}
+.not-proven{color:var(--textFaint);margin:var(--sp-8) 0 0;font-size:11px}
+.panel{margin-top:var(--sp-12);border:var(--hair) solid var(--border);border-radius:var(--radius);padding:var(--sp-8);background:var(--surface);font-size:12px;color:var(--textDim)}
+.panel strong{display:block;margin-bottom:var(--sp-8);color:var(--textFaint);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.metric{display:flex;justify-content:space-between;padding:2px 0}
+.metric b{color:var(--text);font-weight:600}
+ul{margin:var(--sp-8) 0 0;padding-left:16px}
+li{margin:2px 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Valoric review packet — task-board</h1>
+<div class="verdict pending">USER_VERDICT: pending</div>
+<p class="not-proven">NOT PROVEN: the visual face, copy quality, and human usefulness are the user's verdict (Face Law §9). This packet states mechanical facts only; it never self-certifies the face.</p>
+</header>
+<section class="panel">
+<strong>Mechanical reward (GS-4)</strong>
+<div class="metric"><span>gate line</span><b>MECHANICAL_REWARD: 6/6 PASS, rejection_rate=0.0%</b></div>
+<div class="metric"><span>passed</span><b>6/6</b></div>
+<div class="metric"><span>refused</span><b>0</b></div>
+<div class="metric"><span>quality-failed</span><b>0</b></div>
+<div class="metric"><span>rejection rate</span><b>0.0%</b></div>
+</section>
+<section class="panel">
+<strong>Brief</strong>
+<div class="metric"><span>archetype</span><b>task-board</b></div>
+<div class="metric"><span>model</span><b>showcase-tape</b></div>
+<div class="metric"><span>gate</span><b>pass</b></div>
+</section>
+<section class="panel">
+<strong>Refusals applied</strong>
+<ul><li>projection_unsupported <span style="color:var(--textFaint)">(brief)</span></li><li>projection_unknown_kind <span style="color:var(--textFaint)">(brief)</span></li></ul>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"cells":[{"id":"count","ty":"int","init":0}],"edges":[],"root":{"id":"root","k":"stack","dir":"v","gap":"within-group","kids":[{"id":"root-title","pos":"a0","k":"text","content":"Hello"},{"id":"root-btn","pos":"a1","k":"button","label":"+1","act":{"a":"incr","cell":"count"}}]},"v":0}

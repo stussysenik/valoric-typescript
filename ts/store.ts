@@ -8,6 +8,7 @@ import { Effect } from "effect";
 import type { Op, State } from "./types.ts";
 import { Kernel, KernelRefusal } from "./kernel.ts";
 import { type Diff, diffStates } from "./diff.ts";
+import { getSessionId } from "./session.ts";
 
 /** Editable leaf fields and their integer bounds — the inspector's contract. */
 export interface FieldBounds {
@@ -77,6 +78,8 @@ export interface AppState {
   readonly chatInput: string;
   /** Chat connection/sending status. */
   readonly chatStatus: ChatStatus;
+  /** Projects loaded from the backend for the current session. */
+  readonly loadedProjects: ReadonlyArray<{ readonly id: string; readonly name: string; readonly data: unknown; readonly updatedAt: number }>;
 }
 
 const emptyDoc = (): State => ({});
@@ -97,6 +100,7 @@ const initial = (status: Status, bootError: string | null = null): AppState => (
   chatMessages: [],
   chatInput: "",
   chatStatus: "idle",
+  loadedProjects: [],
 });
 
 type Listener = (state: AppState) => void;
@@ -212,6 +216,7 @@ export class Store {
         chatMessages: [],
         chatInput: "",
         chatStatus: "idle",
+        loadedProjects: [],
       });
     }).pipe(
       Effect.catchAll((err) =>
@@ -263,7 +268,7 @@ export class Store {
       try: () =>
         fetch("http://127.0.0.1:3001/api/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "X-Session-Id": getSessionId() },
           body: JSON.stringify({
             message: content,
             history,
@@ -479,6 +484,77 @@ export class Store {
     this.setState({ ...this.state, fieldValue: v });
   }
 
+  /** Save a project to the backend. */
+  saveProject(project: { id?: string; name: string; data: unknown }): Effect.Effect<string, Error> {
+    const setState = this.setState.bind(this);
+    return Effect.tryPromise({
+      try: () =>
+        fetch("http://127.0.0.1:3001/api/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Session-Id": getSessionId() },
+          body: JSON.stringify(project),
+        }).then(async (r: Response) => {
+          if (!r.ok) {
+            const text = await r.text().catch(() => "");
+            throw new Error(`save failed HTTP ${r.status}: ${text.slice(0, 200)}`);
+          }
+          return r.json();
+        }),
+      catch: (err) => new Error(String(err)),
+    }).pipe(
+      Effect.map((response: unknown) => {
+        const { id } = response as { id: string };
+        return id;
+      }),
+    );
+  }
+
+  /** Load projects from the backend. */
+  loadProjects(): Effect.Effect<void, never> {
+    const setState = this.setState.bind(this);
+    return Effect.tryPromise({
+      try: () =>
+        fetch("http://127.0.0.1:3001/api/projects", {
+          headers: { "X-Session-Id": getSessionId() },
+        }).then(async (r: Response) => {
+          if (!r.ok) throw new Error(`load failed HTTP ${r.status}`);
+          return r.json();
+        }),
+      catch: (err) => new Error(String(err)),
+    }).pipe(
+      Effect.map((response: unknown) => {
+        const { projects } = response as { projects: Array<{ id: string; name: string; data: unknown; updatedAt: number }> };
+        setState({ ...this.state, loadedProjects: projects });
+      }),
+      Effect.catchAll((err) =>
+        Effect.sync(() => setState({ ...this.state, error: err instanceof Error ? err.message : String(err) })),
+      ),
+    );
+  }
+
+  /** Delete a project from the backend. */
+  deleteProject(id: string): Effect.Effect<void, never> {
+    const setState = this.setState.bind(this);
+    return Effect.tryPromise({
+      try: () =>
+        fetch(`http://127.0.0.1:3001/api/projects/${id}`, {
+          method: "DELETE",
+          headers: { "X-Session-Id": getSessionId() },
+        }).then(async (r: Response) => {
+          if (!r.ok) throw new Error(`delete failed HTTP ${r.status}`);
+          return r.json();
+        }),
+      catch: (err) => new Error(String(err)),
+    }).pipe(
+      Effect.map(() => {
+        setState({ ...this.state, loadedProjects: this.state.loadedProjects.filter((p) => p.id !== id) });
+      }),
+      Effect.catchAll((err) =>
+        Effect.sync(() => setState({ ...this.state, error: err instanceof Error ? err.message : String(err) })),
+      ),
+    );
+  }
+
   private pushKernelState(): void {
     this.setState({
       ...this.statusFields(),
@@ -505,6 +581,7 @@ export class Store {
       chatMessages: this.state.chatMessages,
       chatInput: this.state.chatInput,
       chatStatus: this.state.chatStatus,
+      loadedProjects: this.state.loadedProjects,
     };
   }
 
