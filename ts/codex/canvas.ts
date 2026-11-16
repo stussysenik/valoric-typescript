@@ -19,7 +19,6 @@ export interface CanvasNode {
  * Each node gets a row-based layout position (depth = indentation level).
  */
 function flattenNode(
-  app: IrApp,
   node: NodeKind,
   path: string,
   depth: number,
@@ -32,7 +31,7 @@ function flattenNode(
     case "each":
     case "screen":
       for (const kid of node.kids) {
-        flattenNode(app, kid.k, `${path}/${kid.id}`, depth + 1, out);
+        flattenNode(kid.k, `${path}/${kid.id}`, depth + 1, out);
       }
       break;
   }
@@ -40,7 +39,7 @@ function flattenNode(
 
 function flattenRoot(app: IrApp): CanvasNode[] {
   const out: CanvasNode[] = [];
-  flattenNode(app, app.root.k, "/root", 0, out);
+  flattenNode(app.root.k, "/root", 0, out);
   return out;
 }
 
@@ -144,7 +143,7 @@ export class IrCanvas {
 
     const toolbar = document.createElement("div");
     toolbar.className = "ir-canvas-toolbar";
-    toolbar.appendChild(el("span", "ir-canvas-doc", this.app.root.k));
+    toolbar.appendChild(el("span", "ir-canvas-doc", kindTag(this.app.root.k)));
     toolbar.appendChild(el("span", "ir-canvas-count", `${this.nodes.length} nodes`));
     this.root.appendChild(toolbar);
 

@@ -486,7 +486,6 @@ export class Store {
 
   /** Save a project to the backend. */
   saveProject(project: { id?: string; name: string; data: unknown }): Effect.Effect<string, Error> {
-    const setState = this.setState.bind(this);
     return Effect.tryPromise({
       try: () =>
         fetch("http://127.0.0.1:3001/api/projects", {

@@ -1,0 +1,19 @@
+# Build artifacts
+.git
+node_modules
+target
+pkg
+pkg-web
+public/app
+
+# Test & docs overhead
+test-results
+scratch
+archive
+.planning
+
+# OS/editor
+.DS_Store
+*.log
+.mcp
+.opencode

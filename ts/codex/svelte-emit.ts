@@ -196,7 +196,7 @@ function emitChild(
   out.push(`${indent}</div>`);
 }
 
-function emitHandler(actions: string[], name: string, act: import("../ir.ts").ActionData, app: IrApp): void {
+function emitHandler(actions: string[], name: string, act: import("../ir.ts").ActionData, _app: IrApp): void {
   const body: string[] = [];
   switch (act.a) {
     case "set":

@@ -43,7 +43,8 @@ function sampleApp(): IrApp {
               {
                 id: "val",
                 pos: "b",
-                k: { k: "text", content: "Count", role: "body" },
+                k: { k: "text", content: "Count" },
+                role: "body",
                 style: { fg: "text-dim" } as IrStyle,
               },
             ]},
@@ -52,7 +53,7 @@ function sampleApp(): IrApp {
             id: "list",
             pos: "c",
             k: { k: "each", src: "items", kids: [
-              { id: "row", pos: "a", k: { k: "text", content: "item", role: "item" } },
+              { id: "row", pos: "a", k: { k: "text", content: "item" }, role: "item" },
             ]},
           },
           {
@@ -68,11 +69,6 @@ function sampleApp(): IrApp {
 
 function countHexLiterals(s: string): number {
   const matches = s.match(/#[0-9a-fA-F]{3,8}\b/g);
-  return matches ? matches.length : 0;
-}
-
-function countPxLiterals(s: string): number {
-  const matches = s.match(/\d+px\b/g);
   return matches ? matches.length : 0;
 }
 

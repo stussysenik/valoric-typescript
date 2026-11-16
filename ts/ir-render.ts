@@ -91,7 +91,7 @@ export function renderIrNode(
       el.style.display = "flex";
       el.style.flexDirection = node.dir === "h" ? "row" : "column";
       applyStyle(el, style, node.gap);
-      node.kids.sort((a, b) => a.pos.localeCompare(b.pos));
+      node.kids.toSorted((a, b) => a.pos.localeCompare(b.pos));
       for (const kid of node.kids) {
         el.appendChild(renderChildEntry(app, kid, `${path}/${kid.id}`));
       }
@@ -102,7 +102,7 @@ export function renderIrNode(
       el.style.display = "grid";
       el.style.gridTemplateColumns = `repeat(${node.cols}, 1fr)`;
       applyStyle(el, style, node.gap);
-      node.kids.sort((a, b) => a.pos.localeCompare(b.pos));
+      node.kids.toSorted((a, b) => a.pos.localeCompare(b.pos));
       for (const kid of node.kids) {
         el.appendChild(renderChildEntry(app, kid, `${path}/${kid.id}`));
       }
@@ -166,7 +166,7 @@ export function renderIrNode(
       el.style.flexDirection = "column";
       applyStyle(el, style);
       // Render first screen for MVP (routing needs cell data)
-      node.kids.sort((a, b) => a.pos.localeCompare(b.pos));
+      node.kids.toSorted((a, b) => a.pos.localeCompare(b.pos));
       if (node.kids.length > 0) {
         el.appendChild(renderChildEntry(app, node.kids[0]!, `${path}/${node.kids[0]!.id}`));
       }
@@ -208,6 +208,116 @@ export function renderIrApp(app: IrApp): HTMLElement {
   const root = renderIrNode(app, app.root.k, "/root", app.root.style, app.root.role);
   container.appendChild(root);
   return container;
+}
+
+// --- standalone HTML export (the "Ship" feature) -------------------------
+
+const SHIP_CSS = `
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f8f9fa; color: #1a1a1a; font-size: 14px; line-height: 1.5; }
+.ir-app { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+.ir-node { box-sizing: border-box; }
+.ir-stack { display: flex; }
+.ir-grid { display: grid; }
+.ir-text { line-height: 1.5; }
+.ir-role-head { font-weight: 700; letter-spacing: -0.01em; font-size: 28px; }
+.ir-role-sub { font-weight: 600; letter-spacing: 0.02em; font-size: 20px; }
+.ir-role-body { line-height: 1.6; font-size: 14px; color: #444; }
+.ir-role-note { font-size: 12px; color: #888; }
+.ir-role-val { font-family: ui-monospace, monospace; font-weight: 600; }
+.ir-role-item { border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; background: #fff; margin-bottom: 8px; }
+.ir-role-nav { flex: 1; }
+.ir-button .ir-btn, .ir-btn { background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; margin: 4px; }
+.ir-button .ir-btn:hover, .ir-btn:hover { filter: brightness(1.1); }
+.ir-input input, .ir-input-field { background: #fff; border: 1px solid #d0d0d0; color: #1a1a1a; border-radius: 6px; padding: 8px 12px; font-size: 14px; width: 100%; }
+.ir-checkout .ir-checkout-btn { background: #16a34a; color: #fff; border: none; border-radius: 6px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ir-img img { max-width: 100%; height: auto; display: block; border-radius: 8px; }
+.ir-each { display: flex; flex-direction: column; }
+.ir-screen { display: flex; flex-direction: column; }
+.ir-child { margin-bottom: 4px; }
+`;
+
+function renderNodeToHtml(app: IrApp, node: NodeKind, path: string, style?: IrStyle, role?: Role): string {
+  const classes = ["ir-node", role ? `ir-role-${role}` : ""].filter(Boolean).join(" ");
+  const styleAttr = styleToCss(style);
+  const styleStr = styleAttr ? ` style="${styleAttr}"` : "";
+
+  switch (node.k) {
+    case "stack": {
+      const dir = node.dir === "h" ? "row" : "column";
+      const gap = SPACE_PX[node.gap] ?? "8px";
+      const kids = [...node.kids].toSorted((a, b) => a.pos.localeCompare(b.pos));
+      const inner = kids.map((k) => renderChildToHtml(app, k, `${path}/${k.id}`)).join("");
+      return `<div class="${classes} ir-stack" style="flex-direction:${dir};gap:${gap}${styleAttr}">${inner}</div>`;
+    }
+    case "grid": {
+      const cols = node.cols;
+      const gap = SPACE_PX[node.gap] ?? "8px";
+      const kids = [...node.kids].toSorted((a, b) => a.pos.localeCompare(b.pos));
+      const inner = kids.map((k) => renderChildToHtml(app, k, `${path}/${k.id}`)).join("");
+      return `<div class="${classes} ir-grid" style="grid-template-columns:repeat(${cols},1fr);gap:${gap}${styleAttr}">${inner}</div>`;
+    }
+    case "text":
+      return `<div class="${classes} ir-text"${styleStr}>${escapeHtml(node.content)}</div>`;
+    case "button":
+      return `<div class="${classes} ir-button"${styleStr}><button class="ir-btn">${escapeHtml(node.label)}</button></div>`;
+    case "input":
+      return `<div class="${classes} ir-input"${styleStr}><input class="ir-input-field" placeholder="${escapeHtml(node.placeholder)}" /></div>`;
+    case "each": {
+      const inner = node.kids.length > 0 ? renderChildToHtml(app, node.kids[0]!, `${path}/item`) : "";
+      return `<div class="${classes} ir-each"${styleStr}>${inner}</div>`;
+    }
+    case "img":
+      return `<div class="${classes} ir-img"${styleStr}><img src="${escapeHtml(node.src)}" alt="${escapeHtml(node.alt)}" /></div>`;
+    case "screen": {
+      const kids = [...node.kids].toSorted((a, b) => a.pos.localeCompare(b.pos));
+      const inner = kids.map((k) => renderChildToHtml(app, k, `${path}/${k.id}`)).join("");
+      return `<div class="${classes} ir-screen"${styleStr}>${inner}</div>`;
+    }
+    case "checkout":
+      return `<div class="${classes} ir-checkout"${styleStr}><button class="ir-checkout-btn">${escapeHtml(node.label)}</button></div>`;
+  }
+}
+
+function renderChildToHtml(app: IrApp, child: ChildEntry, path: string): string {
+  const classes = ["ir-child", child.role ? `ir-role-${child.role}` : ""].filter(Boolean).join(" ");
+  const inner = renderNodeToHtml(app, child.k, path, child.style, child.role);
+  return `<div class="${classes} ir-${child.k.k}">${inner}</div>`;
+}
+
+function styleToCss(style: IrStyle | undefined): string {
+  if (!style) return "";
+  const parts: string[] = [];
+  if (style.fg) parts.push(`color:${mapColor(style.fg)}`);
+  if (style.align) parts.push(`text-align:${style.align}`);
+  if (style.weight) parts.push(`font-weight:${style.weight === "light" ? "300" : style.weight === "med" ? "500" : "700"}`);
+  if (style.pad) parts.push(`padding:${SPACE_PX[style.pad] ?? "8px"}`);
+  if (style.radius) parts.push(`border-radius:${RADIUS[style.radius] ?? style.radius}`);
+  if (style.bg) parts.push(`background:${mapColor(style.bg)}`);
+  if (style.step) parts.push(`font-size:${STEP_PX[style.step] ?? 13}px`);
+  return parts.length > 0 ? `;${parts.join(";")}` : "";
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Export an IR app as a standalone HTML file — the "Ship" feature. */
+export function exportIrAppToHtml(app: IrApp): string {
+  const title = findFirstText(app.root.k) ?? "Valoric Export";
+  const body = renderNodeToHtml(app, app.root.k, "/root", app.root.style, app.root.role);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(title)}</title>
+<style>${SHIP_CSS}</style>
+</head>
+<body>
+<div class="ir-app">${body}</div>
+</body>
+</html>`;
 }
 
 // --- SSR support ----------------------------------------------------------
